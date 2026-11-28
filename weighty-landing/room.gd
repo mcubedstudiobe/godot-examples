@@ -10,6 +10,7 @@ const CURTAIN := preload("res://curtain.gdshader")
 const WOOD := preload("res://wood.gdshader")
 const TOY_BLOCK := preload("res://toy_block.gdshader")
 const PICTURE := preload("res://picture.gdshader")
+const LAMP_CONE := preload("res://lamp_cone.gdshader")
 
 const WALL_Z := -2.68
 const WINDOW_X0 := 0.9
@@ -36,9 +37,9 @@ func build(parent: Node3D) -> void:
 func _environment() -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.015, 0.025, 0.06)
+	environment.background_color = Color(0.05, 0.05, 0.12)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.24, 0.32, 0.6)
+	environment.ambient_light_color = Color(0.42, 0.38, 0.58)
 	environment.ambient_light_energy = 1.0
 	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
 	environment.tonemap_white = 6.0
@@ -70,7 +71,7 @@ func _camera_and_lights() -> void:
 	# The lamp: a warm spot straight down from its shade, a little towards the camera.
 	lamp = SpotLight3D.new()
 	lamp.light_color = Color(1.0, 0.72, 0.42)
-	lamp.light_energy = 13.0
+	lamp.light_energy = 3.2
 	lamp.spot_range = 16.0
 	lamp.spot_angle = 58.0
 	lamp.spot_angle_attenuation = 1.5
@@ -78,6 +79,7 @@ func _camera_and_lights() -> void:
 	lamp.shadow_enabled = true
 	lamp.shadow_blur = 3.0
 	lamp.light_angular_distance = 0.5
+	lamp.light_specular = 0.2
 	add_child(lamp)
 	lamp.position = LAMP_SHADE_AT
 	lamp.basis = Basis.looking_at(Vector3(0.0, -1.0, 0.18).normalized(), Vector3.RIGHT)
@@ -95,12 +97,21 @@ func _camera_and_lights() -> void:
 	# front light all along the course.
 	fill = OmniLight3D.new()
 	fill.light_color = Color(1.0, 0.72, 0.46)
-	fill.light_energy = 1.1
+	fill.light_energy = 0.6
 	fill.omni_range = 9.0
 	fill.omni_attenuation = 1.2
 	fill.shadow_enabled = false
 	camera.add_child(fill)
 	fill.position = Vector3(0.0, 0.4, -16.0)
+	# The lamp's glow on the wall behind it: a warm pool that falls off to dusk at the far edges.
+	var pool := OmniLight3D.new()
+	pool.light_color = Color(1.0, 0.74, 0.46)
+	pool.light_energy = 3.0
+	pool.omni_range = 11.0
+	pool.omni_attenuation = 1.3
+	pool.shadow_enabled = false
+	add_child(pool)
+	pool.position = LAMP_SHADE_AT + Vector3(0.0, 0.2, -1.2)
 
 
 func _wall_and_window() -> void:
@@ -228,7 +239,10 @@ func _lamp() -> void:
 	shade.cap_bottom = false
 	var shade_material := enamel.duplicate() as StandardMaterial3D
 	shade_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	shade_material.albedo_color = Color(0.12, 0.5, 0.42)
+	shade_material.albedo_color = Color(0.95, 0.62, 0.3)
+	shade_material.emission_enabled = true
+	shade_material.emission = Color(1.0, 0.7, 0.34)
+	shade_material.emission_energy_multiplier = 1.0
 	shade_node.add_child(_mesh(shade, shade_material, Vector3.ZERO, false))
 	# The glowing bulb inside, and a bright disc of light under the rim.
 	var bulb := SphereMesh.new()
@@ -238,8 +252,14 @@ func _lamp() -> void:
 	glow.albedo_color = Color(1.0, 0.85, 0.55)
 	glow.emission_enabled = true
 	glow.emission = Color(1.0, 0.8, 0.45)
-	glow.emission_energy_multiplier = 7.0
+	glow.emission_energy_multiplier = 9.0
 	shade_node.add_child(_mesh(bulb, glow, Vector3(0.0, -0.22, 0.0), false))
+	# A soft cone of warm light from the shade down to the desk, on a flat quad behind the course.
+	var cone := QuadMesh.new()
+	cone.size = Vector2(6.0, LAMP_SHADE_AT.y - 0.05)
+	var cone_material := ShaderMaterial.new()
+	cone_material.shader = LAMP_CONE
+	add_child(_mesh(cone, cone_material, Vector3(LAMP_SHADE_AT.x, (LAMP_SHADE_AT.y - 0.05) * 0.5, -1.0), false))
 
 
 func _arm(from: Vector3, to: Vector3, radius: float, material: Material) -> MeshInstance3D:
@@ -326,7 +346,7 @@ func _pictures() -> void:
 
 ## A moon-shaped nightlight on the wall, glowing warm, with a little light of its own.
 func _nightlight() -> void:
-	var at := Vector3(14.6, 2.25, WALL_Z + 0.08)
+	var at := Vector3(18.6, 3.7, WALL_Z + 0.08)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.9, 0.9)
 	var material := _picture_material(2, Color(0, 0, 0))
@@ -334,7 +354,7 @@ func _nightlight() -> void:
 	add_child(_mesh(quad, material, at, false))
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.8, 0.45)
-	glow.light_energy = 1.4
+	glow.light_energy = 0.8
 	glow.omni_range = 5.0
 	glow.shadow_enabled = false
 	glow.position = at + Vector3(0.0, 0.0, 0.7)

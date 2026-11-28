@@ -92,7 +92,9 @@ func _ready() -> void:
 	plush.scale = Vector3.ONE * PLUSH_SCALE
 	plush.rotation.y = yaw
 	visual.add_child(plush)
+	_no_cast_shadow(plush)
 	_build_collision_view()
+	_build_blob_shadow()
 
 
 ## Back to a standing start at a point, with nothing remembered.
@@ -188,6 +190,35 @@ func set_sink(depth: float) -> void:
 ## Show or hide the collision capsule: a clean wireframe, drawn over the plush.
 func show_collision(on: bool) -> void:
 	collision_view.visible = on
+
+
+## The plush casts no hard shadow of its own: a soft round blob under the feet stands in for it.
+func _no_cast_shadow(node: Node) -> void:
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in node.get_children():
+		_no_cast_shadow(child)
+
+
+func _build_blob_shadow() -> void:
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(0, 0, 0, 1))
+	gradient.set_color(1, Color(0, 0, 0, 0))
+	gradient.add_point(0.4, Color(0, 0, 0, 0.7))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 128
+	texture.height = 128
+	var blob := Decal.new()
+	blob.texture_albedo = texture
+	blob.size = Vector3(1.5, 3.2, 1.5)
+	blob.position.y = 0.2 - blob.size.y * 0.5
+	blob.lower_fade = 2.5
+	blob.modulate = Color(0.0, 0.0, 0.02, 0.7)
+	add_child(blob)
 
 
 func _build_collision_view() -> void:

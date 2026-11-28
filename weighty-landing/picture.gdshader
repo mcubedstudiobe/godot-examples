@@ -38,7 +38,7 @@ void fragment() {
 	if (kind == 2) {
 		float body = shape;
 		ALBEDO = mix(vec3(0.0), tint, body);
-		EMISSION = tint * body * 1.6;
+		EMISSION = tint * body * 0.9;
 		ALPHA = body;
 	}
 }
