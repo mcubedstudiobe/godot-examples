@@ -185,6 +185,8 @@ func _shape_visual() -> void:
 	var flat := 1.0 - squash
 	var wide := 1.0 / sqrt(maxf(flat, 0.2))
 	visual.basis = along * Basis.from_scale(Vector3(wide, flat, wide))
+	if not is_on_floor():
+		sink = 0.0 # Nothing under the plush gives any more once it has left the surface.
 	visual.position.y = -sink
 
 
