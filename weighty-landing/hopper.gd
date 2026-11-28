@@ -153,15 +153,21 @@ func physics_step(input: InputFrame, delta: float) -> void:
 
 func _land(impact: float) -> void:
 	if layers.squash:
-		var amount := minf(impact * SQUASH_PER_SPEED, SQUASH_MAX)
-		if squash_tween != null:
-			squash_tween.kill()
-		squash_tween = create_tween()
-		squash_tween.tween_property(self, "squash", amount, SQUASH_SECONDS).set_ease(Tween.EASE_OUT)
-		squash_tween.tween_property(self, "squash", 0.0, SPRING_SECONDS).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		_squash_and_spring(impact)
 		if impact > WOBBLE_SPEED:
 			plush.wobble(clampf((impact - WOBBLE_SPEED) / 4.0 + 0.5, 0.0, 1.0))
 	landed.emit(support, impact)
+
+
+## Flatten the model by the impact, then let an elastic tween spring it back to rest.
+func _squash_and_spring(impact: float) -> void:
+	var amount := minf(impact * SQUASH_PER_SPEED, SQUASH_MAX)
+	if squash_tween != null:
+		squash_tween.kill()
+	squash_tween = create_tween()
+	squash_tween.tween_property(self, "squash", amount, SQUASH_SECONDS)
+	var back := squash_tween.tween_property(self, "squash", 0.0, SPRING_SECONDS)
+	back.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
 ## Scale the Visual, never the body: stretch along the velocity in the air, squash on the ground.
