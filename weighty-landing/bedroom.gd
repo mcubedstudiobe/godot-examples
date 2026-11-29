@@ -275,7 +275,7 @@ func _on_jumped(in_air: bool) -> void:
 		_play(&"air_puff", -2.0, 1.0)
 		Effects.air_burst(effects, hopper.global_position + Vector3(0.0, 0.1, 0.1))
 	else:
-		_play(&"jump", -4.0, rng.randf_range(0.97, 1.04))
+		_play(&"jump", -6.0, rng.randf_range(0.97, 1.04))
 
 
 func _on_landed(support: Object, impact: float) -> void:
