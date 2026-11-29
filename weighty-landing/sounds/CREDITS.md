@@ -6,7 +6,7 @@ a fade and normalised; credits are a courtesy, not a requirement.
 
 | File | Source | Author |
 | --- | --- | --- |
-| `jump.wav` | [boing.wav](https://freesound.org/people/suzenako/sounds/537060/) | suzenako |
+| `jump.wav` | [Swishes_9_hill_curve_stronger.wav](https://freesound.org/people/videofueralle/sounds/614169/) (sped up, filtered and shortened to a soft swish) | videofueralle |
 | `land_soft.wav` | [Stuffed Animal Toy Impact](https://freesound.org/people/seema_grewal/sounds/627330/) | seema_grewal |
 | `clack_a.wav` | [Wood block clacking.wav](https://freesound.org/people/200221-WeanBekker/sounds/543705/) | 200221-WeanBekker |
 | `clack_b.wav` | [Toy-Wooden-Blocks_Child.wav](https://freesound.org/people/rzSHI/sounds/395675/) | rzSHI |
@@ -23,8 +23,9 @@ a fade and normalised; credits are a courtesy, not a requirement.
 Nothing could be played while choosing, so each pick comes from its page text and from measuring the
 excerpt: how fast it starts, where its energy sits in the spectrum and how long it rings.
 
-- **`jump.wav`:** a jaw-harp twang played as a cartoon hop. Most of its energy is between 250 Hz and
-  1 kHz, so it is a rounded "boing" and not a hiss. It starts in about 5 ms and is cut at 0.3 s.
+- **`jump.wav`:** a quick swish of air, the same one `forgiving-platformer-jump` uses. It is sped
+  up and kept between 400 Hz and 5 kHz, so it has no low thump and no hiss, and it is gone in
+  0.24 s. A jump happens every second or two, so it is soft and short rather than a springy boing.
 - **`land_soft.wav`:** a stuffed toy hitting the floor. Almost all of its energy is under 250 Hz, it
   has no click, peaks in 15 ms and is silent again in about 0.12 s. It plays under every landing.
 - **`clack_a/b/c.wav`:** three hits on real wooden blocks, dull, middle and bright (about 1.3, 2.6
