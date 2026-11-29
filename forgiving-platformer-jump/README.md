@@ -64,7 +64,7 @@ same input frames, the ghost.
 | Toast and waffles | [slab.gd](slab.gd) builds a rounded slab; [bread.gdshader](bread.gdshader) and [waffle.gdshader](waffle.gdshader) paint a crust, a crumb, a waffle grid and syrup glints with no textures. |
 | The ghost's look | [plush_ghost.gdshader](plush_ghost.gdshader) tints the plush pale cyan with a fresnel glow; [ghost_depth.gdshader](ghost_depth.gdshader) is a depth pre-pass so the translucent plush does not show its own back. |
 | The camera | An orthographic camera looking side-on, so every arc reads as a profile. [table.gd](table.gd) glides it along with the player. |
-| Sound | Five short recordings. A hop, a land, the plop, a chime when a cheat fires and a bop for the ghost's marshmallow. |
+| Sound | Five short recordings. A soft jump swish, a land, the plop, a chime when a cheat fires and a pat for the ghost's marshmallow. The ghost's own jumps and landings are silent. |
 
 Two details that are easy to miss:
 

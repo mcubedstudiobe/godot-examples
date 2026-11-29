@@ -52,8 +52,8 @@ const POPUP_TOWARDS_FIGHTER := 0.3
 ## A crit number is the biggest, so it slides further towards the fighter to stay in frame.
 const CRIT_POPUP_TOWARDS_FIGHTER := 0.55
 ## The sounds.
-const SQUEAK_DB := -3.0
-const CRIT_SQUEAK_DB := 1.5
+const SQUEAK_DB := -9.0
+const CRIT_SQUEAK_DB := -4.0
 const THUMP_DB := -4.0
 const WHOOSH_DB := -9.0
 ## How much each plush turns towards the camera, in degrees.
