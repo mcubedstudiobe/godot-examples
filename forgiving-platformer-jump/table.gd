@@ -12,6 +12,9 @@ const LAND_SOUND := preload("res://sounds/land.wav")
 const PLOP_SOUND := preload("res://sounds/plop.wav")
 const BOP_SOUND := preload("res://sounds/bop.wav")
 const CHIME_SOUND := preload("res://sounds/chime.wav")
+## The jump swish and the marshmallow pat sit under the landing thud.
+const JUMP_DB := -6.0
+const BOP_DB := -6.0
 const STAGE_LABELS := ["No cheats", "Coyote time", "Jump buffer", "Variable height", "Fall faster"]
 const CHEAT_NAMES := ["Coyote time", "Jump buffer", "Variable height", "Fall faster"]
 
@@ -466,11 +469,13 @@ func _step_rider(rider: Rider, frame: InputFrame, delta: float) -> void:
 	if body.jumps != rider.last_jumps:
 		rider.last_jumps = body.jumps
 		rider.jumped_in_air = true
-		_play(JUMP_SOUND, body.global_position, 0.0, 1.0)
+		# The ghost moves in step with the player, so only the player's jumps and landings are heard.
+		if rider != ghost:
+			_play(JUMP_SOUND, body.global_position, JUMP_DB, 1.0)
 		if body.jump_kind != "jump":
 			_play(CHIME_SOUND, body.global_position, -6.0, 1.0)
 			_pop_text(body.global_position + Vector3(0.0, 1.75, 0.0), "%s jump!" % body.jump_kind.capitalize())
-	if on_floor and not rider.was_on_floor:
+	if on_floor and not rider.was_on_floor and rider != ghost:
 		_play(LAND_SOUND, body.global_position, -4.0, 1.0)
 		rider.jumped_in_air = false
 	if on_floor:
@@ -615,7 +620,7 @@ func _drop_marshmallow(rider: Rider) -> void:
 	var rest := 1.43
 	var tween := m.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.tween_property(m, "position:y", rest, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_callback(func() -> void: _play(BOP_SOUND, m.global_position, 0.0, 1.0))
+	tween.tween_callback(func() -> void: _play(BOP_SOUND, m.global_position, BOP_DB, 1.0))
 	tween.tween_property(m, "scale", Vector3(1.25, 0.7, 1.25), 0.06)
 	tween.tween_property(m, "scale", Vector3.ONE, 0.55).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
