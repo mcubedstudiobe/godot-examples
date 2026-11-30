@@ -3,10 +3,10 @@ extends Button
 ## One menu button, and the whole lesson. Every step reads a flag from Juice, so the same button
 ## can be plain, or can have any steps switched on.
 
-## Step zero and two: how big a highlighted button gets, and how long each kind of grow takes.
+## Steps zero and two: how big a highlighted button gets, and how long each kind of grow takes.
 const HOVER_SCALE := 1.12
 const PLAIN_TIME := 0.16
-const SPRING_TIME := 0.7
+const ELASTIC_TIME := 0.7
 ## Step three: how far a press squashes the button, how fast, and how long the bounce back takes.
 const PRESS_SCALE := 0.90
 const PRESS_TIME := 0.06
@@ -83,14 +83,14 @@ func _refresh() -> void:
 		_grow(HOVER_SCALE if lit else 1.0)
 
 
-## Step two: grow with a spring, which overshoots the size and wobbles into place. Before step two
-## the same grow is a plain ease, which just stops.
+## Step two: grow with an elastic tween, which overshoots the size and wobbles into place. Before
+## step two the same grow is a plain ease, which just stops.
 func _grow(target: float) -> void:
 	if tween:
 		tween.kill()
 	tween = create_tween()
-	if Juice.spring:
-		tween.tween_property(self, "scale", Vector2.ONE * target, SPRING_TIME).set_trans(Tween.TRANS_SPRING).set_ease(Tween.EASE_OUT)
+	if Juice.elastic:
+		tween.tween_property(self, "scale", Vector2.ONE * target, ELASTIC_TIME).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	else:
 		tween.tween_property(self, "scale", Vector2.ONE * target, PLAIN_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 

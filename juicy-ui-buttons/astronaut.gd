@@ -12,6 +12,10 @@ const LOOK_YAW := 30.0
 const LOOK_PITCH := 24.0
 const LOOK_TILT := 7.0
 const LOOK_FOLLOW := 8.0
+## The whole body leans and turns toward the lit button too, a few degrees at most.
+const BODY_LEAN := 7.0
+const BODY_TURN := 10.0
+const BODY_ROLL := 4.0
 ## The helmet: its radius, and where its centre sits in the head bone's frame.
 const HELMET_RADIUS := 0.66
 const HELMET_CENTRE := Vector3(0.0, 0.22, 0.04)
@@ -145,6 +149,9 @@ func _process(delta: float) -> void:
 	motion.tilt = clampf(aim.x, -1.0, 1.0) * LOOK_TILT + sad * SAD_TILT + wiggle
 	motion.squint = maxf(sad * SAD_SQUINT, wiggle_squint)
 	motion.rise = -sad * SAD_SINK
+	# The eyes and the body go with the head: forward when the button is low, sideways when it is.
+	motion.material.set_shader_parameter(&"gaze", aim.clamp(-Vector2.ONE, Vector2.ONE))
+	rotation_degrees = Vector3(aim.y * BODY_LEAN, aim.x * BODY_TURN, -aim.x * BODY_ROLL)
 	if sad > 0.0 and squash == 0.0 and plush != null:
 		plush.scale = Vector3(1.0 + sad * SAD_SAG * 0.5, 1.0 - sad * SAD_SAG, 1.0 + sad * SAD_SAG * 0.5)
 	beacon.visible = fmod(clock, 1.2) < 0.55

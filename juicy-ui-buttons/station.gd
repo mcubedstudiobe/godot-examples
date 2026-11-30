@@ -9,7 +9,7 @@ extends Node3D
 const GUIDE := [
 	"0  plain buttons: nothing moves, nothing sounds",
 	"1  a plain grow, with the pivot in the corner (C centres it)",
-	"2  spring on hover, pivot in the middle",
+	"2  elastic on hover, pivot in the middle",
 	"3  squash on press, bounce on release",
 	"4  a quiet tick and click, with a random pitch",
 	"5  focus does what hover does (gamepad or arrow keys)",
@@ -20,7 +20,7 @@ const GUIDE := [
 const PORTRAIT_CAMERA := {"position": Vector3(0.0, 0.8, 4.3), "look": Vector3(0.0, 0.03, 0.0), "fov": 40.0}
 const LANDSCAPE_CAMERA := {"position": Vector3(-0.9, 1.15, 5.6), "look": Vector3(-0.9, 0.62, 0.0), "fov": 30.0}
 ## How far (in pixels, per unit of window size) the plush looks while a button is lit.
-const LOOK_RANGE := 0.8
+const LOOK_RANGE := 0.4
 
 @export var stage := 0
 

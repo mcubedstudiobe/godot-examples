@@ -13,7 +13,7 @@ respond.
 | --- | --- |
 | `0` to `5` | Pick the stage, then reset. |
 | `C` | Centre the pivot (stage 1 starts with it in the corner, which is the mistake step one fixes). |
-| `G` | Graph the scale of the button you lit last, with a dashed line at the size it settles at, so you can see the overshoot. |
+| `G` | Graph the scale of the button you lit last, with a dashed line at the size it settles at, so you can see the wobble. |
 | `H` | Hide or show the guide text. |
 | arrow keys, `Enter`, or a gamepad | Move the focus and press. In stage 5 the focus gets the same response as the mouse. |
 
@@ -23,7 +23,7 @@ respond.
 | --- | --- |
 | `0` | Plain: nothing moves and nothing sounds. |
 | `1` | A plain grow on hover, with `pivot_offset` still in the top-left corner, so it grows out of that corner. Press `C` to put it in the middle. |
-| `2` | `pivot_offset = size / 2`, kept up to date on `resized`, and the hover grow is a `Tween.TRANS_SPRING` tween, so it overshoots and wobbles into place. |
+| `2` | `pivot_offset = size / 2`, kept up to date on `resized`, and the hover grow is a `Tween.TRANS_ELASTIC` tween, so it overshoots and wobbles into place. |
 | `3` | A quick squash on press (`button_down`) and a bounce back on release (`button_up`). |
 | `4` | A quiet tick on hover and a click on press, from `AudioStreamPlayer`s with a random `pitch_scale` drawn from a seeded generator. |
 | `5` | `focus_entered` and `focus_exited` do what `mouse_entered` and `mouse_exited` do, so a gamepad (or the arrow keys) gets the same response. |
