@@ -1,9 +1,8 @@
 extends RefCounted
-## Everything in the cave that is not rock: the sword, the bandana, the gold, the barrels and the
+## Everything in the cave that is not rock: the sword, the hat, the gold, the barrels and the
 ## materials they share. Every surface is a smooth mesh with plenty of segments, built from
 ## primitives, so there are no facets to catch the light wrongly.
 
-const CLOTH := preload("res://cloth.gdshader")
 const WOOD := preload("res://wood.gdshader")
 const GLOW := preload("res://glow.gdshader")
 const GOLD := Color("#ffc23d")
@@ -218,58 +217,55 @@ static func make_sword() -> Node3D:
 	return sword
 
 
-## The top of a unit sphere from straight up to `polar_max` radians away, smooth and open at the
-## bottom: scale it to fit a head and it becomes a snug cap.
-static func cap_mesh(polar_max: float, columns := 72, rows := 24) -> ArrayMesh:
+## The brim of a tricorn: a ring from the crown out to an edge that is pinned up between three
+## corners, so the hat has three points. Corner 0 points along +Z (the front). Double sided, and
+## coloured: felt across the brim and braid along its edge (vertex colour).
+static func tricorn_brim(crown_radius: float, side_radius: float, corner_radius: float,
+		side_lift: float, corner_drop: float, felt: Color, braid: Color, columns := 96, rows := 12) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in rows + 1:
-		var polar := polar_max * float(i) / float(rows)
+		var u := float(i) / float(rows)
 		for j in columns + 1:
-			var azimuth := TAU * float(j) / float(columns)
-			st.add_vertex(Vector3(sin(polar) * cos(azimuth), cos(polar), sin(polar) * sin(azimuth)))
+			var a := TAU * float(j) / float(columns)
+			# 1 at each of the three corners, 0 half way between them.
+			var w := 0.5 + 0.5 * cos(3.0 * (a - PI * 0.5))
+			var edge := lerpf(side_radius, corner_radius, pow(w, 1.4))
+			var lift := pow(1.0 - w, 1.2) * side_lift - pow(w, 2.0) * corner_drop
+			var r := lerpf(crown_radius, edge, u)
+			st.set_color(felt.lerp(braid, smoothstep(0.86, 0.93, u)))
+			st.add_vertex(Vector3(r * cos(a), lift * u * u, r * sin(a)))
 	for i in rows:
 		for j in columns:
 			var k := i * (columns + 1) + j
-			for idx in [k, k + columns + 1, k + 1, k + 1, k + columns + 1, k + columns + 2]:
+			for idx in [k, k + 1, k + columns + 1, k + 1, k + columns + 2, k + columns + 1]:
 				st.add_index(idx)
 	st.generate_normals()
 	return st.commit()
 
 
-## The pirate bandana for the head bone: a red cap with white dots that fits the head, a rolled band
-## round the brow and a knot with two tails at the side. The head bone's Y runs up and Z to the front.
-static func make_bandana() -> Node3D:
-	var bandana := Node3D.new()
-	bandana.name = "Bandana"
-	bandana.position = Vector3(0.0, 0.12, 0.0)
-	bandana.rotation_degrees.x = 7.0
-	var cloth := ShaderMaterial.new()
-	cloth.shader = CLOTH
-	var radii := Vector3(0.52, 0.58, 0.41)
-	var polar := deg_to_rad(70.0)
-	part(bandana, cap_mesh(polar), cloth, Vector3.ZERO, Vector3.ZERO, radii)
-	var band_mat := ShaderMaterial.new()
-	band_mat.shader = CLOTH
-	band_mat.set_shader_parameter(&"cloth", Color("#9c0c14"))
-	band_mat.set_shader_parameter(&"dot_colour", Color("#9c0c14"))
-	var rim_y := cos(polar) * radii.y
-	var ring := part(bandana, torus(0.92, 1.08, 80), band_mat, Vector3(0.0, rim_y, 0.0), Vector3.ZERO,
-			Vector3(sin(polar) * radii.x, 0.42, sin(polar) * radii.z))
-	ring.name = "Band"
-	# The knot and two tails hang at the plush's right, behind the ear.
-	var knot_at := Vector3(-sin(polar) * radii.x * 0.86, rim_y - 0.02, -sin(polar) * radii.z * 0.5)
-	var knot := part(bandana, sphere(0.07, 32), band_mat, knot_at)
-	knot.scale = Vector3(1.0, 0.85, 1.0)
-	for tail in 2:
-		var strip := CapsuleMesh.new()
-		strip.radius = 0.05
-		strip.height = 0.3
-		strip.radial_segments = 24
-		var t := part(bandana, strip, cloth, knot_at + Vector3(-0.03 - tail * 0.03, -0.12, -0.04 - tail * 0.03),
-				Vector3(14.0 - tail * 22.0, 0.0, 12.0 + tail * 16.0), Vector3(1.0, 1.0, 0.22))
-		t.name = "Tail%d" % tail
-	return bandana
+## The pirate hat for the head bone: a small dark tricorn with gold braid along the brim and round
+## the crown, and a button on the front point. No skull and no badge. The head bone's Y runs up and
+## Z to the front.
+static func make_tricorn() -> Node3D:
+	var hat := Node3D.new()
+	hat.name = "Tricorn"
+	hat.position = Vector3(0.0, 0.5, 0.02)
+	hat.rotation_degrees.x = -8.0
+	var felt_colour := Color("#1b1620")
+	var braid_colour := Color("#d6891c")
+	var felt := material(Color.WHITE, 0.62)
+	felt.vertex_color_use_as_albedo = true
+	felt.vertex_color_is_srgb = true
+	felt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var dark := material(felt_colour, 0.62)
+	var braid := gold(0.4)
+	part(hat, tricorn_brim(0.33, 0.42, 0.8, 0.3, 0.04, felt_colour, braid_colour), felt, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.9))
+	part(hat, cylinder(0.35, 0.22, 0.3, 64), dark, Vector3(0.0, 0.11, 0.0), Vector3.ZERO, Vector3(1.05, 1.0, 0.9))
+	part(hat, sphere(0.3, 48), dark, Vector3(0.0, 0.22, 0.0), Vector3.ZERO, Vector3(1.0, 0.18, 0.86))
+	part(hat, torus(0.325, 0.375, 64), braid, Vector3(0.0, 0.03, 0.0), Vector3.ZERO, Vector3(1.05, 0.5, 0.9))
+	part(hat, sphere(0.035, 24), braid, Vector3(0.0, 0.07, 0.34))
+	return hat
 
 
 static func make_barrel(colour: Color) -> Node3D:

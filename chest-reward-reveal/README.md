@@ -1,6 +1,6 @@
 # Chest reward reveal
 
-A plush in a pirate bandana stands in a treasure cave beside a chest, with a shaft of daylight falling
+A plush in a pirate tricorn stands in a treasure cave beside a chest, with a shaft of daylight falling
 from a hole in the roof. Press F5, then Space. The chest opens, and the reward (a sword) arrives with a
 build-up: a tease, light from inside, a pause, and a catch. The same chest, plush and sword are used for
 a plain opening, so the only difference is what happens before the lid goes up.

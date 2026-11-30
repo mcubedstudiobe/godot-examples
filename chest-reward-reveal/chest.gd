@@ -15,10 +15,24 @@ const LID_RADIUS := 0.36
 ## The sword lies on the gold inside, this high above the floor of the chest, its pommel at the left.
 const SWORD_REST := Vector3(-0.58, 0.55, 0.1)
 const COINS_IN_CHEST := 380
-## The light inside, and the rays it throws out through the gap.
+## The light inside, a thin blade of it through the crack in the lid, and the gold light that falls
+## out of the gap onto the floor and the plush. Once the lid is wide open the blade and most of the
+## falling light fade, and what is left is the glow on the coin bed.
 const LIGHT_COLOUR := Color("#ffc24a")
 const LIGHT_ENERGY := 6.0
 const LIGHT_RANGE := 2.8
+const BLADE_SIZE := Vector2(1.25, 0.42)
+const BLADE_STRENGTH := 0.55
+const BED_GLOW_SIZE := 1.0
+const BED_GLOW_ALPHA := 0.38
+const FALL_ENERGY := 9.0
+const FALL_RANGE := 4.2
+const FALL_ANGLE := 52.0
+## Where the falling light goes, in the chest's frame: out to the front and the plush's side.
+const FALL_TARGET := Vector3(-1.1, 0.2, 1.6)
+## The blade and the falling light fade out between these two lid angles.
+const BLADE_FADE_FROM := 12.0
+const BLADE_FADE_TO := 40.0
 ## The lid bump: it jumps up, then drops back with a bounce.
 const BUMP_UP_SECONDS := 0.07
 const BUMP_DOWN_SECONDS := 0.3
@@ -33,6 +47,8 @@ var light: OmniLight3D
 var rays: MeshInstance3D
 var rays_material := ShaderMaterial.new()
 var glare: MeshInstance3D
+var bed_glow: MeshInstance3D
+var fall: SpotLight3D
 var sparks: GPUParticles3D
 var tween: Tween
 var rest_position := Vector3.ZERO
@@ -44,6 +60,7 @@ var lid_degrees := 0.0:
 		lid_degrees = value
 		if lid != null:
 			lid.rotation_degrees.x = -value
+		_apply_spill()
 var spill := 0.0:
 	set(value):
 		spill = value
@@ -146,20 +163,35 @@ func _build_light() -> void:
 	light.omni_range = LIGHT_RANGE
 	light.omni_attenuation = 1.3
 	light.light_energy = 0.0
+	light.light_volumetric_fog_energy = 0.25
 	light.shadow_enabled = true
 	light.shadow_bias = 0.05
 	light.position = Vector3(0.0, 0.43, 0.0)
 	add_child(light)
-	# Rays that stream up out of the gap: a fan standing on the front edge of the lid.
+	# The blade of light: a thin, short fan standing on the front edge of the lid.
 	rays_material.shader = RAYS
 	var fan := QuadMesh.new()
-	fan.size = Vector2(BODY.x * 0.9, 1.5)
-	fan.center_offset = Vector3(0.0, 0.75, 0.0)
-	rays = Props.part(self, fan, rays_material, Vector3(0.0, BODY.y + 0.01, BODY.z * 0.5 - 0.02))
+	fan.size = BLADE_SIZE
+	fan.center_offset = Vector3(0.0, BLADE_SIZE.y * 0.5, 0.0)
+	rays = Props.part(self, fan, rays_material, Vector3(0.0, BODY.y + 0.08, BODY.z * 0.5 + 0.03))
 	rays.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	rays.visible = false
-	glare = Props.halo(self, Color("#ffc24a"), 1.6, 1.8, Vector3(0.0, BODY.y + 0.06, BODY.z * 0.5))
+	glare = Props.halo(self, Color("#ffc24a"), 0.9, 2.2, Vector3(0.0, BODY.y + 0.1, BODY.z * 0.5 + 0.04))
 	glare.set_instance_shader_parameter(&"alpha", 0.0)
+	bed_glow = Props.halo(self, Color("#ffb83a"), BED_GLOW_SIZE, 1.8, Vector3(0.0, 0.5, 0.0))
+	bed_glow.set_instance_shader_parameter(&"alpha", 0.0)
+	# The gold light that falls out of the gap: a spot on the front edge, aimed at the floor and the plush.
+	fall = SpotLight3D.new()
+	fall.name = "Fall"
+	fall.light_color = LIGHT_COLOUR
+	fall.light_energy = 0.0
+	fall.spot_range = FALL_RANGE
+	fall.spot_angle = FALL_ANGLE
+	fall.spot_angle_attenuation = 0.7
+	fall.light_volumetric_fog_energy = 0.0
+	fall.position = Vector3(0.0, BODY.y + 0.1, BODY.z * 0.5 + 0.1)
+	add_child(fall)
+	fall.look_at(to_global(FALL_TARGET), Vector3.UP)
 
 
 func _build_sparks() -> void:
@@ -207,10 +239,15 @@ func _build_sparks() -> void:
 func _apply_spill() -> void:
 	if light == null:
 		return
+	# How far the lid has gone past the crack: 0 while it is nearly closed, 1 once it is wide.
+	var wide := smoothstep(BLADE_FADE_FROM, BLADE_FADE_TO, lid_degrees)
 	light.light_energy = spill * LIGHT_ENERGY
-	rays_material.set_shader_parameter(&"strength", spill)
-	rays.visible = spill > 0.001
-	glare.set_instance_shader_parameter(&"alpha", spill * 0.45)
+	var blade := spill * (1.0 - wide)
+	rays_material.set_shader_parameter(&"strength", blade * BLADE_STRENGTH)
+	rays.visible = blade > 0.001
+	glare.set_instance_shader_parameter(&"alpha", blade * 0.45)
+	fall.light_energy = spill * lerpf(1.0, 0.4, wide) * FALL_ENERGY
+	bed_glow.set_instance_shader_parameter(&"alpha", spill * wide * BED_GLOW_ALPHA)
 
 
 ## The lid jumps up a few degrees and drops back with a bounce, as if something inside bumped it.

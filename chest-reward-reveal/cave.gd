@@ -1,5 +1,5 @@
 extends Node3D
-## A pirate's treasure cave. A plush in a bandana opens a chest. The plain version flips the lid and
+## A pirate's treasure cave. A plush in a tricorn opens a chest. The plain version flips the lid and
 ## the sword just lies there. The full version builds the reveal in four steps, one per stage:
 ##
 ##   1 the tease:  the lid bumps twice before anyone touches the chest;

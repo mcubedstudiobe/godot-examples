@@ -1,6 +1,6 @@
 class_name Hero
 extends Node3D
-## The hero: the Godot Plush in a pirate bandana. It breathes and blinks all the time, and it
+## The hero: the Godot Plush in a pirate tricorn. It breathes and blinks all the time, and it
 ## reacts to the chest: it hops back when the lid bumps, leans in when the light spills out, looks
 ## underwhelmed when nothing happens, and catches the sword onto its own BoneAttachment3D and holds
 ## it out to the camera.
@@ -11,10 +11,11 @@ extends Node3D
 const Props := preload("res://props.gd")
 const PLUSH_SCENE := preload("res://plush.tscn")
 
-## Where the sword rides once caught, in the head bone's frame: the grip is in front of the body,
-## on the plush's right, the blade up and leaning out a little, the flat of the blade to the camera.
-const HOLD_POSITION := Vector3(-0.34, 0.0, 0.8)
-const HOLD_TURN := Vector3(-10.0, 0.0, 14.0)
+## Where the sword rides once caught, in the head bone's frame: the grip is low in front of the body,
+## a little to the plush's right, with both paws on it. The blade is raised, leaning toward the camera
+## and out to the side, so the face stays clear.
+const HOLD_POSITION := Vector3(-0.16, -0.34, 0.66)
+const HOLD_TURN := Vector3(42.0, 0.0, 20.0)
 ## A startled hop back: how far, how high and how long.
 const HOP_BACK := 0.34
 const HOP_HEIGHT := 0.2
@@ -54,11 +55,11 @@ func _ready() -> void:
 	add_child(plush)
 	motion = plush.motion
 	var skeleton := plush.skeleton
-	# The bandana rides the head bone, like everything the plush wears or carries.
+	# The hat rides the head bone, like everything the plush wears or carries.
 	var worn := BoneAttachment3D.new()
 	worn.bone_name = &"DEF-head"
 	skeleton.add_child(worn)
-	worn.add_child(Props.make_bandana())
+	worn.add_child(Props.make_tricorn())
 	hold = BoneAttachment3D.new()
 	hold.name = "Hold"
 	hold.bone_name = &"DEF-head"
@@ -68,8 +69,10 @@ func _ready() -> void:
 
 
 ## The sword's pose on the attachment: in the head bone's frame.
+## The hero is drawn larger than life, and the sword must keep its size when it is caught, so the
+## pose carries the inverse of the hero's scale.
 func hold_pose() -> Transform3D:
-	return Transform3D(Basis.from_euler(HOLD_TURN * PI / 180.0), HOLD_POSITION)
+	return Transform3D(Basis.from_euler(HOLD_TURN * PI / 180.0).scaled(Vector3.ONE / scale.x), HOLD_POSITION)
 
 
 ## The sword's pose in the world, where the hand will be: used while the sword is still flying.

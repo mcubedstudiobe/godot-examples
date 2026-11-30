@@ -117,11 +117,11 @@ script = ExtResource("2_scenery")
 script = ExtResource("3_ambient")
 
 [node name="Chest" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 0)
 script = ExtResource("4_chest")
 
 [node name="Hero" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0, 0.2)
+transform = Transform3D(1.18, 0, 0, 0, 1.18, 0, 0, 0, 1.18, -1.1, 0, 0.3)
 script = ExtResource("5_hero")
 
 [node name="Reward" type="Node3D" parent="."]
