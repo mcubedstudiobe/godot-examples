@@ -1,0 +1,105 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://lake.gd" id="1_lake"]
+[ext_resource type="Script" path="res://scenery.gd" id="2_scenery"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Sky_dawn"]
+sky_top_color = Color(0.2, 0.33, 0.68, 1)
+sky_horizon_color = Color(1, 0.66, 0.62, 1)
+sky_curve = 0.16
+ground_bottom_color = Color(0.55, 0.6, 0.85, 1)
+ground_horizon_color = Color(1, 0.66, 0.62, 1)
+ground_curve = 0.08
+
+[sub_resource type="Sky" id="Sky_lake"]
+sky_material = SubResource("Sky_dawn")
+
+[sub_resource type="Environment" id="Environment_lake"]
+background_mode = 2
+sky = SubResource("Sky_lake")
+ambient_light_source = 3
+ambient_light_color = Color(0.62, 0.7, 0.95, 1)
+ambient_light_energy = 0.5
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_exposure = 0.9
+tonemap_white = 6.0
+ssr_enabled = true
+ssr_max_steps = 96
+ssr_fade_in = 0.12
+ssr_fade_out = 1.6
+ssr_depth_tolerance = 0.25
+ssao_enabled = true
+ssao_radius = 0.9
+ssao_intensity = 1.8
+glow_enabled = true
+glow_intensity = 0.5
+glow_strength = 1.0
+glow_bloom = 0.05
+glow_hdr_threshold = 2.2
+glow_blend_mode = 1
+fog_enabled = true
+fog_light_color = Color(0.72, 0.74, 0.98, 1)
+fog_density = 0.0045
+fog_sky_affect = 0.35
+adjustment_enabled = true
+adjustment_saturation = 1.12
+adjustment_contrast = 1.05
+
+[node name="Lake" type="Node3D"]
+script = ExtResource("1_lake")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_lake")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 6.4)
+current = true
+fov = 34.0
+
+[node name="Key" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.8, -0.2, 0.55, 0, 0.94, 0.34, -0.58, -0.27, 0.75, -8, 3.6, 9)
+light_color = Color(1, 0.76, 0.58, 1)
+light_energy = 1.7
+light_angular_distance = 0.8
+shadow_enabled = true
+shadow_blur = 1.3
+directional_shadow_max_distance = 40.0
+
+[node name="Rim" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.8, 0.2, -0.55, 0, 0.94, 0.34, 0.58, 0.27, -0.75, 6, 4, -9)
+light_color = Color(0.55, 0.78, 1, 1)
+light_energy = 1.3
+light_specular = 0.5
+sky_mode = 1
+
+[node name="Scenery" type="Node3D" parent="."]
+script = ExtResource("2_scenery")
+
+[node name="Effects" type="Node3D" parent="."]
+
+[node name="Guide" type="CanvasLayer" parent="."]
+
+[node name="Stage" type="Label" parent="Guide"]
+offset_left = 24.0
+offset_top = 18.0
+offset_right = 1100.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 26
+theme_override_constants/outline_size = 8
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+text = "4 · Hard to lift"
+
+[node name="Keys" type="Label" parent="Guide"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -86.0
+offset_right = 1300.0
+offset_bottom = -18.0
+theme_override_font_sizes/font_size = 20
+theme_override_constants/outline_size = 8
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+text = "Space  swing both     Left  swing the linear one     Right  swing the weighted one
+0-4  pick a stage and reset     E  toggle the jolt, ring and fish     R  reset     H  hide this guide"
