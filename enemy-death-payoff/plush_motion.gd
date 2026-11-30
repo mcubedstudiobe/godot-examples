@@ -29,6 +29,8 @@ const SWING := [
 	[0.74, 104.0, 16.0, 0.38, 0.0, 22.0, 0.4],
 	[1.34, 8.0, -6.0, 0.0, 0.0, 0.0, -2.0],
 ]
+## Radians per second of game time for the swell's tremble.
+const TREMBLE_RATE := 114.0
 const HANDLE_GUARD := Vector2(8.0, -6.0)
 
 @export var mode := Mode.HERO
@@ -151,8 +153,8 @@ func _wary(skeleton: Skeleton3D, delta: float) -> void:
 	var calm_ness := 1.0 - threat_now
 	var look := watch_yaw * (0.85 + 0.15 * threat_now) - glance * (watch_yaw * 0.9 + 10.0) * calm_ness
 	look += sin(time * 11.0) * (0.8 + 4.0 * threat_now)
-	# Swelling: a fast tremble that runs on the frame count, so a hit-stop still shows it.
-	var shiver := sin(float(Engine.get_process_frames()) * 1.9) * swelling
+	# Swelling: a fast tremble on game time, so it slows with Engine.time_scale like everything else.
+	var shiver := sin(time * TREMBLE_RATE) * swelling
 	_lift(skeleton, Vector3(sway * 0.008 + shiver * 0.012, (breath * 0.5 + 0.5) * 0.012, 0.0))
 	_turn(skeleton, &"DEF-hips", Vector3(-threat_now * 18.0, watch_yaw * 0.3, sway * 2.5 + shiver * 3.0))
 	_turn(skeleton, &"DEF-head", Vector3(breath * 2.5 - threat_now * 10.0, look - watch_yaw * 0.3, shiver * 5.0))

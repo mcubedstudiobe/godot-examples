@@ -5,6 +5,9 @@ extends Node3D
 
 const STRIPES := preload("res://stripes.gdshader")
 const PARTS_SEED := 5
+const BELT_YAW := -0.76
+const BELT_LENGTH := 5.5
+const BELT_CENTRE := Vector3(2.1, 0.0, -1.07)
 const LAMP_AT := [Vector3(-3.6, 3.7, -3.2), Vector3(0.4, 3.9, -4.0), Vector3(4.2, 3.6, -3.0), Vector3(-1.2, 3.6, -2.2)]
 
 
@@ -87,19 +90,24 @@ func _sphere(radius: float, at: Vector3, material: Material) -> MeshInstance3D:
 
 
 func _floor() -> void:
-	var slab := _material(Color(0.2, 0.22, 0.28), 0.55, 0.0)
+	var slab := _material(Color(0.2, 0.22, 0.28), 0.85, 0.0)
 	_box(Vector3(60.0, 0.1, 40.0), Vector3(0.0, -0.05, -10.0), slab)
 	# A hazard lane across the floor behind the action, and a painted safety line in front of it.
 	_box(Vector3(60.0, 0.012, 0.5), Vector3(0.0, 0.003, -2.7), _stripe_material(Color("#f4c20d"), Color("#17181c"), 90.0))
 	_box(Vector3(60.0, 0.012, 0.08), Vector3(0.0, 0.003, 1.6), _material(Color("#f4c20d"), 0.5))
-	# The belt the rejects wait on, running back along the queue.
-	var belt := _stripe_material(Color("#3b4252"), Color("#262b36"), 38.0, 0.0, 0.7)
+	# The belt the rejects wait on, running back along the queue (the same way QUEUE_STEP in
+	# factory.gd steps). BELT_YAW turns the belt's length onto that line.
+	var belt := _stripe_material(Color("#3b4252"), Color("#262b36"), 38.0, 0.0, 0.8)
 	belt.set_shader_parameter(&"slant", 0.0)
-	var strip := _box(Vector3(1.5, 0.03, 6.0), Vector3(1.8, 0.015, -1.3), belt, -0.6)
+	var along := Vector3(sin(BELT_YAW), 0.0, cos(BELT_YAW))
+	var across := Vector3(cos(BELT_YAW), 0.0, -sin(BELT_YAW))
+	var strip := _box(Vector3(1.5, 0.03, BELT_LENGTH), BELT_CENTRE + Vector3(0.0, 0.015, 0.0), belt, BELT_YAW)
 	strip.name = "QueueBelt"
+	var steel := _material(Color("#8d93a0"), 0.7, 0.2)
 	for side in [-1.0, 1.0]:
-		var rail := _box(Vector3(0.09, 0.13, 6.1), Vector3(1.8, 0.06, -1.3) + Vector3(side * 0.77 * cos(0.6), 0.0, -side * 0.77 * sin(0.6)), _material(Color("#a9afbb"), 0.5, 0.4), -0.6)
+		var rail := _box(Vector3(0.09, 0.13, BELT_LENGTH + 0.1), BELT_CENTRE + Vector3(0.0, 0.06, 0.0) + across * side * 0.77, steel, BELT_YAW)
 		rail.name = "Rail"
+	assert(along.is_normalized())
 
 
 func _wall() -> void:

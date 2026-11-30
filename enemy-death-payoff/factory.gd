@@ -28,10 +28,10 @@ const SWELL_SECONDS := 0.2
 const HIT_STOP_SECONDS := 0.14
 const HIT_STOP_SCALE := 0.04
 ## Beat three, the break: pieces of the plush fly away from the blow and roll, with tufts of stuffing.
-const CHUNK_SPEED := 2.4
+const CHUNK_SPEED := 1.8
 const CHUNK_LIFT := 2.8
 const CHUNK_SPIN := 8.0
-const TUFTS := 14
+const TUFTS := 26
 const TUFT_SPEED := 2.2
 ## Without the next beat the pieces are gone a moment after they land.
 const QUICK_CLEAR_SECONDS := 0.7
@@ -39,7 +39,9 @@ const QUICK_CLEAR_SECONDS := 0.7
 const CAMERA_KICK := 0.09
 const BOOM_DB := 0.0
 const LINGER_SECONDS := 1.8
-const SHRINK_SECONDS := 0.45
+const FADE_SECONDS := 0.6
+## While they fade the pieces also shrink to this fraction of their size.
+const FADE_SHRINK := 0.8
 ## The head piece rocks up on its rim so its X eyes face the camera, this long after the break.
 const SETTLE_AFTER_SECONDS := 0.9
 const SETTLE_SECONDS := 0.35
@@ -58,11 +60,11 @@ const BACK_AWAY_METRES := 0.16
 ## Where everyone stands. The queue recedes along the belt, one slot behind the next.
 const HERO_AT := Vector3(-0.85, 0.0, -0.3)
 const TARGET_AT := Vector3(0.8, 0.0, 0.3)
-const QUEUE_STEP := Vector3(0.95, 0.0, -1.4)
+const QUEUE_STEP := Vector3(1.25, 0.0, -1.3)
 ## The camera backs away this far for the boss, so its giant swell stays in frame.
 const BOSS_CAMERA_PULL := 1.3
 ## A boss breaks into bigger pieces, which fly a little less far.
-const BOSS_CHUNK_SPEED_SCALE := 0.7
+const BOSS_CHUNK_SPEED_SCALE := 0.55
 const BOSS_ALONE_AT := Vector3(1.15, 0.0, -0.7)
 const HERO_BOSS_AT := Vector3(-1.05, 0.0, -0.5)
 ## The boss waits further back than the one slot, so it looms behind the line instead of crowding it.
@@ -100,6 +102,7 @@ var camera_pull := Vector3.ZERO
 
 func _ready() -> void:
 	camera.look_at(look_at_point)
+	Looks.fluff()
 	base_saturation = environment.adjustment_saturation
 	hero = _spawn(PlushMotion.Mode.HERO, 0.0, 1.0)
 	dress_hero()
@@ -271,7 +274,7 @@ func break_apart(enemy: Plush, push: Vector3, point: Vector3) -> void:
 		effects.add_child(piece)
 		pieces.append(piece)
 		var spread := rng.randf_range(0.6, 1.2)
-		var outward := (piece.global_position - point).normalized() * 0.5 + push + Vector3.UP * 0.45 + Vector3.BACK * 0.5
+		var outward := (piece.global_position - point).normalized() * 0.5 + push + Vector3.UP * 0.45 + Vector3.BACK * 0.8
 		piece.apply_impulse(outward.normalized() * CHUNK_SPEED * reach * spread * piece.mass)
 		piece.apply_impulse(Vector3.UP * CHUNK_LIFT * piece.mass * rng.randf_range(0.7, 1.1))
 		piece.apply_torque_impulse(Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * CHUNK_SPIN * piece.mass)
@@ -289,7 +292,7 @@ func break_apart(enemy: Plush, push: Vector3, point: Vector3) -> void:
 	if stage >= Stage.IMPACT:
 		kick_camera(push, 1.0)
 		play_at(BOOM, point, BOOM_DB)
-		linger_then_shrink(pieces, enemy)
+		linger_then_fade(pieces, enemy)
 	else:
 		quick_clear(pieces)
 	if stage == Stage.BOSS:
@@ -311,17 +314,18 @@ func kick_camera(swing: Vector3, boost: float) -> void:
 	kick_tween.tween_property(camera, "v_offset", 0.0, 0.3).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
-## Beat four: the pieces rest where they landed, then shrink away to nothing.
-func linger_then_shrink(pieces: Array[RigidBody3D], enemy: Plush) -> void:
+## Beat four: the pieces rest where they landed, then fade to nothing.
+func linger_then_fade(pieces: Array[RigidBody3D], enemy: Plush) -> void:
 	var mine := epoch
 	await get_tree().create_timer(LINGER_SECONDS).timeout
 	if mine != epoch:
 		return
-	var tween := create_tween().set_parallel()
-	for piece in pieces:
-		if is_instance_valid(piece):
-			var visual: Node3D = piece.get_node("Visual")
-			tween.tween_property(visual, "scale", Vector3.ZERO, SHRINK_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	var tween := create_tween()
+	tween.tween_method(func(gone: float) -> void:
+		for piece in pieces:
+			if is_instance_valid(piece):
+				Looks.set_solid(piece.get_meta(&"fades", []), 1.0 - gone)
+				piece.get_node("Visual").scale = Vector3.ONE * lerpf(1.0, FADE_SHRINK, gone) * piece.get_meta(&"size", 1.0), 0.0, 1.0, FADE_SECONDS)
 	await tween.finished
 	if mine != epoch:
 		return

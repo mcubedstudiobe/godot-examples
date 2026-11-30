@@ -10,6 +10,7 @@ const BONES := {
 	&"ball": &"DEF-hips", &"plate": &"DEF-head", &"ears": &"DEF-head",
 	&"arm_l": &"DEF-hand.L", &"arm_r": &"DEF-hand.R", &"leg_l": &"DEF-shin.L", &"leg_r": &"DEF-shin.R",
 }
+const FADE_SHADER := preload("res://plush_fade.gdshader")
 const STUFFING := Color("#a89c80")
 const PIECE_MASS := {&"ball": 1.6, &"plate": 0.8, &"ears": 0.5, &"arm_l": 0.25, &"arm_r": 0.25, &"leg_l": 0.3, &"leg_r": 0.3}
 const DEFLATE_SECONDS := 0.25
@@ -99,7 +100,9 @@ static func make_pieces(scene: PackedScene, enemy: Plush, size: float, swollen: 
 		shown.mesh = source.mesh
 		visual.add_child(shown)
 		body.add_child(visual)
-		_skin(shown, enemy.tint)
+		var fades: Array = []
+		_skin(shown, enemy.tint, fades)
+		body.set_meta(&"fades", fades)
 		var shape := CollisionShape3D.new()
 		var hull := source.mesh.create_convex_shape(true, false) as ConvexPolygonShape3D
 		var points := hull.points
@@ -109,6 +112,7 @@ static func make_pieces(scene: PackedScene, enemy: Plush, size: float, swollen: 
 		shape.shape = hull
 		body.add_child(shape)
 		body.set_meta(&"thump", true)
+		body.set_meta(&"size", size)
 		if key == &"plate":
 			body.set_meta(&"face", true)
 		body.transform = Transform3D(world.basis.orthonormalized(), world.origin)
@@ -120,18 +124,66 @@ static func make_pieces(scene: PackedScene, enemy: Plush, size: float, swollen: 
 
 
 ## The plush material on the cloth of a piece, and cream, fluffy stuffing on every tear.
-static func _skin(shown: MeshInstance3D, plush_material: Material) -> void:
+static func _skin(shown: MeshInstance3D, plush_material: ShaderMaterial, fades: Array) -> void:
 	var mesh := shown.mesh
 	for i in mesh.get_surface_count():
 		var material := mesh.surface_get_material(i)
 		var named := material.resource_name if material != null else ""
-		shown.set_surface_override_material(i, stuffing() if named == "Stuffing" else plush_material)
+		var mine: Material = stuffing() if named == "Stuffing" else _fading_copy(plush_material)
+		fades.append(mine)
+		shown.set_surface_override_material(i, mine)
+
+
+## The plush's look on the blended shader, with a material of its own so one piece can fade alone.
+static func _fading_copy(plush_material: ShaderMaterial) -> ShaderMaterial:
+	var copy := ShaderMaterial.new()
+	copy.shader = FADE_SHADER
+	for uniform: Dictionary in plush_material.shader.get_shader_uniform_list():
+		var key: StringName = uniform.name
+		copy.set_shader_parameter(key, plush_material.get_shader_parameter(key))
+	return copy
+
+
+## Set how solid a piece is, through each of its own materials.
+static func set_solid(materials: Array, amount: float) -> void:
+	for material in materials:
+		if material is ShaderMaterial:
+			material.set_shader_parameter(&"fade", amount)
+		elif material is StandardMaterial3D:
+			material.albedo_color.a = amount
+
+
+## Fluff for the stuffing: a seeded noise bump, mapped in object space so a tear needs no UVs.
+static var _fluff: NoiseTexture2D
+
+static func fluff() -> NoiseTexture2D:
+	if _fluff == null:
+		var noise := FastNoiseLite.new()
+		noise.seed = 11
+		noise.frequency = 0.045
+		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		noise.fractal_octaves = 3
+		_fluff = NoiseTexture2D.new()
+		_fluff.noise = noise
+		_fluff.width = 256
+		_fluff.height = 256
+		_fluff.seamless = true
+		_fluff.as_normal_map = true
+		_fluff.bump_strength = 14.0
+	return _fluff
 
 
 static func stuffing() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = STUFFING
 	material.roughness = 1.0
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
+	material.normal_enabled = true
+	material.normal_texture = fluff()
+	material.normal_scale = 1.4
+	material.uv1_triplanar = true
+	material.uv1_scale = Vector3.ONE * 2.2
 	material.rim_enabled = true
 	material.rim = 0.3
 	material.rim_tint = 0.5
@@ -192,6 +244,7 @@ static func make_tufts(count: int, point: Vector3, size: float, rng: RandomNumbe
 		mesh.radial_segments = 16
 		mesh.rings = 8
 		mesh.material = material
+		body.set_meta(&"fades", [material])
 		var shown := MeshInstance3D.new()
 		shown.mesh = mesh
 		visual.add_child(shown)
