@@ -61,7 +61,9 @@ func _ready() -> void:
 ## Step one. pivot_offset is the point a scale or rotation turns around. It starts at the top-left
 ## corner, so a button that scales grows out of that corner unless the pivot moves to the middle.
 func _centre_pivot() -> void:
-	pivot_offset = size / 2.0 if Juice.pivot else Vector2.ZERO
+	pivot_offset = Vector2.ZERO
+	if Juice.pivot:
+		pivot_offset = size / 2.0
 
 
 func _on_focus_changed() -> void:
@@ -88,11 +90,14 @@ func _refresh() -> void:
 func _grow(target: float) -> void:
 	if tween:
 		tween.kill()
+	var to := Vector2.ONE * target
 	tween = create_tween()
 	if Juice.elastic:
-		tween.tween_property(self, "scale", Vector2.ONE * target, ELASTIC_TIME).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		tween.set_trans(Tween.TRANS_ELASTIC)
+		tween.set_ease(Tween.EASE_OUT)
+		tween.tween_property(self, "scale", to, ELASTIC_TIME)
 	else:
-		tween.tween_property(self, "scale", Vector2.ONE * target, PLAIN_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(self, "scale", to, PLAIN_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 ## Step three: shrink quickly while the button is held down.
