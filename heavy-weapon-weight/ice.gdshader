@@ -101,12 +101,19 @@ void fragment() {
 		vec2 q = (pos - slant * depth_amount * k) * pattern_scale * (0.9 + 1.1 * float(i));
 		vec2 warp = (vec2(fbm(q * 0.8), fbm(q * 0.8 + 5.2)) - 0.5) * 0.9;
 		vec2 c = cells(q + warp);
-		veins += (1.0 - smoothstep(0.0, 0.05 + 0.03 * k, c.y - c.x)) * (0.55 - 0.2 * k);
+		veins += (1.0 - smoothstep(0.0, 0.12 + 0.05 * k, c.y - c.x)) * (0.5 - 0.3 * k);
 	}
 	veins = clamp(veins, 0.0, 1.0);
-	colour = mix(colour, vec3(0.7, 0.92, 1.0), veins * 0.28);
+	colour = mix(colour, vec3(0.6, 0.8, 0.95), veins * 0.1);
 	colour *= 1.0 - 0.22 * smoothstep(0.3, 0.8, fbm(pos * pattern_scale * 1.7 + slant * depth_amount));
 	float rough = gloss_rough + veins * 0.05;
+	if (tile_half <= 0.0) {
+		// Near the camera the open lake frosts over and goes quiet, so what stands on it pops.
+		float near = smoothstep(11.0, 3.5, length(VIEW));
+		vec3 frost = vec3(0.3, 0.46, 0.66);
+		colour = mix(colour, frost, near * 0.32);
+		rough = mix(rough, 0.22, near * 0.6);
+	}
 
 	// Cracks, spreading from the impact.
 	vec2 cp = vec2(local_pos.x * crack_mirror, local_pos.z);

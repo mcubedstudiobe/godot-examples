@@ -15,12 +15,16 @@ const PUFF := preload("res://puff.gdshader")
 ## The mallet's pose, in the holder's own space (Y up, Z forward). The grip is the middle of the
 ## two hands in metres (height, forward); the angle is how far the handle has turned from straight
 ## up toward the front, in degrees.
-const GUARD_ANGLE := 48.0
+const GUARD_ANGLE := 4.0
 const CONTACT_ANGLE := 100.0
-const WINDUP_ANGLE := -6.0
-const GUARD_GRIP := Vector2(0.66, 0.74)
+const WINDUP_ANGLE := -4.0
+const GUARD_GRIP := Vector2(0.62, 0.32)
 const CONTACT_GRIP := Vector2(0.52, 0.55)
 const WINDUP_GRIP := Vector2(1.28, 0.5)
+## At rest the mallet leans out over the outer shoulder: the handle tips this many degrees out
+## to the side, so the head sits beside the holder's hat and the face stays clear. The roll is
+## undone as the swing starts.
+const GUARD_ROLL := 78.0
 ## Where the middle of the hands is along the handle, from the butt.
 const GRIP_ALONG := 0.4
 ## How far the head sinks into the ice when it is stuck (metres), and how far it tips.
@@ -52,9 +56,13 @@ var fish: Node3D
 var fish_eyes: Node3D
 var fish_tail: Node3D
 var readout: Label3D
+## Where the damage number appears, over the tile's far edge, before it floats up.
+var readout_home := Vector3.ZERO
 var rng := RandomNumberGenerator.new()
 var head_rest := Transform3D.IDENTITY
 var tween: Tween
+## -1 for the lane on the left, 1 for the right: which way is out.
+var outward := 0.0
 var puffs: Array[MeshInstance3D] = []
 var shards: Array[MeshInstance3D] = []
 
@@ -87,6 +95,7 @@ var crack := 0.0:
 ## the middle of the lake.
 func setup(side: float, plush_scene: PackedScene, hue: float, hat: Node3D, seed_value: int, scenery: Node) -> void:
 	rng.seed = seed_value
+	outward = side
 	plush = plush_scene.instantiate()
 	plush.hue_shift = hue
 	add_child(plush)
@@ -140,7 +149,7 @@ func _build_tile(scenery: Node) -> void:
 	readout = Label3D.new()
 	readout.top_level = true
 	readout.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	readout.font_size = 96
+	readout.font_size = 64
 	readout.pixel_size = 0.0042
 	readout.outline_size = 22
 	readout.outline_modulate = Color(0.05, 0.1, 0.2, 0.9)
@@ -161,7 +170,8 @@ func place_tile(strike: Vector3, centre: Vector3, hole_at: Vector3) -> void:
 	tile_ice.set_shader_parameter(&"crack_mirror", mirror)
 	tile_ice.set_shader_parameter(&"hit_point", Vector2((strike.x - centre.x) * mirror, strike.z - centre.z))
 	fish.global_position = Vector3(hole_at.x, TILE_TOP - FISH_DEPTH, hole_at.z)
-	readout.global_position = Vector3(centre.x, 0.5, centre.z + 0.3)
+	readout_home = Vector3(centre.x, 0.62, centre.z - 0.5)
+	readout.global_position = readout_home
 
 
 ## The point on the ice the face lands on, in the world.
@@ -199,11 +209,11 @@ func clear_effects() -> void:
 ## Where the mallet is for the current phase, lift and bury: its transform in the holder's own
 ## space, and the body that goes with it.
 func mallet_pose() -> Transform3D:
-	return pose_at(phase, lift, bury)
+	return pose_at(phase, lift, bury, outward)
 
 
 ## The mallet's transform for any phase, lift and bury.
-static func pose_at(at_phase: float, at_lift: float, at_bury: float) -> Transform3D:
+static func pose_at(at_phase: float, at_lift: float, at_bury: float, at_side := 0.0) -> Transform3D:
 	var wind := at_lift * (1.0 - at_phase)
 	var angle := lerpf(GUARD_ANGLE, CONTACT_ANGLE, at_phase) + wind * (WINDUP_ANGLE - GUARD_ANGLE) + at_bury * BURY_TILT
 	var grip := GUARD_GRIP.lerp(CONTACT_GRIP, at_phase) + wind * (WINDUP_GRIP - GUARD_GRIP)
@@ -211,8 +221,12 @@ static func pose_at(at_phase: float, at_lift: float, at_bury: float) -> Transfor
 	var a := deg_to_rad(angle)
 	var up := Vector3(0.0, cos(a), sin(a))
 	var swing := Vector3(0.0, -sin(a), cos(a))
+	var roll := Basis(Vector3.BACK, -at_side * deg_to_rad(GUARD_ROLL) * (1.0 - at_phase) * (1.0 - at_lift))
+	up = roll * up
+	swing = roll * swing
+	var right := roll * Vector3.RIGHT
 	var butt := Vector3(0.0, grip.x, grip.y) - up * GRIP_ALONG
-	return Transform3D(Basis(Vector3.RIGHT, up, swing), butt)
+	return Transform3D(Basis(right, up, swing), butt)
 
 
 func _pose() -> void:

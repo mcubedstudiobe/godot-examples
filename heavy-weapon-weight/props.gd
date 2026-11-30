@@ -87,7 +87,7 @@ static func make_mallet() -> Node3D:
 	var dark := gloss(Color("#5a3217"), 0.34)
 	var leather := material(Color("#2a2f3a"), 0.62)
 	var brass := metal(Color("#e8b44d"), 0.22)
-	var cap := gloss(Color("#e4472d"), 0.3)
+	var cap := material(Color("#d4412a"), 0.7)
 	part(mallet, cylinder(0.034, 1.22), wood, Vector3(0.0, 0.61, 0.0))
 	# A wrapped grip over the hands' part of the handle, and a knob and a rope loop at the butt.
 	part(mallet, cylinder(0.044, 0.62), leather, Vector3(0.0, 0.4, 0.0))

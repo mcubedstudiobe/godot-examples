@@ -10,7 +10,7 @@ it hesitates, accelerates, lands and has trouble lifting the head out again. Onl
 | `Space` | Swing both mallets. |
 | `Left` / `Right` | Swing only the light / the heavy one. |
 | `0` to `4` | Pick how much weight the heavy swing gets, then reset. |
-| `E` | Turn the impact extras (camera jolt, dust ring, ice chips, the fish leaping) on or off. |
+| `E` | Turn the impact extras (camera jolt, dust ring, ice chips, the fish leaping) on or off. With them off the heavy swing changes nothing but its timing, hit-stop included. |
 | `R` | Reset. |
 | `H` | Hide or show the guide text. |
 

@@ -36,8 +36,8 @@ func _ice() -> void:
 	plane.subdivide_width = 1
 	plane.subdivide_depth = 1
 	var sheet := make_ice()
-	sheet.set_shader_parameter(&"shallow", Color(0.12, 0.42, 0.62))
-	sheet.set_shader_parameter(&"deep", Color(0.01, 0.07, 0.2))
+	sheet.set_shader_parameter(&"shallow", Color(0.2, 0.46, 0.64))
+	sheet.set_shader_parameter(&"deep", Color(0.05, 0.15, 0.32))
 	var node := MeshInstance3D.new()
 	node.mesh = plane
 	node.material_override = sheet
@@ -144,10 +144,10 @@ func _camp() -> void:
 	if tall.y <= tall.x:
 		return
 	var near_stool := Props.make_stool(Color("#b9763d"))
-	near_stool.position = Vector3(-0.62, 0.0, 2.15)
+	near_stool.position = Vector3(-0.62, 0.0, 2.35)
 	near_stool.rotation_degrees.y = -35.0
 	add_child(near_stool)
 	var near_bucket := Props.make_bucket(Color("#4aa3c7"))
-	near_bucket.position = Vector3(0.5, 0.0, 2.35)
+	near_bucket.position = Vector3(0.55, 0.0, 2.5)
 	near_bucket.rotation_degrees.y = 25.0
 	add_child(near_bucket)

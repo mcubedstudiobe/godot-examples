@@ -43,6 +43,9 @@ const DUST_RADIUS := 1.05
 const DUST_SECONDS := 1.15
 const CHIPS := 14
 const CHIP_SECONDS := 0.9
+## The damage number floats up this far (metres) and fades, in this long.
+const READOUT_RISE := 0.45
+const READOUT_SECONDS := 0.7
 ## Part four, hard to lift: the head stays buried for a beat, then a slow haul back.
 const BURY_SECONDS := 0.07
 const BURIED_SECONDS := 0.75
@@ -195,12 +198,19 @@ func contact(lane: Lane, weighted: bool) -> void:
 func deal_damage(lane: Lane) -> void:
 	lane.readout.text = "-%d" % DAMAGE
 	lane.readout.visible = true
-	lane.readout.scale = Vector3.ONE * 0.4
+	lane.readout.global_position = lane.readout_home
+	lane.readout.modulate.a = 1.0
+	lane.readout.outline_modulate.a = 0.9
+	lane.readout.scale = Vector3.ONE * 0.5
 	var tween := create_tween().set_parallel()
 	tween.tween_property(lane, "crack", float(DAMAGE) * CRACK_PER_DAMAGE, CRACK_SECONDS) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(lane.readout, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.chain().tween_interval(1.1)
+	tween.tween_property(lane.readout, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# The number floats up and fades quickly, so it never sits on the impact.
+	tween.tween_property(lane.readout, "global_position:y", lane.readout_home.y + READOUT_RISE, READOUT_SECONDS) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(lane.readout, "modulate:a", 0.0, READOUT_SECONDS * 0.6).set_delay(READOUT_SECONDS * 0.4)
+	tween.tween_property(lane.readout, "outline_modulate:a", 0.0, READOUT_SECONDS * 0.6).set_delay(READOUT_SECONDS * 0.4)
 	tween.chain().tween_callback(func() -> void: lane.readout.visible = false)
 
 
