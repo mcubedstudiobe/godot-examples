@@ -12,7 +12,7 @@ uniform float greed = 0.0; // 1 makes the pupils glow gold
 // Both eyes sample this square of the texture; nothing else does.
 const vec2 EYE_CENTER = vec2(0.1433, 0.1795);
 const vec2 EYE_HALF = vec2(0.1376, 0.1339);
-const vec3 GOLD = vec3(1.0, 0.74, 0.16);
+const vec3 GOLD = vec3(1.0, 0.6, 0.04);
 
 float fresnel(float amount, vec3 normal, vec3 view) {
 	return pow(1.0 - clamp(dot(normalize(normal), normalize(view)), 0.0, 1.0), amount);
@@ -20,7 +20,7 @@ float fresnel(float amount, vec3 normal, vec3 view) {
 
 // Where the eye is sampled from: closer in when it is wide, so it looks bigger.
 vec2 eye_sample(vec2 q) {
-	return EYE_CENTER + q * (1.0 - 0.22 * wide) * EYE_HALF;
+	return EYE_CENTER + q * (1.0 - 0.5 * wide) * EYE_HALF;
 }
 
 vec3 eye(vec2 uv, vec3 color) {

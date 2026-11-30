@@ -6,7 +6,7 @@ extends Node3D
 const KEY_STAGES := {KEY_0: 0, KEY_1: 1, KEY_2: 2, KEY_3: 3, KEY_4: 4}
 const CAMERA_FOLLOW := 7.0
 ## How far the camera leans toward the last coin during the detour (0 = never, 1 = fully).
-const DETOUR_FRAMING := 1.0
+const DETOUR_FRAMING := 0.35
 const CAMERA_TURN := 2.6
 
 var stage := 0
@@ -40,10 +40,10 @@ func _ready() -> void:
 	if get_viewport().get_visible_rect().size.aspect() < 1.0:
 		counter_at = Vector2(0.28, 0.17)
 		counter_scale = 1.45
-		cam_offset = Vector3(1.0, 2.7, 3.3)
-		look_offset = Vector3(0.0, 0.8, 0.5)
+		cam_offset = Vector3(1.0, 2.2, 5.0)
+		look_offset = Vector3(0.0, 0.5, 1.0)
 		camera.keep_aspect = Camera3D.KEEP_WIDTH
-		camera.fov = 50.0
+		camera.fov = 32.0
 	set_stage(0)
 
 

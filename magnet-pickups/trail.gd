@@ -17,17 +17,18 @@ const HALF_WIDTH := 1.5
 const START := 0.0
 const HOVER := 0.55
 
-## Clusters of pickups: where each starts, how many, the gap between them, and how far they weave.
+## Clusters of pickups: where each starts, how many, the gap between them, and how far they weave. Pickups
+## lie on the path's far side from the camera, so none ever passes between the lens and the plush.
 ## Close pickups make a streak; the long gaps between clusters end it.
 const CLUSTERS: Array[Dictionary] = [
 	{"along": 8.0, "count": 5, "step": 1.6, "weave": 0.12, "gems": []},
-	{"along": 26.0, "count": 8, "step": 1.0, "weave": 1.15, "gems": []},
-	{"along": 45.0, "count": 7, "step": 1.0, "weave": 1.3, "gems": [2, 5]},
-	{"along": 63.0, "count": 9, "step": 0.95, "weave": 1.2, "gems": [3, 7]},
+	{"along": 26.0, "count": 8, "step": 1.0, "weave": 0.9, "gems": []},
+	{"along": 45.0, "count": 7, "step": 1.0, "weave": 0.95, "gems": [2, 5]},
+	{"along": 63.0, "count": 9, "step": 0.95, "weave": 0.95, "gems": [3, 7]},
 ]
-## The last coin lies well off the path, on its left (away from the camera), inside a ring of mushrooms.
+## The last coin lies off the path, on its left (away from the camera), in a ring of mushrooms on its far side.
 const LAST_ALONG := 92.0
-const LAST_ACROSS := -4.4
+const LAST_ACROSS := -3.4
 
 static var curve: Curve3D
 
@@ -83,7 +84,7 @@ static func layout() -> Array[Dictionary]:
 			var gems: Array = cluster["gems"]
 			out.append({
 				"along": float(cluster["along"]) + i * float(cluster["step"]),
-				"across": float(cluster["weave"]) * sin(i * 1.15 + float(cluster["along"])) * (1.0 if i > 0 else 0.4),
+				"across": float(cluster["weave"]) * (0.5 * sin(i * 1.15 + float(cluster["along"])) - 0.45),
 				"gem": (gems.find(i) % 3) if gems.has(i) else -1,
 				"last": false,
 			})

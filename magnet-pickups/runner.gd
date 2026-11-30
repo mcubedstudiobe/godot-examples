@@ -5,19 +5,19 @@ extends Node3D
 ## little more speed. When it spots the last coin lying off the path, it leaves the path for it.
 
 const PLUSH_SCENE := preload("res://plush.tscn")
-const RUN_SPEED := 2.6
+const RUN_SPEED := 2.2
 const GREED_SPEED_BONUS := 0.22
-const LEAN_DEGREES := 15.0
-const HOP_HEIGHT := 0.24
+const LEAN_DEGREES := 24.0
+const HOP_HEIGHT := 0.34
 const HOP_SECONDS := 0.2
 ## How fast greed drains between pickups, per second.
 const GREED_FALL := 0.12
 ## The detour: how far ahead it spots the last coin, how far off the path it goes, and how long it takes.
 const DETOUR_FROM_STAGE := 3
 const DETOUR_SIGHT := 7.0
-const DETOUR_ACROSS := 3.2
+const DETOUR_ACROSS := 2.3
 const DETOUR_SECONDS := 1.5
-const RETURN_SECONDS := 2.2
+const RETURN_SECONDS := 3.0
 ## The model's front faces this many degrees from +Z.
 const MODEL_YAW := 0.0
 

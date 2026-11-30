@@ -12,7 +12,7 @@ void fragment() {
 	EMISSION += rim_colour * smoothstep(0.7, 0.97, fresnel(2.0, NORMAL, VIEW)) * 0.8;
 	float gold = pupil(UV) * greed;
 	ALBEDO = mix(ALBEDO, GOLD, gold);
-	EMISSION += GOLD * gold * 1.6;
+	EMISSION += GOLD * gold * 0.9;
 	ROUGHNESS = 0.7;
 	SPECULAR = 0.4;
 }

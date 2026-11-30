@@ -12,7 +12,7 @@ extends Node3D
 signal collected(pickup: Pickup, step: int)
 
 # Step 1: the magnet.
-const MAGNET_RADIUS := 2.6
+const MAGNET_RADIUS := 3.0
 const TOUCH_RADIUS := 0.75
 const COLLECT_DISTANCE := 0.5
 const AIM_HEIGHT := 0.75
@@ -21,8 +21,8 @@ const LIFT_SECONDS := 0.22
 const WOBBLE_SECONDS := 0.4
 const WOBBLE_DEGREES := 34.0
 const WOBBLE_SWINGS := 3.0
-const HOME_START_SPEED := 0.8
-const HOME_ACCELERATION := 12.0
+const HOME_START_SPEED := 0.05
+const HOME_ACCELERATION := 7.0
 # Step 2: the copy that flies to the counter.
 const FLY_SECONDS := 0.55
 # Step 3: the scale. Semitones above the recording's own pitch, one octave of a major scale.
@@ -212,7 +212,7 @@ func step(delta: float) -> void:
 func _charge(p: Pickup, amount: float) -> void:
 	p.body_material.set_shader_parameter(&"charge", amount)
 	var size := 1.35 if p.last else 1.0
-	p.visual.scale = Vector3.ONE * size * (1.0 + 0.28 * amount)
+	p.visual.scale = Vector3.ONE * size * (1.0 + 0.16 * amount)
 
 
 func _spark(at: Vector3) -> void:

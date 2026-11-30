@@ -82,7 +82,7 @@ func _environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.2, 0.3, 0.5)
+	env.ambient_light_color = Color(0.28, 0.42, 0.62)
 	env.ambient_light_energy = 0.8
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
@@ -99,7 +99,7 @@ func _environment() -> void:
 	env.fog_density = 0.016
 	env.fog_sky_affect = 0.3
 	env.fog_aerial_perspective = 0.6
-	env.volumetric_fog_enabled = true
+	env.volumetric_fog_enabled = false
 	env.volumetric_fog_density = 0.012
 	env.volumetric_fog_albedo = Color(0.75, 0.55, 0.9)
 	env.volumetric_fog_emission = Color(0.12, 0.05, 0.2)
@@ -121,7 +121,7 @@ func _environment() -> void:
 ## from behind the plush that outlines it against the glowing forest.
 func _lights() -> void:
 	var key := DirectionalLight3D.new()
-	key.light_color = Color(1.0, 0.62, 0.34)
+	key.light_color = Color(1.0, 0.72, 0.5)
 	key.light_energy = 1.5
 	key.shadow_enabled = true
 	key.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
@@ -311,11 +311,13 @@ func _mushrooms() -> void:
 	for clump in 46:
 		var along := rng.randf_range(-4.0, length)
 		var side := -1.0 if rng.randf() < 0.65 else 1.0
-		var away := Trail.HALF_WIDTH + 1.0 + rng.randf() * 6.0
+		var away := Trail.HALF_WIDTH + (1.0 if side < 0.0 else 2.2) + rng.randf() * 6.0
 		var theme := rng.randi() % THEMES.size()
 		for k in rng.randi_range(2, 4):
 			var p := Trail.place(along + rng.randf_range(-1.0, 1.0), side * (away + rng.randf_range(-0.6, 0.6)))
 			var radius := rng.randf_range(0.22, 0.55)
+			if side > 0.0:
+				radius = minf(radius, 0.3)
 			_mushroom(p, theme, radius * rng.randf_range(1.2, 2.2), radius, rng.randi() % 3, 0.12)
 	# Medium ones with a light each, so pools of colour lie along the path.
 	var next_theme := 0
@@ -345,9 +347,15 @@ func _mushrooms() -> void:
 		var radius := rng.randf_range(4.0, 8.0)
 		_mushroom(p, rng.randi() % THEMES.size(), radius * rng.randf_range(1.5, 2.6), radius, rng.randi() % 3, 0.03)
 	# A ring of small glowing mushrooms round the last coin, with their own light.
-	for k in 7:
-		var a := k * TAU / 7.0 + 0.3
-		var spot := last + Vector3(cos(a), 0.0, sin(a)) * 1.7
+	var out := Trail.right(Trail.LAST_ALONG)
+	var onward := Trail.heading(Trail.LAST_ALONG)
+	for k in 14:
+		var a := k * TAU / 14.0 + 0.3
+		var offset := out * cos(a) * 1.7 + onward * sin(a) * 1.7
+		# Only behind and beside the coin, away from the camera: nothing grows between the lens and the plush.
+		if sin(a) > 0.1 or cos(a) > 0.5:
+			continue
+		var spot := last + offset
 		var radius := rng.randf_range(0.28, 0.42)
 		_mushroom(spot, 2, radius * 1.6, radius, k % 3, 0.1)
 	_glow(last + Vector3(0.0, 0.9, 0.0), 2, 3.2, 7.0)
@@ -361,14 +369,17 @@ func _spores() -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = quad
-	var count := 900
+	var count := 1250
 	mm.instance_count = count
 	var length := Trail.length()
 	for i in count:
 		var along := rng.randf_range(-6.0, length)
 		var spot := Trail.place(along, rng.randf_range(-12.0, 12.0)) + Vector3(0.0, rng.randf_range(0.4, 3.4), 0.0)
-		var firefly := i % 4 == 0
-		var size := rng.randf_range(0.13, 0.2) if firefly else rng.randf_range(0.04, 0.08)
+		if i >= 900:
+			# Glowing spores low over the path and its verges.
+			spot = Trail.place(along, rng.randf_range(-2.8, 2.8)) + Vector3(0.0, rng.randf_range(0.1, 1.0), 0.0)
+		var firefly := i % 4 == 0 and i < 900
+		var size := rng.randf_range(0.13, 0.2) if firefly else rng.randf_range(0.04, 0.08) * (1.5 if i >= 900 else 1.0)
 		var colour := Color(1.0, 0.85, 0.35) if firefly else (Color(0.5, 0.95, 1.0) if i % 3 == 0 else Color(1.0, 0.6, 0.85))
 		colour.a = rng.randf()
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), spot))
