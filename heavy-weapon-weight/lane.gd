@@ -149,7 +149,7 @@ func _build_tile(scenery: Node) -> void:
 	readout = Label3D.new()
 	readout.top_level = true
 	readout.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	readout.font_size = 64
+	readout.font_size = 60
 	readout.pixel_size = 0.0042
 	readout.outline_size = 22
 	readout.outline_modulate = Color(0.05, 0.1, 0.2, 0.9)
@@ -170,7 +170,7 @@ func place_tile(strike: Vector3, centre: Vector3, hole_at: Vector3) -> void:
 	tile_ice.set_shader_parameter(&"crack_mirror", mirror)
 	tile_ice.set_shader_parameter(&"hit_point", Vector2((strike.x - centre.x) * mirror, strike.z - centre.z))
 	fish.global_position = Vector3(hole_at.x, TILE_TOP - FISH_DEPTH, hole_at.z)
-	readout_home = Vector3(centre.x, 0.62, centre.z - 0.5)
+	readout_home = Vector3(centre.x, 0.3, centre.z - 0.5)
 	readout.global_position = readout_home
 
 

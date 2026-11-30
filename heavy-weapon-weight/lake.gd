@@ -44,8 +44,8 @@ const DUST_SECONDS := 1.15
 const CHIPS := 14
 const CHIP_SECONDS := 0.9
 ## The damage number floats up this far (metres) and fades, in this long.
-const READOUT_RISE := 0.45
-const READOUT_SECONDS := 0.7
+const READOUT_RISE := 0.3
+const READOUT_SECONDS := 0.55
 ## Part four, hard to lift: the head stays buried for a beat, then a slow haul back.
 const BURY_SECONDS := 0.07
 const BURIED_SECONDS := 0.75
