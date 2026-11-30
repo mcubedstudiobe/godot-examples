@@ -1,9 +1,16 @@
 // Small value-noise helpers shared by the ground, path, grass and mushroom shaders.
 
+// An integer hash of the cell, so the noise stays smooth and uncorrelated far from the origin (a fract-of-product
+// hash loses its low bits a hundred metres out and shows as square tone blocks on the ground).
 float hash21(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
+	uvec2 v = uvec2(ivec2(floor(p * 16.0))) * 1664525u + 1013904223u;
+	v.x += v.y * 1664525u;
+	v.y += v.x * 1664525u;
+	v ^= v >> 16u;
+	v.x += v.y * 1664525u;
+	v.y += v.x * 1664525u;
+	v ^= v >> 16u;
+	return float(v.x >> 8u) * (1.0 / 16777216.0);
 }
 
 float vnoise(vec2 p) {

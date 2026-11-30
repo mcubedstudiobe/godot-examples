@@ -21,13 +21,23 @@ const HOVER := 0.55
 ## lie on the path's far side from the camera, so none ever passes between the lens and the plush.
 ## Close pickups make a streak; the long gaps between clusters end it.
 const CLUSTERS: Array[Dictionary] = [
-	{"along": 8.0, "count": 5, "step": 1.6, "weave": 0.12, "gems": []},
-	{"along": 26.0, "count": 8, "step": 1.0, "weave": 0.9, "gems": []},
-	{"along": 45.0, "count": 7, "step": 1.0, "weave": 0.95, "gems": [2, 5]},
-	{"along": 63.0, "count": 9, "step": 0.95, "weave": 0.95, "gems": [3, 7]},
+	# A first handful, for the plain pickup.
+	{"along": 8.0, "count": 5, "step": 1.2, "weave": 0.3, "gems": []},
+	# A run for the finished feel: greed, the puff and the climbing notes all at once.
+	{"along": 22.0, "count": 8, "step": 1.0, "weave": 0.9, "gems": [3]},
+	# The magnet.
+	{"along": 46.3, "count": 8, "step": 1.0, "weave": 0.9, "gems": []},
+	# The flying copy, with two gems.
+	{"along": 63.5, "count": 7, "step": 1.0, "weave": 0.95, "gems": [2, 5]},
+	# The rising scale: a run of eight, a gap long enough to reset the streak, a second run, another gap, a restart.
+	{"along": 78.5, "count": 8, "step": 1.0, "weave": 0.9, "gems": []},
+	{"along": 93.4, "count": 6, "step": 1.0, "weave": 0.9, "gems": [3]},
+	{"along": 102.2, "count": 3, "step": 1.0, "weave": 0.6, "gems": []},
+	# The finished feel, ending just before the last coin comes into sight.
+	{"along": 110.0, "count": 9, "step": 1.0, "weave": 0.95, "gems": [2, 6]},
 ]
 ## The last coin lies off the path, on its left (away from the camera), in a ring of mushrooms on its far side.
-const LAST_ALONG := 92.0
+const LAST_ALONG := 125.8
 const LAST_ACROSS := -3.4
 
 static var curve: Curve3D
