@@ -34,7 +34,7 @@ const CHUNK_SPIN := 8.0
 const TUFTS := 26
 const TUFT_SPEED := 2.2
 ## Without the next beat the pieces are gone a moment after they land.
-const QUICK_CLEAR_SECONDS := 0.7
+const QUICK_CLEAR_SECONDS := 2.0
 ## Beat four, the impact: the camera jolts, a deep boom plays, and the pieces linger, then shrink away.
 const CAMERA_KICK := 0.09
 const BOOM_DB := 0.0
@@ -46,11 +46,11 @@ const FADE_SHRINK := 0.8
 const SETTLE_AFTER_SECONDS := 0.9
 const SETTLE_SECONDS := 0.35
 const SETTLE_TILT_DEGREES := 32.0
-## The boss: the colour drains and time crawls for a real second and a half before its pieces fly.
+## The boss: the colour drains and time crawls for a couple of real seconds before its pieces fly.
 const BOSS_SCALE := 1.5
 const BOSS_SWELL_SCALE := 1.3
 const BOSS_TIME_SCALE := 0.2
-const BOSS_HOLD_SECONDS := 1.5
+const BOSS_HOLD_SECONDS := 2.4
 const BOSS_DRAIN_SECONDS := 0.5
 const BOSS_RECOVER_SECONDS := 0.9
 const BOSS_SATURATION := 0.0
@@ -69,6 +69,8 @@ const BOSS_ALONE_AT := Vector3(1.15, 0.0, -0.7)
 const HERO_BOSS_AT := Vector3(-1.05, 0.0, -0.5)
 ## The boss waits further back than the one slot, so it looms behind the line instead of crowding it.
 const BOSS_QUEUE_GAP := 0.7
+## How long the line takes to shuffle up once the front enemy is gone.
+const SHUFFLE_SECONDS := 0.8
 const SEED := 20261130
 
 @export var stage: Stage = Stage.IMPACT
@@ -228,17 +230,16 @@ func swell(enemy: Plush) -> void:
 	tween.tween_property(enemy, "scale", Vector3.ONE * size * big, SWELL_SECONDS) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(enemy.motion, "swelling", 1.0, SWELL_SECONDS)
-	await get_tree().create_timer(SWELL_SECONDS).timeout
+	await get_tree().create_timer(SWELL_SECONDS, false).timeout
 
 
 ## Beat two: the game crawls, and a timer that ignores the crawl says when it is over. The timer
-## is set to keep running while the tree is paused, so pausing the game in the middle of a
-## hit-stop cannot leave it stuck.
+## still stops with the tree, so pausing the game in the middle of a hit-stop holds it there.
 func hit_stop(seconds: float) -> void:
 	var mine := epoch
 	Engine.time_scale = HIT_STOP_SCALE
-	# process_always = true, process_in_physics = false, ignore_time_scale = true.
-	await get_tree().create_timer(seconds, true, false, true).timeout
+	# process_always = false, process_in_physics = false, ignore_time_scale = true.
+	await get_tree().create_timer(seconds, false, false, true).timeout
 	if mine == epoch:
 		Engine.time_scale = 1.0
 
@@ -254,7 +255,7 @@ func boss_slow_motion(enemy: Plush) -> void:
 	var size: float = enemy.get_meta(&"size")
 	var tween := create_tween()
 	tween.tween_property(enemy, "scale", Vector3.ONE * size * (BOSS_SWELL_SCALE + 0.12), BOSS_HOLD_SECONDS * BOSS_TIME_SCALE)
-	await get_tree().create_timer(BOSS_HOLD_SECONDS, true, false, true).timeout
+	await get_tree().create_timer(BOSS_HOLD_SECONDS, false, false, true).timeout
 	if mine == epoch:
 		Engine.time_scale = 1.0
 
@@ -266,6 +267,7 @@ func break_apart(enemy: Plush, push: Vector3, point: Vector3) -> void:
 	var swollen := enemy.scale
 	var reach := BOSS_CHUNK_SPEED_SCALE if stage == Stage.BOSS else 1.0
 	enemy.hide()
+	queue.erase(enemy)
 	enemy.motion.active = false
 	enemy.tint.set_shader_parameter(&"dead", 1.0)
 	enemy.tint.set_shader_parameter(&"blink", 0.0)
@@ -274,8 +276,8 @@ func break_apart(enemy: Plush, push: Vector3, point: Vector3) -> void:
 		effects.add_child(piece)
 		pieces.append(piece)
 		var spread := rng.randf_range(0.6, 1.2)
-		var outward := (piece.global_position - point).normalized() * 0.5 + push + Vector3.UP * 0.45 + Vector3.BACK * 0.8
-		piece.apply_impulse(outward.normalized() * CHUNK_SPEED * reach * spread * piece.mass)
+		var away := (piece.global_position - point).normalized() * 0.5 + push + Vector3.UP * 0.45 + Vector3.BACK * 0.8
+		launch(piece, away, CHUNK_SPEED * reach * spread)
 		piece.apply_impulse(Vector3.UP * CHUNK_LIFT * piece.mass * rng.randf_range(0.7, 1.1))
 		piece.apply_torque_impulse(Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * CHUNK_SPIN * piece.mass)
 	for accessory in Looks.detach_accessories(enemy):
@@ -292,7 +294,7 @@ func break_apart(enemy: Plush, push: Vector3, point: Vector3) -> void:
 	if stage >= Stage.IMPACT:
 		kick_camera(push, 1.0)
 		play_at(BOOM, point, BOOM_DB)
-		linger_then_fade(pieces, enemy)
+		linger_then_fade(pieces)
 	else:
 		quick_clear(pieces)
 	if stage == Stage.BOSS:
@@ -301,6 +303,11 @@ func break_apart(enemy: Plush, push: Vector3, point: Vector3) -> void:
 		if piece.has_meta(&"thump") and stage >= Stage.BREAK:
 			piece.body_entered.connect(_on_piece_landed.bind(piece), CONNECT_ONE_SHOT)
 	settle_head(pieces)
+
+
+## Launch a piece along a direction at a speed, whatever its mass.
+func launch(piece: RigidBody3D, away: Vector3, speed: float) -> void:
+	piece.apply_impulse(away.normalized() * speed * piece.mass)
 
 
 ## Beat four: the camera jolts away from the blow and comes back.
@@ -315,9 +322,9 @@ func kick_camera(swing: Vector3, boost: float) -> void:
 
 
 ## Beat four: the pieces rest where they landed, then fade to nothing.
-func linger_then_fade(pieces: Array[RigidBody3D], enemy: Plush) -> void:
+func linger_then_fade(pieces: Array[RigidBody3D]) -> void:
 	var mine := epoch
-	await get_tree().create_timer(LINGER_SECONDS).timeout
+	await get_tree().create_timer(LINGER_SECONDS, false).timeout
 	if mine != epoch:
 		return
 	var tween := create_tween()
@@ -332,13 +339,12 @@ func linger_then_fade(pieces: Array[RigidBody3D], enemy: Plush) -> void:
 	for piece in pieces:
 		if is_instance_valid(piece):
 			piece.queue_free()
-	_clear_enemy(enemy)
 
 
 ## Without the impact the pieces are simply gone.
 func quick_clear(pieces: Array[RigidBody3D]) -> void:
 	var mine := epoch
-	await get_tree().create_timer(QUICK_CLEAR_SECONDS).timeout
+	await get_tree().create_timer(QUICK_CLEAR_SECONDS, false).timeout
 	if mine != epoch:
 		return
 	for piece in pieces:
@@ -349,7 +355,7 @@ func quick_clear(pieces: Array[RigidBody3D]) -> void:
 ## The head piece rocks up on its rim so its X eyes look at the camera.
 func settle_head(pieces: Array[RigidBody3D]) -> void:
 	var mine := epoch
-	await get_tree().create_timer(SETTLE_AFTER_SECONDS).timeout
+	await get_tree().create_timer(SETTLE_AFTER_SECONDS, false).timeout
 	if mine != epoch:
 		return
 	for piece in pieces:
@@ -388,9 +394,10 @@ func _next_in_line() -> void:
 		return
 	for i in queue.size():
 		var enemy := queue[i]
-		var slot := TARGET_AT + QUEUE_STEP * (float(i) + (BOSS_QUEUE_GAP if enemy == boss else 0.0))
-		enemy.set_meta(&"slot", slot)
-		create_tween().tween_property(enemy, "position", slot, 0.8).set_trans(Tween.TRANS_SINE)
+		var from: Vector3 = enemy.get_meta(&"slot")
+		var to := TARGET_AT + QUEUE_STEP * (float(i) + (BOSS_QUEUE_GAP if enemy == boss else 0.0))
+		create_tween().tween_method(func(at: Vector3) -> void: enemy.set_meta(&"slot", at), from, to, SHUFFLE_SECONDS) \
+				.set_trans(Tween.TRANS_SINE)
 	target = queue[0]
 	_aim_everyone()
 

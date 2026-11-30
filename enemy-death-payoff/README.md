@@ -20,7 +20,7 @@ pieces of itself and leaves the room ringing.
 | `1` | A warning: the enemy swells for a few frames, then it is gone. |
 | `2` | A hold: the swell, then the whole game crawls for a moment (hit-stop). |
 | `3` | The break: the enemy is swapped for pieces of itself and tufts of stuffing, launched away from the blow with `apply_impulse`. |
-| `4` | The impact: the camera jolts, a deep boom plays, the pieces linger and then shrink away. |
+| `4` | The impact: the camera jolts, a deep boom plays, the pieces linger and then fade away. |
 | `5` | A boss: the colour drains out of the world and time crawls before its pieces fly. |
 
 ## Where things are
