@@ -17,10 +17,11 @@ const WOBBLE_DEGREES := 11.0
 const WOBBLE_DECAY := 5.5
 const WOBBLE_RATE := 34.0
 ## The plush's head, as the dart sees it: a sphere about the head bone, in metres.
-const HEAD_RADIUS := 0.46
-const HEAD_CENTRE := Vector3(0.0, 0.22, 0.0)
-## The wall behind the plush (z), and the floor.
-const WALL_Z := -1.55
+## The middle of the forehead in the head bone's space (the face looks along +Z there), and the way the skin faces.
+const FOREHEAD := Vector3(-0.04, 0.4, 0.4)
+const FOREHEAD_NORMAL := Vector3(-0.1, 0.35, 0.93)
+## The face of the stone slab behind the plush, where a dart that misses sticks.
+const STOP_X := -0.85
 
 enum State { FLYING, STICKING, ON_PLUSH, ON_WALL, FALLING, DONE }
 
@@ -32,6 +33,8 @@ var wobble_axis := Vector3.RIGHT
 var area := Area3D.new()
 var cup_mesh := MeshInstance3D.new()
 var rest_basis := Basis.IDENTITY
+## Where the dart sits in the head's own space once it has stuck, so it turns and nods with the head.
+var stick_local := Transform3D.IDENTITY
 var roller: Roller
 var land_player := AudioStreamPlayer.new()
 var rng: RandomNumberGenerator
@@ -100,7 +103,7 @@ func step(delta: float) -> void:
 		State.FLYING:
 			rotate_object_local(Vector3(0.0, 0.0, 1.0), SPIN * TAU * delta)
 			global_position += velocity * delta
-			if global_position.z <= WALL_Z:
+			if global_position.x <= STOP_X:
 				_stick_to_wall()
 		State.ON_PLUSH, State.ON_WALL:
 			_wobble(delta)
@@ -127,19 +130,15 @@ func _on_area_entered(other: Area3D) -> void:
 
 
 func _stick_to_plush() -> void:
-	var attach := roller.plush.head_attach
-	var centre := attach.global_transform * HEAD_CENTRE
-	var dir := velocity.normalized()
-	# Where the dart's line first meets the head: the near surface of the sphere along the flight.
-	var oc := global_position - centre
-	var b := oc.dot(dir)
-	var c := oc.dot(oc) - HEAD_RADIUS * HEAD_RADIUS
-	var disc := b * b - c
-	var along := -b - sqrt(disc) if disc > 0.0 else -b
-	var spot := global_position + dir * (along + 0.0)
-	global_position = spot
-	reparent(attach, true)
-	rest_basis = basis
+	var head := roller.plush.motion.head_world
+	# The dart sticks to the middle of the forehead, above the eyes and under the hat brim, with its shaft
+	# standing straight out of the skin along the surface's normal, whichever way it came in.
+	var out := (head.basis * FOREHEAD_NORMAL).normalized()
+	var size := scale.x
+	global_position = head * FOREHEAD
+	global_basis = Basis.looking_at(-out, Vector3.UP).scaled(Vector3.ONE * size)
+	stick_local = head.affine_inverse() * global_transform
+	rest_basis = stick_local.basis
 	state = State.ON_PLUSH
 	_land()
 	hit_plush.emit(self)
@@ -147,7 +146,7 @@ func _stick_to_plush() -> void:
 
 func _stick_to_wall() -> void:
 	var dir := velocity.normalized()
-	var t := (WALL_Z - global_position.z) / dir.z
+	var t := (STOP_X - global_position.x) / dir.x
 	global_position += dir * t
 	rest_basis = global_basis
 	state = State.ON_WALL
@@ -169,7 +168,7 @@ func _wobble(delta: float) -> void:
 	var shake := sin(wobble_clock * WOBBLE_RATE)
 	var sway := Basis(Vector3.RIGHT, amp * shake) * Basis(Vector3.UP, amp * 0.6 * sin(wobble_clock * WOBBLE_RATE * 0.8 + 1.0))
 	if state == State.ON_PLUSH:
-		basis = sway * rest_basis
+		global_transform = roller.plush.motion.head_world * Transform3D(sway * stick_local.basis, stick_local.origin)
 	else:
 		global_basis = rest_basis * sway
 	cup_mesh.scale.z = 1.0 - 0.45 * exp(-WOBBLE_DECAY * 0.7 * wobble_clock) * (1.0 - 0.3 * shake)
@@ -177,9 +176,6 @@ func _wobble(delta: float) -> void:
 
 ## The plush pulls the dart off: it comes away and drops, spinning.
 func come_off(toss: Vector3) -> void:
-	var keep := global_transform
-	reparent(roller.get_parent(), false)
-	global_transform = keep
 	velocity = toss
 	fall_spin = Vector3(7.0, 5.0, 0.0)
 	cup_mesh.scale.z = 1.0

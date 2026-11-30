@@ -1,6 +1,6 @@
 class_name Roller
 extends Node3D
-## The plush running down the temple corridor, and the roll that gets it past the darts.
+## The plush jogging in the temple court, and the roll that gets it past the darts.
 ##
 ## Press roll (Space) and it rolls forward. Each stage adds one more thing to the roll, on top of the
 ## one before:
@@ -19,9 +19,12 @@ const SWISH := preload("res://sounds/swish.wav")
 
 ## The plush's jog, in metres per second, and how its clip is paced against it.
 const RUN_SPEED := 2.4
+## After a roll the plush stays where it ended for RETURN_DELAY seconds, then backs to its home place at RETURN_SPEED.
+const RETURN_DELAY := 1.8
+const RETURN_SPEED := 1.3
 ## The roll: how long it lasts and how far it carries the plush, in seconds and metres.
 const ROLL_SECONDS := 0.56
-const ROLL_DISTANCE := 1.9
+const ROLL_DISTANCE := 1.4
 ## Frame-one protection: the hurtbox is off from the first frame of the roll until this many seconds in.
 const PROTECTED_SECONDS := 0.42
 ## How soon after one roll the next one can start.
@@ -32,15 +35,18 @@ const ROLL_TURN_DEGREES := 360.0
 ## Where the plush's middle is, in metres above its feet: the roll turns about this point.
 const BODY_CENTRE := 0.62
 ## Translucency while protected (1 is solid), and how fast it fades in and out, per second.
-const PROTECTED_ALPHA := 0.4
+const PROTECTED_ALPHA := 0.55
 const ALPHA_RATE := 14.0
 ## Afterimages: one copy every this many seconds of the roll, and how long each one takes to fade.
-const AFTERIMAGE_EVERY := 0.1
-const AFTERIMAGE_LIFE := 0.36
-const AFTERIMAGE_ALPHA := 0.3
+## A copy is left every AFTERIMAGE_SPACING metres along the roll, wider than the body so copies never overlap it.
+## Only the newest three are kept, from the nearest to the farthest, and each fades out when it is old.
+const AFTERIMAGE_SPACING := 0.5
+const AFTERIMAGE_ALPHAS := [0.25, 0.15, 0.08]
+const AFTERIMAGE_LIFE := 0.45
+const AFTERIMAGE_TINT := Color(0.55, 0.8, 1.0)
 ## The swish's pitch at the start of the roll (full speed) and at the end (stopped).
-const SWISH_PITCH_FAST := 1.25
-const SWISH_PITCH_SLOW := 0.82
+const SWISH_PITCH_FAST := 1.2
+const SWISH_PITCH_SLOW := 0.5
 const SWISH_DB := -4.0
 ## Dust at the push-off: how many puffs.
 const DUST_PUFFS := 12
@@ -76,9 +82,11 @@ var distance_rolled := 0.0
 var last_speed := 0.0
 var alpha := 1.0
 var outline_power := 1.0
-var afterimage_clock := 0.0
+var next_afterimage_at := 0.0
 var peak_speed := 0.0
 var rolls_started := 0
+var home_x := 0.0
+var idle_clock := 0.0
 var pending_roll := false
 var rng := RandomNumberGenerator.new()
 
@@ -129,6 +137,8 @@ func _ready() -> void:
 ## Put the plush at `x`, running, with nothing stuck to it. `new_stage` is how many steps are on.
 func start(new_stage: int, x: float) -> void:
 	stage = new_stage
+	home_x = x
+	idle_clock = 0.0
 	position = Vector3(x, 0.0, 0.0)
 	rotation.y = PI / 2.0
 	rng.seed = 20261130
@@ -138,7 +148,7 @@ func start(new_stage: int, x: float) -> void:
 	cooldown = 0.0
 	alpha = 1.0
 	pending_roll = false
-	last_speed = RUN_SPEED
+	last_speed = 0.0
 	hurtbox.monitorable = true
 	for a in afterimages:
 		(a["node"] as Node).queue_free()
@@ -146,7 +156,7 @@ func start(new_stage: int, x: float) -> void:
 	_apply_alpha()
 	pivot.rotation = Vector3.ZERO
 	pivot.position.y = BODY_CENTRE
-	plush.run_at(RUN_SPEED)
+	plush.run_at(RUN_SPEED * 0.5)
 	plush.motion.reset()
 
 
@@ -159,9 +169,14 @@ func step(delta: float) -> void:
 	if rolling:
 		_step_roll(delta)
 	else:
-		position.x += RUN_SPEED * delta
-		last_speed = RUN_SPEED
-		plush.run_at(RUN_SPEED)
+		# The plush jogs on the spot. After a roll it backs to its home place, so every roll starts from the same mark.
+		idle_clock += delta
+		last_speed = 0.0
+		if idle_clock > RETURN_DELAY and position.x > home_x:
+			var back := minf(RETURN_SPEED * delta, position.x - home_x)
+			position.x -= back
+			last_speed = -back / delta
+		plush.run_at(RUN_SPEED * 0.5)
 	_fade(delta)
 	_age_afterimages(delta)
 
@@ -184,8 +199,9 @@ func _begin_roll() -> void:
 	rolling = true
 	roll_time = 0.0
 	distance_rolled = 0.0
-	afterimage_clock = 0.0
+	next_afterimage_at = AFTERIMAGE_SPACING
 	rolls_started += 1
+	idle_clock = 0.0
 	if stage >= 1:
 		# The i-frames start on the very first frame of the roll, so a press that comes late still saves you.
 		hurtbox.monitorable = false
@@ -217,14 +233,14 @@ func _step_roll(delta: float) -> void:
 	if stage >= 4 and swish_player.playing:
 		swish_player.pitch_scale = lerpf(SWISH_PITCH_SLOW, SWISH_PITCH_FAST, speed / peak_speed)
 	if stage >= 2:
-		afterimage_clock += delta
-		while afterimage_clock >= AFTERIMAGE_EVERY and t < 1.0:
-			afterimage_clock -= AFTERIMAGE_EVERY
+		while distance_rolled >= next_afterimage_at and t < 1.0:
+			next_afterimage_at += AFTERIMAGE_SPACING
 			_spawn_afterimage()
 	if roll_time >= PROTECTED_SECONDS and not hurtbox.monitorable and stage >= 1:
 		hurtbox.monitorable = true
 	if t >= 1.0:
 		rolling = false
+		idle_clock = 0.0
 		cooldown = ROLL_COOLDOWN
 		pivot.rotation = Vector3.ZERO
 		pivot.position.y = BODY_CENTRE
@@ -261,14 +277,18 @@ func _spawn_afterimage() -> void:
 	var colour := ShaderMaterial.new()
 	colour.shader = GHOST_SHADER
 	colour.set_shader_parameter(&"albedo_texture", Plush.ALBEDO)
-	colour.set_shader_parameter(&"tint_amount", 0.55)
-	colour.set_shader_parameter(&"alpha", AFTERIMAGE_ALPHA)
+	colour.set_shader_parameter(&"tint_colour", AFTERIMAGE_TINT)
+	colour.set_shader_parameter(&"tint_amount", 0.6)
+	colour.set_shader_parameter(&"alpha", AFTERIMAGE_ALPHAS[0])
 	depth.next_pass = colour
 	copy.material_override = depth
 	copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	get_parent().add_child(copy)
 	copy.global_transform = plush.mesh.global_transform
-	afterimages.append({"node": copy, "age": 0.0, "colour": colour})
+	afterimages.push_front({"node": copy, "age": 0.0, "colour": colour})
+	while afterimages.size() > AFTERIMAGE_ALPHAS.size():
+		var old: Dictionary = afterimages.pop_back()
+		(old["node"] as Node).queue_free()
 
 
 func _age_afterimages(delta: float) -> void:
@@ -280,7 +300,8 @@ func _age_afterimages(delta: float) -> void:
 			(a["node"] as Node).queue_free()
 			afterimages.remove_at(i)
 		else:
-			(a["colour"] as ShaderMaterial).set_shader_parameter(&"alpha", AFTERIMAGE_ALPHA * pow(1.0 - k, 1.5))
+			var rank_alpha: float = AFTERIMAGE_ALPHAS[mini(i, AFTERIMAGE_ALPHAS.size() - 1)]
+			(a["colour"] as ShaderMaterial).set_shader_parameter(&"alpha", rank_alpha * (1.0 - smoothstep(0.55, 1.0, k)))
 
 
 ## The curve's fastest speed, in metres per second, chosen so the whole roll still covers ROLL_DISTANCE.

@@ -7,9 +7,9 @@ const FELT := Color(0.78, 0.6, 0.33)
 const BAND := Color(0.32, 0.17, 0.1)
 const FEATHER := Color(0.9, 0.22, 0.18)
 ## Where it sits on the head bone (metres, degrees back).
-const POSITION := Vector3(0.0, 0.47, -0.2)
-const TIP_BACK_DEGREES := 24.0
-const SCALE := 0.68
+const POSITION := Vector3(0.0, 0.55, 0.0)
+const TIP_BACK_DEGREES := 14.0
+const SCALE := 0.64
 
 
 static func build() -> Node3D:

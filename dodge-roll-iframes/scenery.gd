@@ -1,9 +1,9 @@
 class_name Scenery
 extends Node3D
-## The jungle-temple corridor in warm sun: mossy stone, a roof of slabs with gaps that let shafts of light
-## down through dusty air, pillars and carved faces along the back wall, vines that sway, and stone heads
-## on the roof's edge that spit the darts. Built from code with a seeded random generator, so it is the same
-## corridor every run. The corridor runs along X; the plush runs toward +X.
+## The jungle-temple court in warm sun: mossy stone, a roof of slabs with gaps that let shafts of light
+## down through dusty air, pillars and carved faces along the back wall, vines that sway, a stone totem that
+## spits the darts and a slab that catches them. Built from code with a seeded random generator, so it is the same
+## court every run. The court runs along X; the plush rolls toward +X, at the totem.
 
 const SEED := 20261130
 const STONE_SHADER := preload("res://stone.gdshader")
@@ -12,13 +12,19 @@ const SHAFT_SHADER := preload("res://shaft.gdshader")
 const MOTE_SHADER := preload("res://motes.gdshader")
 const SKY_SHADER := preload("res://sky.gdshader")
 
-## The corridor's length (X range), and how often a pillar, a roof slab and a head repeat along it.
+## The court's length (X range), and how often a pillar and a roof slab repeat along it.
 const X_MIN := -16.0
 const X_MAX := 46.0
 const SPACING := 3.4
-## The back wall (the same plane the dart's wall stop uses) and the near edge of the roof.
-const WALL_Z := Dart.WALL_Z
+## The back wall and the near edge of the roof.
+const WALL_Z := -1.55
 const ROOF_NEAR_Z := 2.7
+## The stone totem that spits, at the right end of the arena: its X (the face front) and the height of its face.
+const TOTEM_X := 1.5
+const TOTEM_Z := -0.8
+const TOTEM_HEAD_Y := 0.98
+## The face looks 90 degrees round to look along the court; it is turned a little further so the camera sees it.
+const TOTEM_TURN_DEGREES := 122.0
 const ROOF_Y := 2.3
 const ROOF_THICK := 0.5
 const SLAB_LENGTH := 2.2
@@ -183,7 +189,9 @@ func _pillars() -> void:
 		k += 1
 
 
-## Faces carved into the back wall, which watch, and stone heads on the roof's edge, which spit.
+## Faces carved into the back wall, which watch, and stone totems standing near the camera's side of the path,
+## which spit. A totem's face looks across the corridor at the plush, at the plush's own height, so the dart
+## is seen leaving its mouth.
 func _heads() -> void:
 	var k := int(ceil(X_MIN / SPACING))
 	while k * SPACING <= X_MAX:
@@ -194,14 +202,25 @@ func _heads() -> void:
 		carving.scale = Vector3.ONE * 0.9
 		add_child(carving)
 		carved.append(carving)
-		var head := StoneHead.build(true)
-		head.position = Vector3(x, 2.0, ROOF_NEAR_Z - 0.2)
-		head.scale = Vector3.ONE * 0.65
-		head.rotation_degrees = Vector3(-7.0, 51.5, 0.0)
-		head.rest_position = head.position
-		add_child(head)
-		shooters.append(head)
 		k += 1
+	var mat := stone_material(Color(0.64, 0.58, 0.44), Color(0.42, 0.4, 0.34), 0.25)
+	# The totem at the right end of the arena: a stone block whose face looks along the corridor at the plush.
+	var totem := Node3D.new()
+	totem.position = Vector3(TOTEM_X, 0.0, TOTEM_Z)
+	add_child(totem)
+	var base := _box(Vector3(0.9, 1.0, 1.1), Vector3.ZERO, mat)
+	base.reparent(totem, false)
+	base.position = Vector3(0.45, 0.5, 0.0)
+	var head := StoneHead.build(true)
+	head.rotation_degrees = Vector3(0.0, TOTEM_TURN_DEGREES, 0.0)
+	head.position = Vector3(0.0, TOTEM_HEAD_Y, 0.0)
+	head.scale = Vector3.ONE * 1.15
+	head.rest_position = head.position
+	totem.add_child(head)
+	shooters.append(head)
+	# The slab behind the plush, where a dart that misses sticks.
+	var slab := _box(Vector3(0.5, 2.0, 1.8), Vector3(Dart.STOP_X - 0.25, 1.0, 0.0), mat)
+	slab.name = "Slab"
 
 
 func _vines() -> void:

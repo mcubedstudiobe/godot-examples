@@ -32,7 +32,8 @@ func _ready() -> void:
 	head_attach.bone_name = &"DEF-head"
 	skeleton.add_child(head_attach)
 	hat = Hat.build()
-	head_attach.add_child(hat)
+	add_child(hat)
+	motion.follow_head(hat)
 	player.get_animation(&"run").loop_mode = Animation.LOOP_LINEAR
 	player.get_animation(&"idle").loop_mode = Animation.LOOP_LINEAR
 	player.play(&"run")
