@@ -10,8 +10,8 @@ const RIPPLE_RADIUS := 64.0
 const TAG_SCALE := 1.45
 ## The scale graph: how many frames it shows, its vertical range, and where it sits (fractions of the window).
 const TRACE_FRAMES := 150
-const GRAPH_LOW := 1.06
-const GRAPH_HIGH := 1.15
+const GRAPH_LOW := 1.04
+const GRAPH_HIGH := 1.20
 const GRAPH_LOW_SQUASH := 0.86
 const GRAPH_HIGH_SQUASH := 1.20
 const PORTRAIT_GRAPH := Vector4(0.60, 0.215, 0.96, 0.305)

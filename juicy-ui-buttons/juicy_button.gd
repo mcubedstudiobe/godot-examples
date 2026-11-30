@@ -6,7 +6,7 @@ extends Button
 ## Steps zero and two: how big a highlighted button gets, and how long each kind of grow takes.
 const HOVER_SCALE := 1.12
 const PLAIN_TIME := 0.16
-const ELASTIC_TIME := 0.7
+const ELASTIC_TIME := 1.2
 ## Step three: how far a press squashes the button, how fast, and how long the bounce back takes.
 const PRESS_SCALE := 0.90
 const PRESS_TIME := 0.06
