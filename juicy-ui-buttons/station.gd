@@ -17,7 +17,7 @@ const GUIDE := [
 
 ## The camera for each shape of window: position, the point it looks at, and its field of view.
 ## Tall windows keep the width in frame, wide ones keep the height.
-const PORTRAIT_CAMERA := {"position": Vector3(0.0, 0.8, 4.3), "look": Vector3(0.0, 0.03, 0.0), "fov": 40.0}
+const PORTRAIT_CAMERA := {"position": Vector3(0.0, 0.8, 4.3), "look": Vector3(0.0, 0.03, 0.0), "fov": 44.0}
 const LANDSCAPE_CAMERA := {"position": Vector3(-0.9, 1.15, 5.6), "look": Vector3(-0.9, 0.62, 0.0), "fov": 30.0}
 ## How far (in pixels, per unit of window size) the plush looks while a button is lit.
 const LOOK_RANGE := 0.4
