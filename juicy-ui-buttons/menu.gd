@@ -18,7 +18,7 @@ const BORDER := 6
 const SHADOW_SIZE := 22
 
 ## Where the menu sits, as fractions of the window: [left, top, right, bottom].
-const PORTRAIT_BOX := Vector4(0.13, 0.485, 0.87, 0.70)
+const PORTRAIT_BOX := Vector4(0.13, 0.47, 0.87, 0.685)
 const LANDSCAPE_BOX := Vector4(0.07, 0.30, 0.36, 0.76)
 
 var buttons: Array[JuicyButton] = []

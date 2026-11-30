@@ -4,10 +4,9 @@ Both sounds are cut from real recordings published on Freesound under Creative C
 domain). Each licence page was opened and read before use. Credit is not required, and given here
 anyway.
 
-Nobody could listen while choosing, so each pick comes from its page text and from numbers: where
-the onset falls, how fast it starts, how long it takes to fade 30 dB, and how the energy splits
-across the spectrum. Both repeat many times in a menu, so they are kept soft, very short and
-without a high ring.
+Each pick comes from its page text and from measurements: where the onset falls, how fast it starts, how
+long it takes to fade 30 dB, and how the energy splits across the spectrum. Both repeat many times in a
+menu, so they are kept soft, very short and without a high ring.
 
 | File | Made from | Why it fits |
 | --- | --- | --- |
