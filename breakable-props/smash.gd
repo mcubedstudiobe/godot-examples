@@ -29,10 +29,10 @@ const STAGE_NAMES := [
 	"stage 4: the debris shrinks away",
 ]
 const SEED := 20261130
-## The row: a crate, then a pot, and so on. The plush stands this far before each prop along the row and this
+## The row: two crates, then a pot, a crate and a pot again. The plush stands this far before each prop along the row and this
 ## far in front of it, facing along the row.
-const KINDS := [Breakables.Kind.CRATE, Breakables.Kind.POT, Breakables.Kind.CRATE, Breakables.Kind.POT,
-		Breakables.Kind.CRATE, Breakables.Kind.POT]
+const KINDS := [Breakables.Kind.CRATE, Breakables.Kind.CRATE, Breakables.Kind.POT, Breakables.Kind.CRATE,
+		Breakables.Kind.POT, Breakables.Kind.CRATE]
 const HERO_BEHIND := 0.78
 const HERO_FRONT := 0.16
 const HERO_YAW_DEGREES := 50.0
@@ -240,7 +240,7 @@ func _step_flash() -> void:
 
 ## Without the swap the prop is simply gone.
 func _vanish(prop: Prop) -> void:
-	prop.whole.hide()
+	prop.whole.visible = false
 	prop.collider.collision_layer = 0
 	cleared.emit(prop)
 
