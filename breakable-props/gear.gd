@@ -39,6 +39,8 @@ static func _part(parent: Node3D, mesh: Mesh, material: Material, at: Vector3, t
 	part.position = at
 	part.rotation_degrees = turn
 	parent.add_child(part)
+	if parent.has_meta(&"no_shadow"):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return part
 
 
@@ -94,6 +96,8 @@ static func make_bat() -> Node3D:
 static func make_goggles() -> Node3D:
 	var goggles := Node3D.new()
 	goggles.name = "Goggles"
+	# Thin rings throw a jagged shadow ring onto whatever stands behind them; the goggles cast none.
+	goggles.set_meta(&"no_shadow", true)
 	goggles.position = Vector3(0.0, 0.227, 0.0)
 	var frame := rubber(FRAME)
 	var lens := StandardMaterial3D.new()

@@ -20,9 +20,9 @@ const BEAT := 112.0 ## breaths' tempo, beats per minute
 ## fast. The third key is the contact: the bat is on the prop and smash.gd resolves the hit.
 const SWING := [
 	[0.0, 22.0, -26.0, 0.0, 0.0, 0.0, 1.0],
-	[0.34, 58.0, -112.0, -0.08, 0.02, -34.0, 0.5],
+	[0.34, 58.0, -112.0, -0.08, 0.02, -8.0, 0.5],
 	[0.5, 92.0, 38.0, 0.12, 0.0, 14.0, 3.2],
-	[0.7, 74.0, 112.0, 0.16, 0.0, 34.0, 0.45],
+	[0.7, 74.0, 112.0, 0.16, 0.0, 26.0, 0.45],
 	[1.35, 22.0, -26.0, 0.0, 0.0, 0.0, -2.0],
 ]
 const HANDLE_GUARD := Vector2(22.0, -26.0)
@@ -106,7 +106,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_lift(skeleton, Vector3(0.0, (breath * 0.5 + 0.5) * 0.016 + lift, lunge))
 	_turn(skeleton, &"DEF-hips", Vector3(lean + eager * 3.0 * (0.5 + 0.5 * sin(time * 4.5)), twist, 0.0))
 	var i := skeleton.find_bone(&"DEF-head")
-	var head_turn := Quaternion.from_euler(Vector3(pitch + breath * 1.2 + lunge * 14.0, -look_yaw - twist * 0.4, tilt) * PI / 180.0)
+	var head_turn := Quaternion.from_euler(Vector3(pitch + breath * 1.2 + lunge * 14.0, -look_yaw - twist * 1.0, tilt) * PI / 180.0)
 	skeleton.set_bone_pose_rotation(i, skeleton.get_bone_pose_rotation(i) * head_turn)
 	_bat_arm(skeleton, deg_to_rad(alpha), deg_to_rad(beta))
 	_off_arm(skeleton, breath)

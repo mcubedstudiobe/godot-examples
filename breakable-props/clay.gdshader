@@ -30,8 +30,9 @@ void fragment() {
 	vec3 fresh = vec3(0.93, 0.62, 0.42);
 	vec3 col = mix(outside, inside, smoothstep(0.7, 1.0, shade));
 	col = mix(col, fresh, smoothstep(0.3, 0.5, shade) * (1.0 - smoothstep(0.5, 0.7, shade)));
-	ALBEDO = mix(col, vec3(1.0, 0.96, 0.88), flash);
-	EMISSION = vec3(1.0, 0.9, 0.7) * flash * 2.6;
+	ALBEDO = mix(col, vec3(1.0, 0.62, 0.3), flash * 0.25);
+	// Bright, not white: a hot warm tint and the surface's own colour as emission, so the grain and the pattern stay readable.
+	EMISSION = (col * 0.8 + vec3(0.6, 0.2, 0.03)) * flash * 0.7;
 	ROUGHNESS = mix(0.55, 0.35, band + flash);
 	SPECULAR = 0.35;
 }

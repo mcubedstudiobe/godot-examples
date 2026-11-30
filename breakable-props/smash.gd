@@ -35,10 +35,10 @@ const KINDS := [Breakables.Kind.CRATE, Breakables.Kind.POT, Breakables.Kind.CRAT
 		Breakables.Kind.CRATE, Breakables.Kind.POT]
 const HERO_BEHIND := 0.78
 const HERO_FRONT := 0.16
-const HERO_YAW_DEGREES := 62.0
+const HERO_YAW_DEGREES := 50.0
 ## The plush runs to the next prop in this many seconds, and the head turns this far toward the camera.
 const STEP_SECONDS := 0.62
-const HEAD_YAW_DEGREES := 30.0
+const HEAD_YAW_DEGREES := 38.0
 ## Stage one: the prop turns bright and pinches inward for this many frames of game time.
 const FLASH_FRAMES := 2
 const PINCH_SCALE := Vector3(0.78, 0.86, 0.78)
@@ -86,8 +86,8 @@ var debris: Array[Dictionary] = []
 var ticks := 0
 var epoch := 0
 var camera_target := Vector3.ZERO
-var cam_offset := Vector3(1.4, 1.4, 5.0)
-var look_offset := Vector3(1.4, 0.72, 0.0)
+var cam_offset := Vector3(0.7, 1.7, 5.6)
+var look_offset := Vector3(0.7, 0.95, 0.0)
 
 
 func _ready() -> void:

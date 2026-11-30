@@ -39,8 +39,9 @@ void fragment() {
 	float across_face = dot(lpos, third);
 	float nail = smoothstep(0.011, 0.007, length(vec2(abs(a) - (length_half - 0.035), across_face)));
 	col = mix(col, vec3(0.1, 0.09, 0.08), nail * step(thin, 0.02) * step(lo, 0.003));
-	ALBEDO = mix(col, vec3(1.0, 0.97, 0.88), flash);
-	EMISSION = vec3(1.0, 0.92, 0.7) * flash * 2.6;
+	ALBEDO = mix(col, vec3(1.0, 0.62, 0.3), flash * 0.25);
+	// Bright, not white: a hot warm tint and the surface's own colour as emission, so the grain and the pattern stay readable.
+	EMISSION = (col * 0.8 + vec3(0.6, 0.2, 0.03)) * flash * 0.7;
 	ROUGHNESS = mix(0.72, 0.4, flash);
 	SPECULAR = 0.3;
 }
