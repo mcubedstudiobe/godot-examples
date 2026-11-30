@@ -20,8 +20,8 @@ const SWISH := preload("res://sounds/swish.wav")
 ## The plush's jog, in metres per second, and how its clip is paced against it.
 const RUN_SPEED := 2.4
 ## After a roll the plush stays where it ended for RETURN_DELAY seconds, then backs to its home place at RETURN_SPEED.
-const RETURN_DELAY := 1.8
-const RETURN_SPEED := 1.3
+const RETURN_DELAY := 0.5
+const RETURN_SPEED := 2.4
 ## The roll: how long it lasts and how far it carries the plush, in seconds and metres.
 const ROLL_SECONDS := 0.56
 const ROLL_DISTANCE := 1.4
