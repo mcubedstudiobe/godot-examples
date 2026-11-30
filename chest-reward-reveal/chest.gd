@@ -33,6 +33,9 @@ const FALL_TARGET := Vector3(-1.1, 0.2, 1.6)
 ## The blade and the falling light fade out between these two lid angles.
 const BLADE_FADE_FROM := 12.0
 const BLADE_FADE_TO := 40.0
+## The light flickers a little all the time, so the chest is visibly alive while the rest of the cave waits.
+const FLICKER := 0.07
+const FLICKER_RATE := 5.0
 ## The lid bump: it jumps up, then drops back with a bounce.
 const BUMP_UP_SECONDS := 0.07
 const BUMP_DOWN_SECONDS := 0.3
@@ -51,6 +54,7 @@ var bed_glow: MeshInstance3D
 var fall: SpotLight3D
 var sparks: GPUParticles3D
 var tween: Tween
+var flicker_time := 0.0
 var rest_position := Vector3.ZERO
 
 ## The lid's opening in degrees, and how much light is spilling (0 to 1). Everything that
@@ -236,18 +240,24 @@ func _build_sparks() -> void:
 	add_child(sparks)
 
 
+func _process(delta: float) -> void:
+	flicker_time += delta
+	_apply_spill()
+
+
 func _apply_spill() -> void:
 	if light == null:
 		return
+	var flicker := 1.0 + FLICKER * sin(flicker_time * FLICKER_RATE)
 	# How far the lid has gone past the crack: 0 while it is nearly closed, 1 once it is wide.
 	var wide := smoothstep(BLADE_FADE_FROM, BLADE_FADE_TO, lid_degrees)
-	light.light_energy = spill * LIGHT_ENERGY
+	light.light_energy = spill * LIGHT_ENERGY * flicker
 	var blade := spill * (1.0 - wide)
 	rays_material.set_shader_parameter(&"strength", blade * BLADE_STRENGTH)
 	rays.visible = blade > 0.001
 	glare.set_instance_shader_parameter(&"alpha", blade * 0.45)
-	fall.light_energy = spill * lerpf(1.0, 0.4, wide) * FALL_ENERGY
-	bed_glow.set_instance_shader_parameter(&"alpha", spill * wide * BED_GLOW_ALPHA)
+	fall.light_energy = spill * lerpf(1.0, 0.4, wide) * FALL_ENERGY * flicker
+	bed_glow.set_instance_shader_parameter(&"alpha", spill * wide * BED_GLOW_ALPHA * flicker)
 
 
 ## The lid jumps up a few degrees and drops back with a bounce, as if something inside bumped it.

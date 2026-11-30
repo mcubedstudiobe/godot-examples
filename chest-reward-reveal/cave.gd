@@ -28,23 +28,32 @@ const STAGE_LABELS := [
 const BUMPS := 2
 const BUMP_DEGREES := 6.0
 const FIRST_BUMP_AT := 0.7
-const BUMP_GAP := 0.95
+const BUMP_GAP := 1.45
+## After the last bump the chest waits, so the lid is still before it lifts.
+const TEASE_REST := 2.2
 ## Step two, the light: the lid lifts a few degrees, a light comes on inside and the cave darkens.
 const LID_GAP_DEGREES := 8.0
 const LID_GAP_SECONDS := 0.7
+## The light comes on this long after the lid cracks, and the room darkens this long after that.
+const LIGHT_DELAY := 1.9
 const LIGHT_SECONDS := 0.8
+const DIM_DELAY := 2.9
 const DIM_SECONDS := 1.4
+const AFTER_DIM := 0.6
 ## How much of the daylight is left while the chest is lit.
 const DIM_LEVEL := 0.22
 ## Step three, the pause: how long the world waits in the plain pause demo (stage 3).
 const PAUSE_BEAT := 2.2
 ## Step four, the reward: it floats up, turns once, is caught, and the fanfare plays.
+## A beat after the lid flips before the sword starts to float, and after the catch before the fanfare.
+const REWARD_BEAT := 0.7
+const FANFARE_BEAT := 1.4
 const FLOAT_HEIGHT := 1.0
 const FLOAT_SECONDS := 0.95
 const TURNS := 1
 const TURN_SECONDS := 1.3
 const CATCH_SECONDS := 0.6
-const HOLD_SECONDS := 3.2
+const HOLD_SECONDS := 2.7
 const UNDIM_SECONDS := 1.6
 ## The plain open: a short beat, then the lid flips.
 const PLAIN_BEAT := 0.9
@@ -163,8 +172,8 @@ func open_chest() -> void:
 		run.tween_callback(func() -> void: busy = false)
 		return
 	run.tween_callback(_pause_the_game)
+	run.tween_interval(PAUSE_BEAT)
 	if stage == Stage.PAUSE:
-		run.tween_interval(PAUSE_BEAT)
 		run.tween_callback(_unpause_the_game)
 		run.tween_callback(_flip_plain)
 		run.tween_interval(1.2)
@@ -182,6 +191,7 @@ func _tease(tween: Tween) -> void:
 	for i in BUMPS:
 		tween.tween_callback(_bump.bind(i))
 		tween.tween_interval(BUMP_GAP)
+	tween.tween_interval(TEASE_REST)
 
 
 func _bump(index: int) -> void:
@@ -194,17 +204,29 @@ func _bump(index: int) -> void:
 ## Step two: the lid lifts a few degrees, a light switches on inside it and the cave darkens, so the
 ## gold light spills out into the dark.
 func _light(tween: Tween) -> void:
-	tween.tween_callback(_lift_lid_and_light)
-	tween.tween_interval(maxf(LID_GAP_SECONDS, DIM_SECONDS) + 0.15)
+	tween.tween_callback(_crack_the_lid)
+	tween.tween_interval(LIGHT_DELAY)
+	tween.tween_callback(_light_inside)
+	tween.tween_interval(DIM_DELAY)
+	tween.tween_callback(_darken)
+	tween.tween_interval(DIM_SECONDS + AFTER_DIM)
 
 
-func _lift_lid_and_light() -> void:
+func _crack_the_lid() -> void:
 	chest.crack(LID_GAP_DEGREES, LID_GAP_SECONDS)
+	_play(CREAK, chest.global_position + Vector3(0.0, 0.5, 0.2), -4.0)
+
+
+## A light comes on inside the chest and gold light spills out through the crack.
+func _light_inside() -> void:
 	chest.light_up(LIGHT_SECONDS)
 	chest.burst()
 	hero.lean_in()
-	_play(CREAK, chest.global_position + Vector3(0.0, 0.5, 0.2), -4.0)
 	_play(SHIMMER, chest.global_position + Vector3(0.0, 0.6, 0.3), -5.0)
+
+
+## The cave darkens, so the gold light is what is left.
+func _darken() -> void:
 	var darken := create_tween()
 	darken.tween_property(self, "dim", 1.0, DIM_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
@@ -236,7 +258,7 @@ func _reward(tween: Tween) -> void:
 	tween.tween_callback(chest.burst)
 	tween.tween_callback(hero.face.bind(Hero.FACING_CAMERA, 1.1))
 	tween.tween_callback(_play.bind(CREAK, chest.global_position + Vector3(0.0, 0.5, 0.2), -4.0))
-	tween.tween_interval(0.25)
+	tween.tween_interval(REWARD_BEAT)
 	# It floats up out of the chest, from lying flat to standing upright, glowing as it comes.
 	tween.tween_method(_rise.bind(start, float_at), 0.0, 1.0, FLOAT_SECONDS)
 	# It turns once about its own blade while it hangs there.
@@ -245,6 +267,7 @@ func _reward(tween: Tween) -> void:
 	tween.tween_callback(hero.reach_for.bind(reward, CATCH_SECONDS))
 	tween.tween_method(_fly.bind(float_at), 0.0, 1.0, CATCH_SECONDS)
 	tween.tween_callback(hero.catch.bind(reward))
+	tween.tween_interval(FANFARE_BEAT)
 	tween.tween_callback(_play.bind(FANFARE, hero.global_position + Vector3(0.0, 1.0, 0.5), -2.0))
 	tween.tween_callback(chest.burst)
 	tween.tween_interval(HOLD_SECONDS)
