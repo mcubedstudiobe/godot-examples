@@ -17,11 +17,12 @@ until the dart flies straight through.
 | --- | --- |
 | `0` | Plain: the plush moves, the hurtbox stays on, the dart lands. |
 | `1` | I-frames: from the first frame of the roll the hurtbox's `Area3D.monitorable` is `false`, and it comes back after `PROTECTED_SECONDS`. The dart's own `Area3D` only reports a monitorable hurtbox, so it never sees the plush. |
-| `2` | Show it: the plush fades while it is protected, and fading copies of its pose are left behind. The hurtbox outline (a thin rim, so the face stays clear) switches off and on with the flag. |
+| `2` | Show it: the plush fades while it is protected, and fading copies of its pose are left behind. |
 | `3` | Speed: the roll launches at full speed and slows through a `Curve` sampled over the roll. |
 | `4` | Dust where the plush pushes off, and a short swish whose `pitch_scale` follows the speed. |
 
-Each stage adds to the one before it.
+Each stage adds to the one before it. The thin rim around the plush is the hurtbox: it shows while the hurtbox is on
+and disappears while it is off, from stage 1 on.
 
 ## Where things are
 
