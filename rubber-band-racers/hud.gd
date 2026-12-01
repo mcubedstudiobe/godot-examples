@@ -21,11 +21,11 @@ const BAR_WIDTH := 60.0
 const BAR_HEIGHT := 9.0
 ## The tallest tag, in design units, counting the pointer.
 const TAG_HEIGHT := 46.0
-## Where a tag may sit when it would lie over another: home, then to either side, then up (in tag widths and heights).
 ## Spare room a tag needs before it goes back home, and the gaps between slots, in design units.
-const RETURN_MARGIN := 8.0
+const RETURN_MARGIN := 3.0
 const SLOT_GAP := 12.0
 const SLOT_RISE := 3.0
+## Where a tag may sit when it would lie over another: home, then to either side, then up (in tag widths and heights).
 const SLOTS: Array[Vector2] = [Vector2.ZERO, Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(2.0, 0.0), Vector2(-2.0, 0.0), Vector2(0.0, -1.0)]
 ## A bar's full scale on each side, as a fraction of pace.
 const BAR_FULL := 0.08
@@ -193,11 +193,13 @@ func _spot(r: Racer) -> Dictionary:
 	return {"racer": r, "at": at, "k": width / BAR_WIDTH}
 
 
-## The picture area a tag covers, the tallest tag's height counted.
+## The picture area a tag covers.
 func _tag_rect(spot: Dictionary) -> Rect2:
 	var k: float = spot["k"]
 	var at: Vector2 = spot["at"]
-	var size := Vector2(BAR_WIDTH + 10.0, TAG_HEIGHT) * k
+	var racer: Racer = spot["racer"]
+	# Your name pill is smaller than the other tags, so it is not counted as a tall bar.
+	var size := (Vector2(BAR_WIDTH, 23.0) if racer == race.you else Vector2(BAR_WIDTH + 8.0, TAG_HEIGHT)) * k
 	return Rect2(at - Vector2(size.x * 0.5, size.y), size)
 
 
