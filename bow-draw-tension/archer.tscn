@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://archer.gd" id="1_archer"]
+[ext_resource type="PackedScene" path="res://plush/godot_plush_model.glb" id="2_model"]
+
+[node name="Archer" type="Node3D"]
+script = ExtResource("1_archer")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
