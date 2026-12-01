@@ -16,6 +16,8 @@ const SIZE := 1.8
 const WALK_SPEED := 2.2
 const MIN_DISTANCE := 2.9
 const MAX_DISTANCE := 5.6
+## The farthest the knight can stand and still land a cut. Past it the blade falls short, so the swing misses.
+const CUT_REACH := 5.4
 ## Seconds of a swing: the wind-up, the cut (the hit lands at its end), the hold on the boss and the return.
 const WIND_SECONDS := 0.2
 const CUT_SECONDS := 0.1
@@ -275,7 +277,7 @@ func _pose(delta: float) -> void:
 			var u := ease(1.0 - cut, -1.6)
 			sword_hand = target.lerp(sword_hand, u)
 			blade = _blade_at_aim(target).lerp(guard_blade, u)
-		if swing_time - delta < contact and swing_time >= contact:
+		if swing_time - delta < contact and swing_time >= contact and distance <= CUT_REACH:
 			landed.emit(aim)
 		if swing_time >= end:
 			swing_time = -1.0

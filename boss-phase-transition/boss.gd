@@ -174,6 +174,7 @@ func reset() -> void:
 	snap = 0.0
 	snap_velocity = 0.0
 	struck_already = false
+	position.y = 0.0
 	trail.clear()
 	hits_taken = 0
 	anger = 0.0
