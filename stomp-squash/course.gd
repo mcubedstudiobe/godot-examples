@@ -26,7 +26,7 @@ const LOG := {"x0": 34.2, "x1": 38.4, "top": 0.82}
 const FOES := [
 	{"x": 4.4, "y": 0.36, "range": 0.45, "dir": 1.0, "dye": "#8f4fa8"},   # on the first leaf: the plain stomp
 	{"x": 9.6, "y": 0.0, "range": 0.4, "dir": -1.0, "dye": "#2f9c8e"},    # the open floor: a stomp from above
-	{"x": 12.6, "y": 0.0, "range": 0.45, "dir": -1.0, "dye": "#c8683a"},   # the open floor: the side touch
+	{"x": 13.8, "y": 0.0, "range": 0.45, "dir": -1.0, "dye": "#c8683a"},   # the open floor: the side touch
 	{"x": 16.4, "y": 0.0, "range": 0.35, "dir": 1.0, "dye": "#8f4fa8"},    # the chain: four in a row
 	{"x": 18.6, "y": 0.34, "range": 0.35, "dir": -1.0, "dye": "#2f9c8e"},  # on the second leaf
 	{"x": 21.0, "y": 0.0, "range": 0.35, "dir": 1.0, "dye": "#c8683a"},

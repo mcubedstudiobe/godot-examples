@@ -9,10 +9,11 @@ const FONT := preload("res://fonts/LilitaOne-Regular.ttf")
 const PLATE_SIZE := Vector2(104.0, 34.0)
 const ROLL_SECONDS := 0.4
 const POPUP_POP_SECONDS := 0.18
-const POPUP_SECONDS := 1.15
+const POPUP_SECONDS := 0.95
 const POPUP_RISE := 20.0
 const POPUP_FADE_SECONDS := 0.3
 const POPUP_FONT := 20
+const EDGE_MARGIN := 4.0
 const POPUP_FONT_PER_CHAIN := 3
 const POPUP_FONT_MAX := 34
 const CREAM := Color("#fff2d0")
@@ -101,6 +102,9 @@ func _draw_popup(popup: Dictionary) -> void:
 	var at := camera.unproject_position(world) + Vector2(0.0, -rise)
 	var text := "+%s" % _thousands(int(popup["points"]))
 	var width := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x
+	# A number never leaves the picture: on a narrow screen the enemy can be near an edge.
+	var half := width * 0.5 * scale_now + EDGE_MARGIN
+	at.x = clampf(at.x, half, maxf(half, get_viewport_rect().size.x - half))
 	draw_set_transform(at, 0.0, Vector2.ONE * scale_now)
 	var outline := Color("#3a1d06")
 	outline.a = alpha

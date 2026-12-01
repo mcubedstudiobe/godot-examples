@@ -25,12 +25,12 @@ void fragment() {
 	float dyed = max(1.0 - in_eye, lidded) * dye_amount;
 	fabric = mix(fabric, dye * (0.25 + luma * 1.55), dyed);
 	vec3 body = fabric;
-	body = mix(body, vec3(1.0, 0.36, 0.3), hurt * 0.5);
+	body = mix(body, vec3(0.85, 0.15, 0.1), hurt * 0.38);
 	ALBEDO = body;
 	NORMAL_MAP = texture(normal_texture, UV).xyz;
 	EMISSION = mix(vec3(1.0), ALBEDO, 0.75) * clamp(smoothstep(0.6, 0.7, fresnel(1.0, NORMAL, VIEW)) * NORMAL.y, 0.0, 1.0) * 0.5;
 	EMISSION += rim_colour * smoothstep(0.7, 0.97, fresnel(2.0, NORMAL, VIEW)) * 0.6 * rim_scale;
-	EMISSION += vec3(0.22, 0.02, 0.01) * hurt;
+	EMISSION += vec3(0.12, 0.0, 0.0) * hurt;
 	EMISSION = mix(EMISSION, vec3(2.4), flash);
 	ALBEDO = mix(ALBEDO, vec3(0.0), flash);
 	ROUGHNESS = 0.8;

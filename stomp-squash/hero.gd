@@ -25,6 +25,8 @@ const KNOCK_HOP := 3.6
 const STUN_SECONDS := 0.32
 const HURT_SECONDS := 1.0
 const FLICKER_HZ := 7.0
+## How far the arms fly up in a flinch: not so far that they cover the face.
+const HURT_STARTLE := 0.55
 
 const PLUSH_SCENE := preload("res://plush.tscn")
 const LAYER_WORLD := 1
@@ -141,7 +143,7 @@ func hurt(away: float) -> void:
 	hurt_left = HURT_SECONDS
 	stun_left = STUN_SECONDS
 	velocity = Vector3(away * KNOCK_SPEED, KNOCK_HOP, 0.0)
-	plush.motion.startle_goal = 1.0
+	plush.motion.startle_goal = HURT_STARTLE
 	plush.shiver(0.8)
 	plush.mouth_now = Vector3(0.55, 0.34, 0.4)
 	plush.update_mouth()

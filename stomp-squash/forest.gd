@@ -22,7 +22,7 @@ const DYE_AMOUNT := 0.85
 ## plush, the way it faces, the point leads), and the camera sits `cam_offset` from that point. Two set-ups, a wide one for a
 ## landscape screen and a tall one for a portrait screen.
 const RIGS := {
-	"wide": {"offset": Vector3(0.0, 0.9, 7.0), "look_y": 0.6, "fov": 34.0, "keep_width": false, "reach": 1.3, "follow_y": 0.9},
+	"wide": {"offset": Vector3(0.0, 0.9, 7.4), "look_y": 0.2, "fov": 34.0, "keep_width": false, "reach": 1.3, "follow_y": 0.9},
 	"tall": {"offset": Vector3(0.0, 0.8, 5.7), "look_y": 0.45, "fov": 38.0, "keep_width": true, "reach": 0.9, "follow_y": 0.75},
 }
 
