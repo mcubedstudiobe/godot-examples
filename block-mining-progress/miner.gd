@@ -21,6 +21,8 @@ const PAW_REACH := 0.07
 ## How long the pick is, from where the lower paw grips it to the tip of its head: along the shaft and across it.
 const SHAFT_ALONG := 0.5
 const HEAD_ACROSS := 0.23
+## The head's bar curves back towards the grip: its ends sit this far behind the collar along the shaft.
+const HEAD_DROOP := 0.225
 const ARM_STRETCH := 4.5
 ## While the pick is carried in the left paw alone: where it hangs, and which way the shaft points.
 const CARRY_GRIP := Vector3(0.3, 0.42, 0.22)
@@ -141,7 +143,7 @@ func _place_pick() -> void:
 
 ## Where the head's tip is now in the plush's own space (for placing the rock and checking the strike).
 func tip_local() -> Vector3:
-	return grip_now + shaft_now * SHAFT_ALONG + bar_now * HEAD_ACROSS
+	return grip_now + shaft_now * (SHAFT_ALONG - HEAD_DROOP) + bar_now * HEAD_ACROSS
 
 
 ## The lamp follows the helmet and shines at its target.
@@ -208,7 +210,7 @@ func _make_pick() -> void:
 	var head_radii := PackedFloat32Array()
 	for i in 25:
 		var t := float(i) / 24.0 * 2.0 - 1.0
-		head_points.append(Vector3(t * HEAD_ACROSS, SHAFT_ALONG - 0.075 * t * t * t * t - 0.15 * t * t, 0.0))
+		head_points.append(Vector3(t * HEAD_ACROSS, SHAFT_ALONG - 0.075 * t * t * t * t - (HEAD_DROOP - 0.075) * t * t, 0.0))
 		head_radii.append(maxf(0.04 * (1.0 - pow(absf(t), 1.6)) + 0.006, 0.006))
 	var head := MeshInstance3D.new()
 	head.mesh = Lathe.tube(head_points, head_radii, 12)
@@ -227,7 +229,7 @@ func _make_pick() -> void:
 	pick.add_child(collar)
 	tip = Marker3D.new()
 	tip.name = "Tip"
-	tip.position = Vector3(HEAD_ACROSS, SHAFT_ALONG - 0.075 - 0.15, 0.0)
+	tip.position = Vector3(HEAD_ACROSS, SHAFT_ALONG - HEAD_DROOP, 0.0)
 	pick.add_child(tip)
 	for part: Node in pick.get_children():
 		if part is GeometryInstance3D:

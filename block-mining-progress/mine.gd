@@ -184,7 +184,7 @@ func _strike_tip_world() -> Vector3:
 	var grip: Vector3 = pose[0]
 	var shaft: Vector3 = pose[1]
 	var bar: Vector3 = pose[2]
-	return miner.to_global(grip + shaft * Miner.SHAFT_ALONG + bar * Miner.HEAD_ACROSS)
+	return miner.to_global(grip + shaft * (Miner.SHAFT_ALONG - Miner.HEAD_DROOP) + bar * Miner.HEAD_ACROSS)
 
 
 func _forward() -> Vector3:
