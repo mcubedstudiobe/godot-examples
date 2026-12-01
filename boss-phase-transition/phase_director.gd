@@ -42,10 +42,11 @@ const MAX_HEALTH := 100.0
 const START_HEALTH := 58.0
 const PHASE_TWO_AT := 50.0
 const HIT_DAMAGE := 6.0
-## Step one: the timeout lasts this long. After SHOCKWAVE_DELAY the shockwave runs out along the floor and the knight
-## slides back to SAFE_DISTANCE metres from the boss, coming to rest there in KNOCKBACK_SECONDS.
-const TIMEOUT_SECONDS := 1.6
-const SHOCKWAVE_DELAY := 0.55
+## Step one: the timeout lasts this long. The boss stands unhurt for SHOCKWAVE_DELAY, long enough for a cut to bonk off it,
+## then the shockwave runs out along the floor and the knight slides back to SAFE_DISTANCE metres from the boss, coming to
+## rest there in KNOCKBACK_SECONDS.
+const TIMEOUT_SECONDS := 2.0
+const SHOCKWAVE_DELAY := 1.0
 const SAFE_DISTANCE := 4.6
 const KNOCKBACK_SECONDS := 0.65
 const SHOCKWAVE_SPEED := 10.0
@@ -58,9 +59,12 @@ const TONE_PITCH_FROM := 0.75
 const TONE_PITCH_TO := 1.6
 const TONE_VOLUME_DB := -4.0
 const TONE_FADE_SECONDS := 0.2
-## Step three: the roar lasts ROAR_SECONDS. The camera shakes for SHAKE_SECONDS, moving up to SHAKE_METRES, the boss
-## flashes for FLASH_SECONDS up to FLASH_PEAK, and DEBRIS_COUNT chunks are thrown up from the floor behind it.
-const ROAR_SECONDS := 1.4
+## Step three: the roar lasts ROAR_SECONDS, and its three effects come one after another: the camera shakes from the
+## start for SHAKE_SECONDS, moving up to SHAKE_METRES; at FLASH_AT the boss flashes for FLASH_SECONDS up to FLASH_PEAK; at
+## DEBRIS_AT DEBRIS_COUNT chunks are thrown up from the floor behind it.
+const ROAR_SECONDS := 1.5
+const FLASH_AT := 0.8
+const DEBRIS_AT := 1.1
 const SHAKE_SECONDS := 0.75
 const SHAKE_METRES := 0.1
 const FLASH_SECONDS := 0.3
@@ -75,14 +79,20 @@ const DEBRIS_SHRINK_SECONDS := 0.6
 const MAX_CLATTERS := 4
 ## A chunk must have flown this long before touching down counts as a landing.
 const LANDING_AFTER_SECONDS := 0.3
-## Step four: the anger ramps in over ANGER_SECONDS: the tint and glow rise together, the eyes narrow and the idle loop
-## runs faster, from IDLE_SPEED_ONE to IDLE_SPEED_TWO times the clip's own speed.
-const ANGER_SECONDS := 1.3
+## Step four: the anger takes ANGER_SECONDS, one change after another: the tint (with the narrowed eyes) rises over
+## TINT_SECONDS, the glow rises over GLOW_SECONDS from GLOW_AT, and the idle loop speeds up over IDLE_SECONDS from
+## IDLE_AT, from IDLE_SPEED_ONE to IDLE_SPEED_TWO times the clip's own speed.
+const ANGER_SECONDS := 1.8
+const TINT_SECONDS := 0.55
+const GLOW_AT := 0.6
+const GLOW_SECONDS := 0.5
+const IDLE_AT := 1.2
+const IDLE_SECONDS := 0.5
 const GLOW_PEAK := 1.6
 const IDLE_SPEED_ONE := 0.5
 const IDLE_SPEED_TWO := 1.8
-## The knight sees phase two this far into the anger, gulps, and then steps back STEP_BACK metres.
-const GULP_AT := 0.5
+## The knight sees phase two this many seconds into the anger, gulps, and then steps back STEP_BACK metres.
+const GULP_AT := 0.9
 const STEP_BACK := 0.8
 const STEP_BACK_SECONDS := 0.8
 ## The boss's attacks. A pause between them: after an attack, after a yawn, and before the first attack of phase two.
@@ -161,6 +171,8 @@ var last_attack: StringName = &""
 var bag: Array = []
 var phase_two := false
 var shockwave_done := false
+var flash_done := false
+var debris_done := false
 var gulped := false
 var bonk_pulse := 0.0
 var sweep_sound := false
@@ -194,6 +206,8 @@ func reset(new_stage: int) -> void:
 	bag.clear()
 	attack_timer = OPENING_PAUSE
 	shockwave_done = false
+	flash_done = false
+	debris_done = false
 	gulped = false
 	shake_time = -1.0
 	shake_offset = Vector3.ZERO
@@ -371,12 +385,18 @@ func _refill() -> void:
 func _start_announce() -> void:
 	shake_time = 0.0
 	shake_phase = Vector3(fx_rng.randf() * TAU, fx_rng.randf() * TAU, fx_rng.randf() * TAU)
-	flash_time = 0.0
+	flash_done = false
+	debris_done = false
 	_play(&"rumble")
-	_throw_debris()
 
 
 func _announce() -> void:
+	if not flash_done and state_time >= FLASH_AT:
+		flash_done = true
+		flash_time = 0.0
+	if not debris_done and state_time >= DEBRIS_AT:
+		debris_done = true
+		_throw_debris()
 	if state_time >= ROAR_SECONDS:
 		_next_state(State.ANNOUNCE)
 
@@ -489,16 +509,17 @@ func _wobble() -> float:
 # ---- step four: the anger ----
 
 func _anger() -> void:
-	var u := clampf(state_time / ANGER_SECONDS, 0.0, 1.0)
-	var rise := ease(u, -1.6)
-	boss.anger = rise
-	boss.glow = rise * GLOW_PEAK
-	boss.idle_speed = lerpf(IDLE_SPEED_ONE, IDLE_SPEED_TWO, rise)
+	var tint := ease(clampf(state_time / TINT_SECONDS, 0.0, 1.0), -1.6)
+	var glow := ease(clampf((state_time - GLOW_AT) / GLOW_SECONDS, 0.0, 1.0), -1.6)
+	var idle := ease(clampf((state_time - IDLE_AT) / IDLE_SECONDS, 0.0, 1.0), -1.6)
+	boss.anger = tint
+	boss.glow = glow * GLOW_PEAK
+	boss.idle_speed = lerpf(IDLE_SPEED_ONE, IDLE_SPEED_TWO, idle)
 	if light != null:
-		light.light_energy = rise * 3.0
-	if not gulped and u >= GULP_AT:
+		light.light_energy = glow * 3.0
+	if not gulped and state_time >= GULP_AT:
 		_gulp()
-	if u >= 1.0:
+	if state_time >= ANGER_SECONDS:
 		_next_state(State.ANGER)
 
 
