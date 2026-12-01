@@ -216,7 +216,7 @@ func _process(delta: float) -> void:
 	# The lesson first (it sets what everyone should do), then the characters do it. The trainees take the engine's scaled
 	# delta, so they slow with the world; the caster divides the scale back out inside its own step.
 	# The scale the frame began with: the lesson may change it below, and that applies from the next frame's delta.
-	var real := delta / maxf(Engine.time_scale, 0.001)
+	var real := Ultimate.real_seconds(delta)
 	ultimate.advance(real)
 	caster.step(real)
 	for trainee in trainees:

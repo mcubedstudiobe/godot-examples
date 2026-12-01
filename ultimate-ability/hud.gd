@@ -9,7 +9,7 @@ const FONT := preload("res://fonts/LilitaOne-Regular.ttf")
 ## The spell's damage and its cooldown. They are the same at every stage.
 const DAMAGE := 48200
 const COOLDOWN_SECONDS := 90.0
-const SLOT_SIZE := Vector2(150.0, 58.0)
+const SLOT_SIZE := Vector2(166.0, 58.0)
 const ICON_RADIUS := 23.0
 const NUMBER_FONT_SIZE := 38
 const NUMBER_POP_SECONDS := 0.2

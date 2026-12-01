@@ -166,6 +166,15 @@ func cast() -> void:
 	if busy:
 		return
 	busy = true
+	# A new cast starts clean: the last one's impact, release and aftermath clocks must not carry over, and trainees still down
+	# from the last blow are back on their feet.
+	impacted = false
+	impact_time = -1.0
+	release_clock = -1.0
+	thrusting = false
+	for trainee in trainees:
+		if trainee.state >= Trainee.State.BLOWN:
+			trainee.reset_pose()
 	if stage >= Stage.GATHER:
 		gathering = true
 		gather_clock = 0.0
@@ -180,6 +189,12 @@ func cast() -> void:
 		thrusting = true
 		impact_clock = 0.0
 		released_at = 0.0
+
+
+## A frame's real seconds: the engine's scaled delta with Engine.time_scale divided back out. The gather's clock and the caster
+## both run on this, so only the world slows in step three.
+static func real_seconds(scaled_delta: float) -> float:
+	return scaled_delta / maxf(Engine.time_scale, 0.001)
 
 
 ## Called every frame by the moor, before the characters are stepped. It is not a `_process` of its own, so the moor decides the
