@@ -134,7 +134,7 @@ void fragment() {
 	float deep = 0.0;
 	float lip = 0.0;
 	float shade = 1.0;
-	float half_width = 0.013 + 0.02 * progress;
+	float half_width = 0.016 + 0.016 * progress;
 	for (int i = 0; i < MAIN_CRACKS + FINE_CRACKS; i++) {
 		bool fine = i >= MAIN_CRACKS;
 		float k = float(i) + seed * 0.37;
@@ -144,7 +144,7 @@ void fragment() {
 		float full = fine ? 0.3 + 0.25 * h : 0.8 + 0.4 * h;
 		float theta0 = fine ? (h2 * 2.0 - 1.0) * 2.4 : (float(i) - 2.0) * 0.6 + (h - 0.5) * 0.3;
 		float u = clamp((progress - birth) / (1.0 - birth), 0.0, 1.0);
-		float reach = full * (1.0 - pow(1.0 - u, 1.4));
+		float reach = full * (1.0 - pow(1.0 - u, 3.0));
 		vec3 c = crack(r, a, theta0, k, reach, full, half_width * (fine ? 0.55 : 1.0), 0.3 + 0.1 * h, 0.55 + 0.1 * h2);
 		float aa = fwidth(c.x) * 0.8 + 0.0006;
 		float line = 1.0 - smoothstep(-aa, aa, c.x);
