@@ -41,6 +41,8 @@ var timer := 0.0
 var clock := 0.0
 var home := Vector3.ZERO
 var yaw := 0.0
+## The yaw it stands at, set by `place()`: a reset puts it back, so a blow that spun it round does not carry into the next cast.
+var rest_yaw := 0.0
 var away := Vector3.RIGHT
 ## How many times BLOW_DISTANCE the blow carries it, and the yaw (radians) it ends up facing: a blown plush tumbles round on the way.
 var reach := 1.0
@@ -108,11 +110,12 @@ func _dress() -> void:
 ## Where it stands and which way its body faces. `facing` is the yaw in degrees.
 func place(at: Vector3, facing: float) -> void:
 	home = at
-	yaw = deg_to_rad(facing)
+	rest_yaw = deg_to_rad(facing)
 	reset_pose()
 
 
 func reset_pose() -> void:
+	yaw = rest_yaw
 	state = State.IDLE
 	timer = 0.0
 	clock = 0.0
