@@ -19,6 +19,6 @@ void fragment() {
 	float core = pow(smoothstep(0.55, 0.0, d), 2.0);
 	float ray_x = smoothstep(0.07, 0.0, abs(q.y)) * smoothstep(1.0, 0.0, abs(q.x));
 	float ray_y = smoothstep(0.07, 0.0, abs(q.x)) * smoothstep(1.0, 0.0, abs(q.y));
-	ALBEDO = tint * (core * 0.4 + (ray_x + ray_y) * 0.5) * strength;
+	ALBEDO = tint * (core * 0.25 + (ray_x + ray_y) * 0.3) * strength;
 	ALPHA = 1.0;
 }

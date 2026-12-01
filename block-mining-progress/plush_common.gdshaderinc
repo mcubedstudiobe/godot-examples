@@ -38,5 +38,7 @@ vec3 eye(vec2 uv, vec3 color) {
 }
 
 vec3 plush_colour(vec2 uv) {
-	return eye(uv, texture(albedo_texture, uv).rgb);
+	vec3 colour = eye(uv, texture(albedo_texture, uv).rgb);
+	// The eye whites are the plush's brightest part: take them down a little so the lights and the tonemap do not push them to white.
+	return colour * mix(1.0, 0.84, smoothstep(0.85, 1.0, min(colour.r, min(colour.g, colour.b))));
 }

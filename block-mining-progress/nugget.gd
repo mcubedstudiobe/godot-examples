@@ -38,9 +38,9 @@ func _ready() -> void:
 	gold.albedo_color = Color("#ffbf2e")
 	gold.metallic = 1.0
 	gold.metallic_specular = 0.8
-	gold.roughness = 0.26
+	gold.roughness = 0.34
 	gold.clearcoat_enabled = true
-	gold.clearcoat = 0.5
+	gold.clearcoat = 0.25
 	gold.clearcoat_roughness = 0.12
 	gold.emission_enabled = true
 	gold.emission = Color("#7a4a08")
