@@ -49,7 +49,7 @@ A baker that is not chasing is not on the field: it is hidden and cannot bump an
 | The thief | [thief.gd](thief.gd) reads the keys in world directions. Nothing in the simulation reads the camera. |
 | The paths | [plaza.gd](plaza.gd) builds the stalls, crates, barrels and fountain as colliders and bakes a navigation mesh from them, so a baker walks round things. [scenery.gd](scenery.gd) dresses the same table of places, so what you see and what the bakers avoid cannot drift apart. |
 | The picture | [debug_lines.gd](debug_lines.gd) draws the lines and the ring flat on the ground. [baker.gd](baker.gd) and [thief_look.gd](thief_look.gd) dress the plushes. |
-| The flow | [square.gd](square.gd) sets the stages out, runs the camera and decides when the thief gives up: when every chasing baker is within reach. |
+| The flow | [square.gd](square.gd) sets the stages out, runs the camera and decides when the thief gives up: when it has run a little and stopped, and every chasing baker is within reach on enough sides. |
 
 The simulation is fixed-step and deterministic: the ring angle moves by a fixed amount each physics tick, a reset puts every
 value back, and the same keys give the same chase every time.

@@ -44,7 +44,7 @@ static func thief_start(stage: int) -> Vector3:
 		4:
 			return Vector3(-1.5, 0.0, 1.8)
 		5:
-			return Vector3(-1.0, 0.0, 3.4)
+			return Vector3(-0.5, 0.0, 3.4)
 		_:
 			return Vector3(1.4, 0.0, 3.4)
 
@@ -59,7 +59,7 @@ static func baker_starts(stage: int) -> Array[Vector3]:
 		4:
 			return [Vector3(-6.2, 0.0, 2.8), Vector3(-6.9, 0.0, 3.2), Vector3(-3.6, 0.0, 4.6)]
 		5:
-			return [Vector3(-2.9, 0.0, 4.0), Vector3(3.2, 0.0, 3.0), Vector3(1.2, 0.0, 1.0)]
+			return [Vector3(-2.5, 0.0, 4.0), Vector3(2.8, 0.0, 3.0), Vector3(1.2, 0.0, 1.0)]
 		_:
 			return [Vector3(-3.0, 0.0, 2.6), Vector3(-3.7, 0.0, 3.0), Vector3(-3.0, 0.0, 3.4)]
 

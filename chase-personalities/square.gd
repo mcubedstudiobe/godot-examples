@@ -10,6 +10,8 @@ const BAKER_COLOURS: Array[Color] = [Color(0.92, 0.2, 0.22), Color(1.0, 0.8, 0.1
 const CATCH_RADIUS := 3.4
 ## ...and they have it surrounded: no gap between neighbouring bakers, seen from the thief, wider than this.
 const CATCH_GAP := 200.0
+## The thief gives up only after it has run this far, so a chase that begins with everyone close is not over before it starts.
+const CATCH_MIN_RUN := 1.5
 ## The camera looks at a point drawn toward the thief by `cam_gain` and sits `cam_offset` from it, high above and in front, so
 ## the faces still read and the paths still read as a map. `cam_glide` is how fast it catches up.
 const CAMERA_OFFSET := Vector3(0.0, 11.0, 9.5)
@@ -50,6 +52,8 @@ var pat := AudioStreamPlayer.new()
 var caught_sound := AudioStreamPlayer.new()
 var tick_sound := AudioStreamPlayer.new()
 var caught_tick := -1
+## How far the thief has run since the last reset, in metres.
+var thief_run := 0.0
 var lines_on := true
 var cam_offset := CAMERA_OFFSET
 var cam_gain := 1.0
@@ -161,6 +165,7 @@ func reset() -> void:
 		Input.action_release(action)
 	tick = 0
 	caught_tick = -1
+	thief_run = 0.0
 	payoff = 0.0
 	thief.reset(Steps.thief_start(stage))
 	thief_look.reset()
@@ -193,6 +198,7 @@ func _input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	tick += 1
+	thief_run += thief.get_real_velocity().length() * delta
 	_check_caught()
 	payoff = move_toward(payoff, 1.0 if thief.caught else 0.0, delta / PAYOFF_SECONDS)
 	lines.refresh()
@@ -204,7 +210,7 @@ func _physics_process(delta: float) -> void:
 
 ## The thief has stopped, every chasing baker is close and they have it surrounded: it gives up and holds the loaf out.
 func _check_caught() -> void:
-	if thief.caught or thief.get_real_velocity().length() > 1.0:
+	if thief.caught or thief_run < CATCH_MIN_RUN or thief.get_real_velocity().length() > 1.0:
 		return
 	var bearings: Array[float] = []
 	for baker in bakers:
