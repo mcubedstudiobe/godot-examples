@@ -56,8 +56,8 @@ var pop_player := AudioStreamPlayer.new()
 var next_pull := 0
 var ticks := 0
 var rng := RandomNumberGenerator.new()
-var cam_position := Vector3(-0.6, 1.25, 4.6)
-var cam_look := Vector3(-0.65, 1.0, 0.0)
+var cam_position := Vector3(-0.6, 1.3, 4.6)
+var cam_look := Vector3(-0.65, 1.12, 0.0)
 var plush_yaw := 0.0
 var hole_material := StandardMaterial3D.new()
 
