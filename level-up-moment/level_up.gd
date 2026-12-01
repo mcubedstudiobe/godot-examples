@@ -132,6 +132,8 @@ var fill_tween: Tween
 var ring_tween: Tween
 var banner_tween: Tween
 var stats_tween: Tween
+## Every short-lived tween (an orb's flight, its label, the bar's top-up, the fade-out), so a reset can cancel them all.
+var side_tweens: Array[Tween] = []
 var filling := false
 var next_chunk := 0
 var fill_start := 0.0
@@ -309,9 +311,10 @@ func place(size: Vector2) -> void:
 func reset() -> void:
 	run += 1
 	rng.seed = SEED
-	for tween in [fill_tween, ring_tween, banner_tween, stats_tween]:
+	for tween in [fill_tween, ring_tween, banner_tween, stats_tween] + side_tweens:
 		if tween != null:
 			tween.kill()
+	side_tweens.clear()
 	for orb in orbs:
 		orb.queue_free()
 	orbs.clear()
@@ -374,7 +377,7 @@ func add_xp(amount: int, from: Vector2) -> void:
 	var start := orb.position
 	var lift := Vector2(rng.randf_range(-40.0, 40.0), -rng.randf_range(30.0, 70.0))
 	var id := run
-	var flight := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	var flight := _side_tween()
 	flight.tween_method(_fly_orb.bind(orb, start, end, lift), 0.0, 1.0, ORB_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	flight.tween_callback(func() -> void:
 		if run != id:
@@ -382,13 +385,21 @@ func add_xp(amount: int, from: Vector2) -> void:
 		orb.queue_free()
 		orbs.erase(orb)
 		_top_up(amount))
-	var rise := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_parallel(true)
+	var rise := _side_tween().set_parallel(true)
 	rise.tween_property(label, "position:y", label.position.y - 40.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	rise.tween_property(label, "modulate:a", 0.0, 0.8).set_delay(0.35)
 	rise.chain().tween_callback(func() -> void:
 		if is_instance_valid(label):
 			label.queue_free()
 		floaters.erase(label))
+
+
+## A short-lived tween that a reset cancels. It forgets itself when it finishes.
+func _side_tween() -> Tween:
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	side_tweens.append(tween)
+	tween.finished.connect(func() -> void: side_tweens.erase(tween))
+	return tween
 
 
 func _fly_orb(t: float, orb: Control, start: Vector2, end: Vector2, lift: Vector2) -> void:
@@ -398,7 +409,7 @@ func _fly_orb(t: float, orb: Control, start: Vector2, end: Vector2, lift: Vector
 
 
 func _top_up(amount: int) -> void:
-	var top := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	var top := _side_tween()
 	top.tween_property(bar, "value", minf(bar.value + amount, float(XP_PER_LEVEL) - 1.0), TOP_UP_SECONDS)
 	blip_player.pitch_scale = 1.0
 	blip_player.play()
@@ -518,6 +529,6 @@ func _count_stat(i: int, value: int) -> void:
 
 
 func _fade_out() -> void:
-	var out := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_parallel(true)
+	var out := _side_tween().set_parallel(true)
 	out.tween_property(banner, "modulate:a", 0.0, FADE_OUT_SECONDS)
 	out.tween_property(stats_panel, "modulate:a", 0.0, FADE_OUT_SECONDS)

@@ -52,6 +52,9 @@ var turnips: Array[Turnip] = []
 var backdrop: Array[Turnip] = []
 var holes: Array[MeshInstance3D] = []
 var pile: Array[Turnip] = []
+## Crate slots handed out so far. A slot is reserved when a pull is accepted, not when the turnip lands, so a press during the
+## wipe (while the last turnip is still flying) never gets the same slot.
+var crate_slots_taken := 0
 var pop_player := AudioStreamPlayer.new()
 var next_pull := 0
 var ticks := 0
@@ -137,6 +140,7 @@ func reset() -> void:
 	for p in pile:
 		p.visible = true
 	pile.clear()
+	crate_slots_taken = 0
 	for i in PLAN.size():
 		var plan: Dictionary = PLAN[i]
 		var turnip := turnips[i]
@@ -195,7 +199,8 @@ func _pull() -> void:
 	if gardener.is_busy() or next_pull >= PLAN.size():
 		return
 	var plan: Dictionary = PLAN[next_pull]
-	gardener.pull(turnips[next_pull], scenery.crate_slot(pile.size()), plan.get("giant", false))
+	gardener.pull(turnips[next_pull], scenery.crate_slot(crate_slots_taken), plan.get("giant", false))
+	crate_slots_taken += 1
 
 
 func _current_plan() -> Dictionary:
