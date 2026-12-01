@@ -433,7 +433,7 @@ func _on_card_swapped(card: Card, i: int) -> void:
 		card_sparks[i].burst(Tiers.COLOURS[tier] * 2.2, Tiers.SPARKS[tier], 100 + i)
 		reveal_light.light_color = Tiers.COLOURS[tier]
 		reveal_light.global_position = card.global_position + Vector3(0.0, 0.3, 0.45)
-		reveal_light_peak = 0.5 + 0.6 * float(tier)
+		reveal_light_peak = 0.4 + 0.3 * float(tier)
 		reveal_light_age = 0.0
 	if tier >= 2:
 		sounds.play(&"chime_big" if tier == Tiers.NAMES.size() - 1 else &"chime", 1.0 + 0.06 * float(tier))
