@@ -10,11 +10,11 @@ const MOUTH_RATE := 16.0
 const HUG_RATE := 6.0
 const SETTLE_RATE := 1.6
 ## How far the plush bends toward the cards and nods, for a full lean (the tier's own lean is a share of it).
-const NOD_DEGREES := 14.0
+const NOD_DEGREES := 17.0
 const SHIFT_FORWARD := 0.1
 const BORED_LID := 0.5
 ## The gasp pulls back a little from the lean: a share of the full lean.
-const GASP_LEAN := 0.4
+const GASP_LEAN := 0.9
 ## Where the mouth sits on the head bone's side of the plush (the plush's own space) and how big it opens, in metres.
 const MOUTH_AT := Vector3(0.0, 0.64, 0.415)
 const MOUTH_SIZE := Vector3(0.1, 0.095, 0.02)

@@ -7,6 +7,7 @@ render_mode cull_disabled;
 uniform float half_side = -1.0;
 uniform float leak = 0.0;
 uniform float inside_glow = 0.0;
+uniform float dissolve = 0.0; // 0 whole, 1 gone: a half breaks up into dots
 uniform vec2 pack_size = vec2(0.46, 0.64);
 uniform vec3 leak_colour : source_color = vec3(1.0, 0.82, 0.45);
 
@@ -41,6 +42,9 @@ void fragment() {
 	float keep = tear;
 	float alpha = min(smoothstep(px, -px, d_edge), smoothstep(-px, px, -keep + 0.0 * px));
 	if (alpha < 0.5) {
+		discard;
+	}
+	if (dissolve > 0.0 && fract(sin(dot(floor(pack_uv * 90.0), vec2(12.9898, 78.233))) * 43758.5453) < dissolve) {
 		discard;
 	}
 	// the torn edge's distance, for its bright lip

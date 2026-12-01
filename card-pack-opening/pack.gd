@@ -7,7 +7,7 @@ const SIZE := Vector2(0.46, 0.64)
 const THICKNESS := 0.075
 const GRID := Vector2i(40, 56)
 const SHADER := preload("res://pack.gdshader")
-const HALO_SHADER := preload("res://halo.gdshader")
+const HALO_SHADER := preload("res://glow_radial.gdshader")
 
 ## Step one. The shake grows from SHAKE_FROM to SHAKE_TO (metres) over SHAKE_SECONDS, and the light grows with it.
 const SHAKE_SECONDS := 2.6
@@ -20,9 +20,11 @@ const LEAK_GROWTH := 1.5 ## the leak follows (t / SHAKE_SECONDS) to this power
 
 ## Step two. Each half travels this far apart, turns and falls over RIP_SECONDS.
 const RIP_SECONDS := 0.6
-const RIP_APART := 0.55
+const RIP_APART := 0.8 ## the left half flies this far left
+const RIP_APART_RIGHT := 0.15 ## the right half drifts left and forward: the plush sits to its right, so it goes the other way
 const RIP_TURN_DEGREES := 26.0
 const RIP_FALL := 0.42
+const RIP_RIGHT_TOWARD := 0.7 ## the right half comes toward the camera and drops while it dissolves, clear of the plush
 
 var left := MeshInstance3D.new()
 var right := MeshInstance3D.new()
@@ -49,12 +51,10 @@ func _ready() -> void:
 		half.material_override = material
 		add_child(half)
 	halo_material.shader = HALO_SHADER
-	halo_material.set_shader_parameter(&"quad_size", Vector2(1.6, 1.8))
-	halo_material.set_shader_parameter(&"inner_size", SIZE * 0.5)
-	halo_material.set_shader_parameter(&"spread", 0.2)
+	halo_material.set_shader_parameter(&"radii", Vector2(0.62, 0.78))
 	halo_material.set_shader_parameter(&"tint", Color(1.0, 0.82, 0.45))
 	halo.mesh = QuadMesh.new()
-	(halo.mesh as QuadMesh).size = Vector2(1.6, 1.8)
+	(halo.mesh as QuadMesh).size = Vector2(1.8, 2.0)
 	halo.material_override = halo_material
 	halo.position = Vector3(0.0, 0.0, -0.06)
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -74,6 +74,8 @@ func reset() -> void:
 	left.rotation = Vector3.ZERO
 	right.rotation = Vector3.ZERO
 	visible = true
+	for material in [left_material, right_material]:
+		(material as ShaderMaterial).set_shader_parameter(&"dissolve", 0.0)
 	_light()
 
 
@@ -94,19 +96,23 @@ func rip_at(u: float) -> void:
 	var e := ease(clampf(u, 0.0, 1.0), -2.2)
 	apart = e * RIP_APART
 	left.position = Vector3(-apart, -RIP_FALL * e * e, 0.0)
-	right.position = Vector3(apart, -RIP_FALL * e * e, 0.0)
+	right.position = Vector3(-RIP_APART_RIGHT * e, -0.3 * e, RIP_RIGHT_TOWARD * e)
 	left.rotation_degrees.z = RIP_TURN_DEGREES * e
 	right.rotation_degrees.z = -RIP_TURN_DEGREES * e
 	leak = 1.0
-	_light(1.0 - u * 0.0)
+	# The halves break up into light as they go, so nothing is left lying on the table.
+	var dissolve := smoothstep(0.2, 0.85, u)
+	for material in [left_material, right_material]:
+		(material as ShaderMaterial).set_shader_parameter(&"dissolve", dissolve)
+	_light(1.0, 1.0 - dissolve)
 
 
-func _light(inside := 0.0) -> void:
+func _light(inside := 0.0, halo_share := 1.0) -> void:
 	for material in [left_material, right_material]:
 		(material as ShaderMaterial).set_shader_parameter(&"leak", leak)
 		(material as ShaderMaterial).set_shader_parameter(&"inside_glow", inside)
-	halo_material.set_shader_parameter(&"strength", leak * 0.5)
-	halo.visible = leak > 0.001
+	halo_material.set_shader_parameter(&"strength", leak * 0.6 * halo_share)
+	halo.visible = leak * halo_share > 0.001
 
 
 ## A puffy pillow: a grid over the pack's face, lifted into a dome at the middle and flat at the edges and crimped

@@ -131,6 +131,8 @@ func _lamp_and_lights() -> void:
 	key_light.spot_angle_attenuation = 1.6
 	key_light.shadow_enabled = true
 	key_light.shadow_bias = 0.03
+	key_light.shadow_opacity = 0.5 # the plush's shadow darkens the mat, it does not black it out
+	key_light.shadow_blur = 2.5
 	key_light.light_specular = 1.2
 	add_child(key_light)
 	key_light.look_at_from_position(Vector3(-1.05 + 0.38, 0.84, -0.62), Vector3(0.05, 0.1, -0.2), Vector3.UP)
@@ -142,7 +144,7 @@ func _lamp_and_lights() -> void:
 	rim_light.look_at_from_position(Vector3.ZERO, Vector3(-0.35, -0.45, 0.8), Vector3.UP)
 	# A very soft warm fill from the front, so the plush's face is never lost in shadow.
 	fill_light.light_color = Color(1.0, 0.82, 0.66)
-	fill_light.light_energy = 3.0
+	fill_light.light_energy = 3.5
 	fill_light.omni_range = 7.0
 	add_child(fill_light)
 	fill_light.position = Vector3(0.5, 1.5, 3.2)

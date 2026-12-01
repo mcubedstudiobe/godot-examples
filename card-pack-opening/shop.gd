@@ -45,9 +45,12 @@ const SEAT_HEIGHT := 0.34
 const PLUSH_SCALE := 1.15
 const PLUSH_YAW_DEGREES := -12.0
 ## The arc the cards are dealt into.
-const ARC_CENTRE := Vector3(0.1, 0.0, 0.55)
-const ARC_RADIUS := 1.6
-const ARC_SPAN_DEGREES := 21.0
+## A fan: the cards sit on an arc whose middle is furthest from the camera, so the middle card is highest on screen
+## and the outer ones are lower, and each is turned a little outward like cards held in a hand.
+const ARC_CENTRE := Vector3(0.1, 0.0, 1.0)
+const ARC_RADIUS := 1.05
+const ARC_SPAN_DEGREES := 34.0
+const FAN_ROLL_DEGREES := 10.0
 const CARD_LEAN_DEGREES := 52.0
 
 ## Step three: each card travels this long, one after another, this far apart.
@@ -132,8 +135,8 @@ func _ready() -> void:
 	if portrait:
 		camera.keep_aspect = Camera3D.KEEP_WIDTH
 		cam_fov = 40.0
-		cam_position = Vector3(0.3, 1.18, 3.3)
-		cam_look = Vector3(0.3, 0.38, 0.0)
+		cam_position = Vector3(0.3, 1.08, 3.3)
+		cam_look = Vector3(0.3, 0.28, 0.0)
 	else:
 		cam_fov = 27.0
 		cam_position = Vector3(0.15, 1.05, 4.2)
@@ -157,6 +160,9 @@ func _make_cards() -> void:
 		cards.append(card)
 		card.swapped.connect(_on_card_swapped.bind(i))
 		var sparks := Sparks.new()
+		# A card's sparks rise from behind its top edge, so they frame the card and never cross its face.
+		sparks.process.direction = Vector3(0.0, 1.0, -0.6)
+		sparks.process.spread = 50.0
 		add_child(sparks)
 		card_sparks.append(sparks)
 		glow_age.append(-1.0)
@@ -169,13 +175,11 @@ func _make_cards() -> void:
 
 
 func _make_lights() -> void:
-	burst_halo_material.shader = Card.HALO_SHADER
-	burst_halo_material.set_shader_parameter(&"quad_size", Vector2(2.2, 2.2))
-	burst_halo_material.set_shader_parameter(&"inner_size", Vector2(0.1, 0.14))
-	burst_halo_material.set_shader_parameter(&"spread", 0.4)
+	burst_halo_material.shader = Pack.HALO_SHADER
+	burst_halo_material.set_shader_parameter(&"radii", Vector2(0.55, 0.55))
 	burst_halo_material.set_shader_parameter(&"tint", Color(1.0, 0.86, 0.55))
 	burst_halo.mesh = QuadMesh.new()
-	(burst_halo.mesh as QuadMesh).size = Vector2(2.2, 2.2)
+	(burst_halo.mesh as QuadMesh).size = Vector2(2.8, 2.8)
 	burst_halo.material_override = burst_halo_material
 	burst_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	burst_halo.visible = false
@@ -264,12 +268,14 @@ func _sorted_order() -> Array[int]:
 	return order
 
 
-## Where card `i` ends up in the arc: a smile of cards, the middle one nearest the camera, each turned toward the middle.
+## Where card `i` ends up in the fan: on the arc, the middle one furthest back and highest on screen, each turned
+## toward the arc's centre and rolled a little outward.
 func slot_transform(i: int) -> Transform3D:
-	var angle := deg_to_rad(lerpf(-ARC_SPAN_DEGREES, ARC_SPAN_DEGREES, float(i) / float(CARD_COUNT - 1)))
-	var at := ARC_CENTRE + Vector3(sin(angle) * ARC_RADIUS, 0.0, -(1.0 - cos(angle)) * ARC_RADIUS)
+	var t := lerpf(-1.0, 1.0, float(i) / float(CARD_COUNT - 1))
+	var angle := deg_to_rad(t * ARC_SPAN_DEGREES)
+	var at := ARC_CENTRE + Vector3(sin(angle) * ARC_RADIUS, 0.0, -cos(angle) * ARC_RADIUS)
 	at.y = Card.SIZE.y * 0.5 * cos(deg_to_rad(CARD_LEAN_DEGREES)) + 0.006
-	var turn := Basis.from_euler(Vector3(deg_to_rad(-CARD_LEAN_DEGREES), -angle, 0.0))
+	var turn := Basis(Vector3.UP, -angle) * Basis(Vector3.RIGHT, deg_to_rad(-CARD_LEAN_DEGREES)) * Basis(Vector3.BACK, deg_to_rad(-t * FAN_ROLL_DEGREES))
 	return Transform3D(turn, at)
 
 
@@ -429,11 +435,11 @@ func _on_card_swapped(card: Card, i: int) -> void:
 	if stage >= Stage.COLOUR:
 		card.set_glow(0.0)
 		glow_age[i] = 0.0
-		card_sparks[i].global_position = card.global_position + Vector3(0.0, 0.05, 0.1)
-		card_sparks[i].burst(Tiers.COLOURS[tier] * 2.2, Tiers.SPARKS[tier], 100 + i)
+		card_sparks[i].global_position = card.global_position + Vector3(0.0, 0.27, -0.14)
+		card_sparks[i].burst(Tiers.COLOURS[tier] * 1.6, Tiers.SPARKS[tier], 100 + i)
 		reveal_light.light_color = Tiers.COLOURS[tier]
 		reveal_light.global_position = card.global_position + Vector3(0.0, 0.3, 0.45)
-		reveal_light_peak = 0.1 + 0.1 * float(tier)
+		reveal_light_peak = 0.0
 		reveal_light_age = 0.0
 	if tier >= 2:
 		sounds.play(&"chime_big" if tier == Tiers.NAMES.size() - 1 else &"chime", 1.0 + 0.06 * float(tier))

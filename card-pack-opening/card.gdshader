@@ -249,8 +249,8 @@ void fragment() {
 		metal = 0.0;
 		// a thin top highlight
 		emit = 0.0;
-		ALBEDO = col;
-		EMISSION = col * (0.16 + 0.4 * shine);
+		ALBEDO = col * 0.5;
+		EMISSION = col * (0.03 + 0.3 * shine);
 	} else {
 		col = vec3(0.92, 0.88, 0.8);
 		float inside = -d0;
