@@ -172,7 +172,8 @@ func _coil_mesh() -> ArrayMesh:
 			var a1 := i * around + (j + 1) % around
 			var b0 := (i + 1) * around + j
 			var b1 := (i + 1) * around + (j + 1) % around
-			indices.append_array([a0, a1, b0, a1, b1, b0])
+			# Godot's front faces are clockwise seen from outside, so each quad runs (a0, b0, a1) and (a1, b0, b1).
+			indices.append_array([a0, b0, a1, a1, b0, b1])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
