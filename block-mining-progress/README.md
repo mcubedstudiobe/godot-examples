@@ -42,7 +42,7 @@ Each stage keeps everything below it.
 | --- | --- |
 | The lesson | [mining.gd](mining.gd) is the whole lesson. `update()` takes the held button and the frame time, raises `held`, and emits `stepped` at each landing and `broke` at the end. Every number is a `const` at the top, and the randomness is seeded. |
 | The fractures | [rock.gdshader](rock.gdshader): a few long cracks run from where the pick lands, wander as they go, and lengthen, widen and fork as `progress` climbs, with finer ones opening between them. Each is a line in polar coordinates round the strike point, so it follows the rock's own surface. [rock.gd](rock.gd) builds the rock's rounded mesh and sets the uniform. |
-| The debris | [chips.gd](chips.gd): seeded chips with gravity, a bounce, a roll and a short life, drawn with one `MultiMesh`. |
+| The debris | [chips.gd](chips.gd): seeded chips with gravity, a bounce, a roll and a short life, each a small rounded mesh stepped by hand from the physics tick. |
 | The nugget | [nugget.gd](nugget.gd): a short flight, one hop and an exponential slide to a stop. |
 | The miner | [miner.gd](miner.gd): the pick rides in the left paw, the other paw rests on the hip, and the pick's pose is a grip and a shaft direction, solved onto the plush's short arms by [plush_motion.gd](plush_motion.gd). |
 | The scene | [mine.gd](mine.gd) is the root: the cameras, the phases of the nugget's pick-up and the sounds. [scenery.gd](scenery.gd) builds the cave. |
