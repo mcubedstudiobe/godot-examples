@@ -44,15 +44,19 @@ const CREAM := Color("#fff4d6")
 const GREEN := Color("#8be04a")
 ## A small pull: the orb flies to the bar in ORB_SECONDS, and the bar tops up over TOP_UP_SECONDS.
 ## Where things sit on the tall screen, as fractions of its height: the bar high under the heading, the stats under it on the
-## left, and the banner across the gardener's feet (never its face).
+## left, and the banner just under the stats, above the gardener's head (it may cross the hoisted turnip, never the face, the bar
+## or the numbers). Nothing sits where a caption row would.
 const BAR_TOP := 0.2
-const BANNER_AT := 0.7
+const BANNER_AT := 0.45
 const STATS_AT := 0.27
-## On the wide screen the UI keeps to the left, and the gardener stands to the right.
-const WIDE_BAR_AT := Vector2(16.0, 100.0)
-const WIDE_BANNER_AT := Vector2(122.0, 64.0)
-const WIDE_STATS_AT := Vector2(8.0, 146.0)
-## The stats panel is drawn smaller on the wide screen, so the heading, bar, banner and stats stack above the captions.
+## The tall screen draws the stats panel a little smaller, so the banner fits between it and the gardener's face.
+const TALL_STATS_SCALE := 0.85
+## On the wide screen the UI keeps to the left and the gardener stands to the right. The top quarter of the frame is left free,
+## for a heading or a caption, so the banner, bar and stats stack below it.
+const WIDE_BAR_AT := Vector2(16.0, 108.0)
+const WIDE_BANNER_AT := Vector2(130.0, 82.0)
+const WIDE_STATS_AT := Vector2(8.0, 154.0)
+## The stats panel is drawn smaller on the wide screen, so the banner, bar and stats stack above the bottom of the frame.
 const WIDE_STATS_SCALE := 0.58
 const BANNER_START_SCALE_WIDE := 1.3
 const ORB_SECONDS := 0.5
@@ -290,13 +294,13 @@ func place(size: Vector2) -> void:
 	banner.size = banner_bounds
 	banner.pivot_offset = banner_bounds * 0.5
 	banner_title.size = banner_bounds
-	banner_title.add_theme_font_size_override(&"font_size", 86 if tall else 50)
-	banner_title.add_theme_constant_override(&"outline_size", 20 if tall else 12)
+	banner_title.add_theme_font_size_override(&"font_size", 74 if tall else 44)
+	banner_title.add_theme_constant_override(&"outline_size", 17 if tall else 11)
 	var centre := Vector2(size.x * 0.5, size.y * BANNER_AT) if tall else Vector2(WIDE_BANNER_AT)
 	banner.position = centre - banner_bounds * 0.5
 	banner_start = BANNER_START_SCALE if tall else BANNER_START_SCALE_WIDE
 	stats_panel.position = Vector2(8.0, size.y * STATS_AT) if tall else Vector2(WIDE_STATS_AT)
-	stats_panel.scale = Vector2.ONE if tall else Vector2.ONE * WIDE_STATS_SCALE
+	stats_panel.scale = Vector2.ONE * (TALL_STATS_SCALE if tall else WIDE_STATS_SCALE)
 	ring_material.set_shader_parameter(&"rect_size", size)
 	ring_material.set_shader_parameter(&"centre", bar.position + bar.size * 0.5)
 
