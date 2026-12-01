@@ -374,7 +374,7 @@ func _fountain() -> void:
 	root.position = Vector3(Plaza.FOUNTAIN.x, 0.0, Plaza.FOUNTAIN.y)
 	add_child(root)
 	var r := Plaza.FOUNTAIN.z
-	var stone := _plain(Color(0.78, 0.74, 0.68), 0.78)
+	var stone := _plain(Color(0.62, 0.57, 0.5), 0.92)
 	var basin := PackedVector2Array([
 		Vector2(0.0, 0.0), Vector2(r, 0.0), Vector2(r * 1.02, Plaza.FOUNTAIN_HEIGHT * 0.9), Vector2(r * 0.99, Plaza.FOUNTAIN_HEIGHT),
 		Vector2(r * 0.86, Plaza.FOUNTAIN_HEIGHT), Vector2(r * 0.84, Plaza.FOUNTAIN_HEIGHT * 0.55), Vector2(0.0, Plaza.FOUNTAIN_HEIGHT * 0.55),

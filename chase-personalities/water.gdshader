@@ -15,9 +15,9 @@ void fragment() {
 	float mixv = mix(ripple, ripple2, 0.5);
 	vec3 c = mix(deep, shallow, smoothstep(0.35, 1.0, r) * 0.6 + mixv * 0.25);
 	ALBEDO = c;
-	ROUGHNESS = 0.08;
+	ROUGHNESS = 0.35;
 	METALLIC = 0.0;
-	SPECULAR = 0.9;
+	SPECULAR = 0.35;
 	NORMAL_MAP = vec3(0.5 + (mixv - 0.5) * 0.18, 0.5 + (ripple2 - 0.5) * 0.18, 1.0);
-	EMISSION = vec3(0.7, 0.9, 0.95) * pow(mixv, 6.0) * 0.45 + c * 0.1;
+	EMISSION = vec3(0.7, 0.9, 0.95) * pow(mixv, 6.0) * 0.12 + c * 0.05;
 }

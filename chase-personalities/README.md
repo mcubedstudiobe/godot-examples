@@ -10,7 +10,7 @@ the keys. Each baker is the same script with one different line, the point it ru
    thief and keeps it from slipping away on that side.
 4. **Mix them.** One hunter, one interceptor and one circler close in from three sides, and the thief gives up its loaf.
 
-The thief, the stalls and the bakers' speed are the same at every stage. Only the personality value changes.
+The thief, the stalls and the bakers' speed are the same at every stage. Only the personality value changes what a baker does; each stage also sets the thief and the bakers out where its idea shows best (`steps.gd`), so the idea is easy to see.
 
 ## Run it
 

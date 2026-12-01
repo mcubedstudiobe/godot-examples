@@ -3,22 +3,23 @@ extends Node3D
 ## The market square. A plush thief runs off with a loaf and three plush bakers chase it. This script sets the scene up, reads
 ## the keys that pick a stage, runs the camera and answers the bakers. The lesson is in chaser.gd.
 
-const THIEF_START := Vector3(-2.0, 0.0, 3.6)
-const BAKER_START: Array[Vector3] = [Vector3(-5.8, 0.0, 1.8), Vector3(-6.6, 0.0, 2.6), Vector3(-5.8, 0.0, 3.4)]
-const RING_START: Array[float] = [0.0, 2.1, 0.3]
 const STAGE_LABELS := ["Plain chase", "1 One line", "2 The hunter", "3 The interceptor", "4 The circler", "5 Mix them"]
 ## The hunter's, the interceptor's and the circler's colours: their hats, their neckerchiefs and their lines.
 const BAKER_COLOURS: Array[Color] = [Color(0.92, 0.2, 0.22), Color(1.0, 0.8, 0.1), Color(0.2, 0.78, 0.42)]
 ## Every chasing baker this close to the thief, the circler on its ring included, and the thief gives up.
 const CATCH_RADIUS := 3.4
+## ...and they have it surrounded: no gap between neighbouring bakers, seen from the thief, wider than this.
+const CATCH_GAP := 200.0
 ## The camera looks at a point drawn toward the thief by `cam_gain` and sits `cam_offset` from it, high above and in front, so
 ## the faces still read and the paths still read as a map. `cam_glide` is how fast it catches up.
-const CAMERA_OFFSET := Vector3(0.0, 11.8, 9.0)
+const CAMERA_OFFSET := Vector3(0.0, 11.0, 9.5)
 const CAMERA_FOV := 34.0
 ## How far from the middle of the square the camera's look-at point may go, so the houses stay behind the action.
-const CAMERA_REACH := Vector2(7.6, 4.6)
+const CAMERA_REACH := Vector2(8.4, 4.8)
 
 signal bumped(baker: Chaser)
+## The thief gave up: the bearing of each chasing baker from the thief, in degrees.
+signal caught_thief(bearings: Array)
 
 ## Three small sounds: a baker touching the thief, the thief giving up, and a stage being picked.
 const SOUND_PAT := "res://sounds/pat.wav"
@@ -52,6 +53,13 @@ var cam_glide := 5.0
 var cam_bias := Vector3.ZERO
 ## How far the camera's look-at point is drawn from the thief toward the middle of the chasing bakers, 0 to 1.
 var cam_pack := 0.4
+## Seconds of the thief's own velocity the camera looks ahead by.
+var cam_ahead := 0.3
+## The camera stands back when the chase is wider than cam_fit metres from the look-at point (and no further than cam_zoom_max).
+var cam_fit := 2.2
+var cam_margin := 1.4
+var cam_zoom_max := 1.7
+var zoom := 1.0
 var rig := Vector3.ZERO
 
 
@@ -70,6 +78,7 @@ func _ready() -> void:
 	add_child(thief)
 	thief_look = ThiefLook.new()
 	thief_look.thief = thief
+	thief_look.offered.connect(_on_offered)
 	thief.add_child(thief_look)
 	for i in 3:
 		var baker := Chaser.new()
@@ -146,13 +155,16 @@ func reset() -> void:
 		Input.action_release(action)
 	tick = 0
 	caught_tick = -1
-	thief.reset(THIEF_START)
+	thief.reset(Steps.thief_start(stage))
 	thief_look.reset()
 	var kinds := Steps.personalities(stage)
+	var starts := Steps.baker_starts(stage)
+	var rings := Steps.ring_starts(stage)
 	for i in bakers.size():
-		bakers[i].reset(BAKER_START[i], kinds[i], RING_START[i])
+		bakers[i].reset(starts[i], kinds[i], rings[i])
 		baker_looks[i].reset()
 	rig = _focus()
+	zoom = _zoom_for(rig)
 	_place_camera()
 	lines.refresh()
 
@@ -178,27 +190,61 @@ func _physics_process(delta: float) -> void:
 	lines.refresh()
 	var goal := _focus()
 	rig = rig.lerp(goal, 1.0 - exp(-cam_glide * delta))
+	zoom = lerpf(zoom, _zoom_for(rig), 1.0 - exp(-cam_glide * delta))
 	_place_camera()
 
 
-## Every chasing baker is close, and the thief gives up.
+## Every chasing baker is close and they have the thief surrounded: it gives up and holds the loaf out.
 func _check_caught() -> void:
 	if thief.caught:
 		return
-	var chasing := 0
-	var close := 0
+	var bearings: Array[float] = []
 	for baker in bakers:
 		if baker.personality == Chaser.Personality.WAIT:
 			continue
-		chasing += 1
-		if baker.position.distance_to(thief.position) < CATCH_RADIUS:
-			close += 1
-	if chasing >= 3 and close == chasing:
-		thief.caught = true
-		caught_tick = tick
-		caught_sound.play()
+		var d := baker.position - thief.position
+		if Vector2(d.x, d.z).length() >= CATCH_RADIUS:
+			return
+		bearings.append(rad_to_deg(atan2(d.z, d.x)))
+	if bearings.size() < 3:
+		return
+	bearings.sort()
+	var widest := 360.0 - bearings[bearings.size() - 1] + bearings[0]
+	for i in range(1, bearings.size()):
+		widest = maxf(widest, bearings[i] - bearings[i - 1])
+	if widest > CATCH_GAP:
+		return
+	thief.caught = true
+	caught_tick = tick
+	caught_sound.play()
+	caught_thief.emit(bearings)
 
 
+## The thief has finished holding the loaf out: the nearest baker takes it.
+func _on_offered() -> void:
+	var best := -1
+	var best_d := INF
+	for i in bakers.size():
+		if bakers[i].personality == Chaser.Personality.WAIT:
+			continue
+		var d := bakers[i].position.distance_to(thief.position)
+		if d < best_d:
+			best_d = d
+			best = i
+	if best >= 0:
+		baker_looks[best].receive(thief_look.loaf, thief)
+		thief_look.let_go()
+
+
+func _chasers() -> Array[Node3D]:
+	var all: Array[Node3D] = [thief]
+	for baker in bakers:
+		if baker.personality != Chaser.Personality.WAIT:
+			all.append(baker)
+	return all
+
+
+## The point the camera looks at: the thief, drawn toward the middle of the chasing bakers and a little ahead of where it runs.
 func _focus() -> Vector3:
 	var chasing := Vector3.ZERO
 	var count := 0
@@ -209,13 +255,22 @@ func _focus() -> Vector3:
 	var point := thief.position
 	if count > 0:
 		point = point.lerp(chasing / count, cam_pack)
+	point += thief.get_real_velocity() * cam_ahead
 	point = point * cam_gain + cam_bias
 	# Keep the lens off the houses at the edges.
 	return Vector3(clampf(point.x, -CAMERA_REACH.x, CAMERA_REACH.x), point.y, clampf(point.z, -CAMERA_REACH.y, CAMERA_REACH.y))
 
 
+## How far back the camera stands: further when the chase spreads out, so every plush stays in the picture.
+func _zoom_for(focus: Vector3) -> float:
+	var spread := 0.0
+	for who in _chasers():
+		spread = maxf(spread, Vector2(who.position.x - focus.x, who.position.z - focus.z).length())
+	return clampf((spread + cam_margin) / (cam_fit + cam_margin), 1.0, cam_zoom_max)
+
+
 func _place_camera() -> void:
-	camera.position = rig + cam_offset
+	camera.position = rig + cam_offset * zoom
 	camera.look_at(rig, Vector3.UP)
 
 

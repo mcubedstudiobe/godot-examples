@@ -4,13 +4,13 @@ shader_type spatial;
 // domed. It is laid out in world metres, so every stone is the same size wherever the camera is. A paler paved ring round
 // the fountain and a darker worn lane through the middle break the field up.
 
-uniform vec3 tone_a : source_color = vec3(0.5, 0.45, 0.39);
-uniform vec3 tone_b : source_color = vec3(0.44, 0.4, 0.37);
-uniform vec3 tone_c : source_color = vec3(0.5, 0.41, 0.33);
-uniform vec3 grout : source_color = vec3(0.3, 0.27, 0.25);
+uniform vec3 tone_a : source_color = vec3(0.40, 0.30, 0.22);
+uniform vec3 tone_b : source_color = vec3(0.33, 0.27, 0.22);
+uniform vec3 tone_c : source_color = vec3(0.45, 0.29, 0.18);
+uniform vec3 grout : source_color = vec3(0.19, 0.15, 0.12);
 uniform vec2 ring_centre = vec2(6.3, -3.0);
 uniform float ring_radius = 3.4;
-uniform vec3 ring_tone : source_color = vec3(0.58, 0.54, 0.49);
+uniform vec3 ring_tone : source_color = vec3(0.50, 0.42, 0.34);
 uniform float row_height = 0.36;
 
 varying vec2 ground;

@@ -10,14 +10,21 @@ signal touched(baker: Chaser)
 enum Personality { WAIT, HUNTER, INTERCEPTOR, CIRCLER }
 
 const SPEED := 3.4
-const ACCEL := 12.0
+const ACCEL := 3.5
+## Slowing down is quicker than speeding up, so a baker that has arrived stops where it stands.
+const BRAKE := 14.0
 ## The interceptor aims at where the thief will be this many seconds from now, if it keeps its velocity.
 const LEAD_SECONDS := 1.0
 ## The circler's ring: how far from the thief it is, and how fast its point slides round, in radians a second.
 const RING_RADIUS := 3.0
 const RING_SLIDE := 0.9
-## A baker stops this close to where it is heading.
+## A baker stops this close to where it is heading, and never comes closer than STOP_DISTANCE to the thief, so it never
+## covers it. It counts as touching once it is within CONTACT_DISTANCE.
 const ARRIVE_DISTANCE := 0.5
+const STOP_DISTANCE := 1.5
+const CONTACT_DISTANCE := 1.6
+## ...but only once both it and the thief are slower than this: running past a thief that is running is a miss, not a touch.
+const SETTLED_SPEED := 1.2
 ## A touch counts again only after this long.
 const TOUCH_COOLDOWN := 0.6
 const CAPSULE_RADIUS := 0.45
@@ -96,25 +103,24 @@ func _physics_process(delta: float) -> void:
 	if personality == Personality.WAIT:
 		return
 	ring_angle += RING_SLIDE * delta
-	goal = target()
+	# Once the thief has given up, every baker simply walks up to it.
+	goal = player.position if player.caught else target()
 	agent.target_position = goal
 	var next := agent.get_next_path_position()
 	final_goal = agent.get_final_position()
 	var flat := Vector3(next.x - position.x, 0.0, next.z - position.z)
 	var left := Vector3(final_goal.x - position.x, 0.0, final_goal.z - position.z).length()
 	var want := Vector3.ZERO
-	if left > ARRIVE_DISTANCE and flat.length() > 0.01:
+	var apart := Vector2(player.position.x - position.x, player.position.z - position.z).length()
+	if left > ARRIVE_DISTANCE and apart > STOP_DISTANCE + velocity.length_squared() / (2.0 * BRAKE) and flat.length() > 0.01:
 		want = flat.normalized() * SPEED
-	velocity = velocity.move_toward(want, ACCEL * delta)
+	velocity = velocity.move_toward(want, (BRAKE if want == Vector3.ZERO else ACCEL) * delta)
 	var before := position
 	move_and_slide()
 	travelled += position.distance_to(before)
-	var hit := false
-	for i in get_slide_collision_count():
-		if get_slide_collision(i).get_collider() == player:
-			hit = true
+	var near := apart < CONTACT_DISTANCE and velocity.length() < SETTLED_SPEED and player.get_real_velocity().length() < SETTLED_SPEED
 	cooldown = maxf(cooldown - delta, 0.0)
-	if hit and not touching and cooldown <= 0.0:
+	if near and not touching and cooldown <= 0.0:
 		cooldown = TOUCH_COOLDOWN
 		touched.emit(self)
-	touching = hit
+	touching = near

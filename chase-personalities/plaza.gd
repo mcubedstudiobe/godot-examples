@@ -8,7 +8,8 @@ extends Node3D
 const HALF := Vector2(10.0, 7.0)
 ## Stalls and crates are boxes: centre x, centre z, width, depth.
 const STALLS: Array[Vector4] = [
-	Vector4(-4.5, -1.2, 5.0, 2.2),
+	Vector4(-5.5, -1.0, 4.0, 2.0),
+	Vector4(-1.5, -1.0, 4.0, 2.0),
 	Vector4(-8.0, -5.6, 3.6, 1.8),
 	Vector4(-8.0, 5.6, 3.0, 1.8),
 	Vector4(8.2, 5.6, 3.0, 1.8),
@@ -22,10 +23,10 @@ const CRATES: Array[Vector4] = [
 ## The fountain and the barrels are cylinders: centre x, centre z, radius.
 const FOUNTAIN := Vector3(6.0, -3.6, 1.6)
 const BARRELS: Array[Vector3] = [
-	Vector3(-2.8, 5.2, 0.55),
-	Vector3(-1.9, 5.7, 0.55),
 	Vector3(-9.2, 1.4, 0.55),
+	Vector3(-8.5, 2.3, 0.55),
 	Vector3(3.8, -6.0, 0.55),
+	Vector3(9.3, -1.2, 0.55),
 ]
 const STALL_HEIGHT := 1.3
 const CRATE_HEIGHT := 1.2
