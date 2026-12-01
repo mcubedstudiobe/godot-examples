@@ -18,8 +18,8 @@ const STAGE_NAMES := [
 	"step 4: when the fuse runs out the number breaks and falls",
 ]
 ## Where the fighters stand along X and which way each turns toward the camera, in degrees.
-const BOXER_X := -0.7
-const PARTNER_X := 0.7
+const BOXER_X := -0.64
+const PARTNER_X := 0.64
 const YAW_DEGREES := 36.0
 
 @export var stage: Counter.Stage = Counter.Stage.BREAK
@@ -91,7 +91,7 @@ func _place_camera() -> void:
 ## frame is wide.
 func _place_counter() -> void:
 	var size := get_viewport().get_visible_rect().size
-	counter.place(Vector2(size.x * 0.72, size.y * 0.27) if size.aspect() < 1.0 else Vector2(size.x * 0.815, size.y * 0.42))
+	counter.place(Vector2(size.x * 0.72, size.y * 0.27) if size.aspect() < 1.0 else Vector2(size.x * 0.79, size.y * 0.42))
 
 
 func _unhandled_input(event: InputEvent) -> void:

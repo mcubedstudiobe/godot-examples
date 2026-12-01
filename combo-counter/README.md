@@ -39,7 +39,7 @@ Each stage keeps everything below it.
 | 1 | Label scale and colour, and the hit sound's `pitch_scale`, follow the count. The label grows from half size at hit one to full size at hit twenty, runs white to yellow to orange to red, and the hit sound climbs up to seven semitones. |
 | 2 | From hit ten on, the label moves up to two UI pixels in a random direction every frame. |
 | 3 | A `ProgressBar` fuse under the number. It drains every frame and each hit tops it up. Letting it run dry only resets the count quietly. |
-| 4 | Running dry breaks the number into shards that fall off the screen, the partner breathes out and smirks, the boxer's shoulders drop, and a low note plays. |
+| 4 | Running dry breaks the number. It cracks and splits where it stands, then the pieces are thrown off to the right and fall off the screen, away from both faces. The partner breathes out and smirks, the boxer's shoulders drop, and a low note plays. |
 
 The partner is never still, and never dances. Each hit makes it flinch and shoves it back, every fifth hit
 makes it stagger, and as the streak grows it gets dazed: its head wobbles, its lids droop and its guard
@@ -54,7 +54,7 @@ sinks. When the number breaks, it takes a slow breath and relaxes.
 | Pitch | `pitch_scale` is `pow(2, semitones / 12)` with the semitone count climbing from 0 to `PITCH_SEMITONES_AT_MAX`. The hit sound is a soft, low knock so it stays soft at the top of the ladder. |
 | Jitter | A `RandomNumberGenerator` with a fixed seed picks a new offset every `_process()` frame. The UI is drawn on a small canvas (the project's base size) and scaled up, so a UI pixel is a big pixel. Raise the base size in Project Settings and the same two pixels shrink. |
 | The fuse | A `ProgressBar`, drained in `_process()`. A hit adds `FUSE_TOP_UP` and clamps it to full. |
-| The break | The label is copied into `SHARD_COUNT` copies. [shard.gdshader](shard.gdshader) keeps one Voronoi cell of the digits in each copy. Each shard gets a kick and a spin, falls under `GRAVITY` and frees itself off the screen. |
+| The break | The label is copied into `SHARD_COUNT` copies. [shard.gdshader](shard.gdshader) keeps one Voronoi cell of the digits in each copy. For `SPLIT_SECONDS` the pieces ease apart where the number stood, with a bright flash, so the break is seen before anything moves. Then each shard gets a sideways throw and a spin, falls under `GRAVITY`, and frees itself once it is off the screen. |
 | The punches | [boxer.gd](boxer.gd) throws them. `Combo` reads Space as an input event, the boxer winds, reaches, holds and returns on a timer per arm, and `landed` fires on contact. [combo.gd](combo.gd) connects `landed` to the partner's `take_hit()` and the counter's `count_hit()`. |
 | The gloves | Each glove sits on a `BoneAttachment3D` on the plush's hand bone (`DEF-hand.L` and `DEF-hand.R`), so it stays on the paw through every pose. [gear.gd](gear.gd) builds it from a lathe, a cuff and a thumb. |
 | The arms | [plush_motion.gd](plush_motion.gd) is a `SkeletonModifier3D` with a two-bone IK for each arm. The boxer sets where each hand should be and the arm follows. |

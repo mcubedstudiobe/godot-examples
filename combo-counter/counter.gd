@@ -51,10 +51,15 @@ const FUSE_DRAIN_PER_SECOND := 0.42
 const FUSE_TOP_UP := 0.5
 const FUSE_SIZE := Vector2(170.0, 7.0)
 const FUSE_GAP := 8.0
-## Step four: the shards, how fast they fly apart, how hard they are pulled down and how fast they spin.
+## Step four: the shards. First the number splits where it stands (the pieces ease apart, with a bright flash, for
+## SPLIT_SECONDS), then they are thrown off to the right, away from both faces, and fall under gravity. Speeds are in
+## UI pixels per second.
 const SHARD_COUNT := 6
-const SHARD_SPREAD_SPEED := 70.0
-const SHARD_KICK_UP := 150.0
+const SPLIT_SECONDS := 0.14
+const SPLIT_DRIFT_SPEED := 70.0
+const SPLIT_FLASH := 1.9
+const SHARD_SIDE_SPEED := 340.0
+const SHARD_KICK_UP := 110.0
 const GRAVITY := 1000.0
 const SHARD_SPIN := 5.0
 const NOTE_VOLUME_DB := -6.0
@@ -71,6 +76,8 @@ var fuse := ProgressBar.new()
 var shards: Array[Label] = []
 var shard_velocity: Array[Vector2] = []
 var shard_spin: Array[float] = []
+var shard_drift: Array[Vector2] = []
+var split_left := 0.0
 var hit_player := AudioStreamPlayer.new()
 var note_player := AudioStreamPlayer.new()
 var crumble_player := AudioStreamPlayer.new()
@@ -144,6 +151,8 @@ func reset() -> void:
 	shards.clear()
 	shard_velocity.clear()
 	shard_spin.clear()
+	shard_drift.clear()
+	split_left = 0.0
 	if scale_tween != null:
 		scale_tween.kill()
 	fuse.value = 0.0
@@ -286,22 +295,37 @@ func _break(hits: int) -> void:
 		add_child(piece)
 		shards.append(piece)
 		var outward := (seeds[i] - LABEL_BOX * 0.5).normalized()
-		shard_velocity.append(outward * SHARD_SPREAD_SPEED * rng.randf_range(0.6, 1.2) + Vector2(0.0, -SHARD_KICK_UP * rng.randf_range(0.5, 1.0)))
+		shard_drift.append(outward * SPLIT_DRIFT_SPEED)
+		piece.modulate = Color(SPLIT_FLASH, SPLIT_FLASH, SPLIT_FLASH)
+		# Thrown to the right, so the pieces never fall over a face: faster the further left they start.
+		shard_velocity.append(Vector2(SHARD_SIDE_SPEED * rng.randf_range(0.9, 1.3) + outward.x * 60.0, -SHARD_KICK_UP * rng.randf_range(0.5, 1.0)))
 		shard_spin.append(rng.randf_range(-SHARD_SPIN, SHARD_SPIN))
+	split_left = SPLIT_SECONDS
 	note_player.play()
 	crumble_player.play()
 	broke.emit(hits)
 
 
-## The shards fall under gravity; each is freed once it is below the bottom of the screen.
+## The shards: first they ease apart where the number stood, then they are thrown off to the right and fall; each is
+## freed once it is off the screen.
 func _fall_shards(delta: float) -> void:
+	var splitting := split_left > 0.0
+	split_left -= delta
+	var screen := get_viewport_rect().size
 	for i in range(shards.size() - 1, -1, -1):
 		var piece := shards[i]
+		if splitting:
+			piece.position += shard_drift[i] * delta
+			var flash := 1.0 + (SPLIT_FLASH - 1.0) * clampf(split_left / SPLIT_SECONDS, 0.0, 1.0)
+			piece.modulate = Color(flash, flash, flash)
+			continue
+		piece.modulate = Color.WHITE
 		shard_velocity[i].y += GRAVITY * delta
 		piece.position += shard_velocity[i] * delta
 		piece.rotation += shard_spin[i] * delta
-		if piece.position.y > get_viewport_rect().size.y + LABEL_BOX.y:
+		if piece.position.y > screen.y + LABEL_BOX.y or piece.position.x > screen.x + LABEL_BOX.x:
 			piece.queue_free()
 			shards.remove_at(i)
 			shard_velocity.remove_at(i)
 			shard_spin.remove_at(i)
+			shard_drift.remove_at(i)
