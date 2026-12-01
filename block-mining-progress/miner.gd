@@ -21,8 +21,8 @@ const PAW_REACH := 0.07
 ## How long the pick is, from where the paw grips it to the tip of its head: along the shaft and across it.
 const SHAFT_ALONG := 0.66
 const HEAD_ACROSS := 0.2
-## The head is a bar with a point at each end, bending a little back towards the grip: the ends sit this far behind the collar along the shaft.
-const HEAD_DROOP := 0.09
+## The head is a bar with a point at each end, bending only slightly back towards the grip: the ends sit this far behind the collar along the shaft.
+const HEAD_DROOP := 0.035
 ## The arms are the plush's own length, stretched no more than this.
 const ARM_STRETCH := 1.3
 ## To pick the nugget up the whole body bows forward and sinks a little, since the arms are short; the head tips back up so the face
@@ -224,13 +224,13 @@ func _make_pick() -> void:
 		wrap.material_override = leather
 		wrap.position = Vector3(0.0, y, 0.0)
 		pick.add_child(wrap)
-	# The head: a curved bar, thick at the middle and drawn out to a point at each end, bending back towards the grip.
+	# The head: an almost straight bar, thick at the middle and drawn out to a point at each end, bending very slightly back towards the grip.
 	var head_points := PackedVector3Array()
 	var head_radii := PackedFloat32Array()
 	for i in 25:
 		var t := float(i) / 24.0 * 2.0 - 1.0
-		head_points.append(Vector3(t * HEAD_ACROSS, SHAFT_ALONG - 0.05 * t * t * t * t - (HEAD_DROOP - 0.05) * t * t, 0.0))
-		head_radii.append(maxf(0.052 * (1.0 - pow(absf(t), 2.4)) + 0.004, 0.004))
+		head_points.append(Vector3(t * HEAD_ACROSS, SHAFT_ALONG - HEAD_DROOP * t * t, 0.0))
+		head_radii.append(maxf(0.05 * (1.0 - pow(absf(t), 1.35)) + 0.004, 0.004))
 	var head := MeshInstance3D.new()
 	head.mesh = Lathe.tube(head_points, head_radii, 12)
 	head.material_override = steel
