@@ -46,6 +46,8 @@ var label_size := 12
 var guide := Label.new()
 ## The slot each racer's tag had last frame (see SLOTS).
 var slot_of: Dictionary[Racer, int] = {}
+## The picture area the tags covered on the last draw (the base canvas, in its own units), for tools that check the framing.
+var tags_extent := Rect2()
 
 
 func _ready() -> void:
@@ -105,7 +107,9 @@ func _draw() -> void:
 		slot_of[racer] = chosen
 		placed.append(spot)
 	placed.reverse()
+	tags_extent = Rect2()
 	for spot in placed:
+		tags_extent = _tag_rect(spot) if tags_extent.size == Vector2.ZERO else tags_extent.merge(_tag_rect(spot))
 		_draw_tag(spot)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
@@ -171,7 +175,7 @@ func _strip() -> void:
 # ---------- the tags over the racers ----------
 
 ## Where a racer's tag goes on the picture and how big it is: its point over the head, and the scale that makes the bar about as
-## wide as the cart. Empty when the racer is behind the camera.
+## wide as the cart. Empty when the racer is behind the camera or well off the picture.
 func _spot(r: Racer) -> Dictionary:
 	var head := r.head_point()
 	if race.camera.is_position_behind(head):
@@ -182,6 +186,9 @@ func _spot(r: Racer) -> Dictionary:
 	var floor_width := OVERVIEW_TAG_MIN_WIDTH if race.view == Race.View.OVERVIEW else TAG_MIN_WIDTH
 	var width := clampf(cart_px, floor_width, TAG_MAX_WIDTH)
 	var view_size := get_viewport_rect().size
+	# A racer well off the picture has no tag; one at the edge keeps its tag pulled in.
+	if at.x < -width or at.x > view_size.x + width:
+		return {}
 	at.x = clampf(at.x, width * 0.6, view_size.x - width * 0.6)
 	return {"racer": r, "at": at, "k": width / BAR_WIDTH}
 

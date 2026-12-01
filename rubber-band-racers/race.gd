@@ -52,8 +52,8 @@ const RIGS := {
 	"wide": {
 		"keep_width": false, "fov": 38.0,
 		"follow": {"side": 12.0, "ahead": 3.4, "up": 5.2, "look_ahead": 1.6, "look_side": -0.6, "look_y": 0.7},
-		"overview": {"back": 76.0, "side": 28.0, "up": 8.0, "look_ahead": -40.0, "look_y": 0.0, "fov": 40.0},
-		"track": {"ahead": 8.6, "up": 2.2, "look_y": 0.9, "hold_beyond": 22.0, "fov": 42.0},
+		"overview": {"back": 76.0, "side": 28.0, "up": 8.0, "look_ahead": -40.0, "look_y": 5.0, "fov": 40.0},
+		"track": {"ahead": 8.6, "up": 2.2, "look_y": 1.45, "hold_beyond": 22.0, "fov": 46.0},
 		"strip": Vector2(346.0, 208.0), "strip_width": 220.0, "labels_below": false, "label_size": 9,
 	},
 }
