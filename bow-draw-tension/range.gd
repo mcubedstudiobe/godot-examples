@@ -22,6 +22,8 @@ const STAGE_NAMES := [
 const ARCHER_X := 0.0
 ## A small trim on the aim point, so a full draw lands in the middle of the yellow (the arrow's own length and the board's depth
 ## shift where it stops).
+## Where the archer looks: a point on the camera side of the range.
+const AUDIENCE := Vector3(-3.3, 1.2, 2.7)
 const AIM_TRIM := Vector3(0.0, 0.07, 0.08)
 const SEED := 20261201
 ## How many arrows there are to shoot, and how many may stay stuck in the target before the oldest one shrinks away.
@@ -36,7 +38,7 @@ const THUNK_DB := -5.0
 ## the window is tall (the camera keeps the width) and the vertical one when it is wide.
 const RIGS := {
 	"tall": {"position": Vector3(-2.5, 1.1, 1.8), "look": Vector3(1.4, 0.7, 0.0), "fov": 56.0, "keep_width": true,
-		"meter": Vector2(250.0, 182.0)},
+		"meter": Vector2(250.0, 198.0)},
 	"wide": {"position": Vector3(-4.2, 1.3, 3.7), "look": Vector3(1.5, 0.7, 0.0), "fov": 36.0, "keep_width": false,
 		"meter": Vector2(375.0, 190.0)},
 }
@@ -136,7 +138,9 @@ func _aim_from(from: Vector3) -> Vector3:
 
 ## The plushes' faces turn toward the camera, the archer's head over a body that is turned a little toward it already.
 func _face_camera() -> void:
-	var to_camera := cam_position - archer.global_position
+	# The archer's head turns toward the audience's side of the range, the same for a tall and a wide window, so a shot leaves from
+	# the same place whatever the window's shape.
+	var to_camera := AUDIENCE - archer.global_position
 	var angle := archer.global_transform.basis.z.signed_angle_to(Vector3(to_camera.x, 0.0, to_camera.z).normalized(), Vector3.UP)
 	archer.look_toward = -rad_to_deg(angle) * 0.7
 	var to_peeker := cam_position - peeker.global_position

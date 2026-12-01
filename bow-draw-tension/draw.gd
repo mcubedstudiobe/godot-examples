@@ -29,8 +29,8 @@ const FOV_TIGHTEN_DEGREES := 6.0
 ## Step three: the groan's pitch_scale and volume at no draw and at full draw.
 const GROAN_PITCH_SLACK := 0.72
 const GROAN_PITCH_FULL := 1.5
-const GROAN_DB_SLACK := -30.0
-const GROAN_DB_FULL := -12.0
+const GROAN_DB_SLACK := -24.0
+const GROAN_DB_FULL := -6.0
 ## Step four: the hit-stop is this many frames at this share of normal speed, then the camera is kicked back this many metres and
 ## tipped up this many degrees at full draw (a shorter draw kicks less), and settles over KICK_SECONDS.
 const HIT_STOP_FRAMES := 4
