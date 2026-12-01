@@ -25,19 +25,22 @@ const LOG := {"x0": 35.6, "x1": 39.8, "top": 0.7}
 ## and what colour its plush is dyed. Walking is slow and short, so a stomp is easy to line up.
 const FOES := [
 	{"x": 4.4, "y": 0.3, "range": 0.4, "dir": 1.0, "dye": "#8f4fa8"},     # on the first leaf: the plain stomp
-	{"x": 9.6, "y": 0.0, "range": 0.35, "dir": -1.0, "dye": "#2f9c8e"},   # the open floor: a stomp from above
-	{"x": 13.8, "y": 0.0, "range": 0.4, "dir": -1.0, "dye": "#c8683a"},   # the open floor: the side touch
-	{"x": 17.0, "y": 0.0, "range": 0.3, "dir": 1.0, "dye": "#8f4fa8"},    # the chain: four in a row, close together
-	{"x": 18.7, "y": 0.0, "range": 0.3, "dir": -1.0, "dye": "#2f9c8e"},
-	{"x": 20.4, "y": 0.0, "range": 0.3, "dir": 1.0, "dye": "#c8683a"},
-	{"x": 22.1, "y": 0.0, "range": 0.3, "dir": -1.0, "dye": "#8f4fa8"},
+	{"x": 8.6, "y": 0.0, "range": 0.35, "dir": -1.0, "dye": "#2f9c8e"},   # the open floor: a stomp from above
+	{"x": 11.0, "y": 0.0, "range": 0.4, "dir": -1.0, "dye": "#c8683a"},   # the open floor: the side touch
+	{"x": 14.4, "y": 0.0, "range": 0.3, "dir": 1.0, "dye": "#8f4fa8"},    # the chain: seven in a row, close together
+	{"x": 15.95, "y": 0.0, "range": 0.3, "dir": -1.0, "dye": "#2f9c8e"},
+	{"x": 17.5, "y": 0.0, "range": 0.3, "dir": 1.0, "dye": "#c8683a"},
+	{"x": 19.05, "y": 0.0, "range": 0.3, "dir": -1.0, "dye": "#8f4fa8"},
+	{"x": 20.6, "y": 0.0, "range": 0.3, "dir": 1.0, "dye": "#2f9c8e"},
+	{"x": 22.15, "y": 0.0, "range": 0.3, "dir": -1.0, "dye": "#c8683a"},
+	{"x": 23.7, "y": 0.0, "range": 0.25, "dir": 1.0, "dye": "#8f4fa8"},
 ]
 
 ## Where the plush starts for each spot the tutorial picks (Tab cycles them).
 const STARTS := {
 	&"hook": Vector3(2.7, 0.3, 0.0),
-	&"open": Vector3(6.9, 0.0, 0.0),
-	&"chain": Vector3(14.8, 0.0, 0.0),
+	&"open": Vector3(6.6, 0.0, 0.0),
+	&"chain": Vector3(12.4, 0.0, 0.0),
 }
 const START_ORDER := [&"hook", &"open", &"chain"]
 

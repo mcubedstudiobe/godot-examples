@@ -39,6 +39,8 @@ const BOUNCE_SPEED := 4.2
 const BOUNCE_HELD_SPEED := 5.2
 ## Step five: the first stomp's score (it doubles with each stomp in a chain) and each stomp's note, in semitones above the first.
 const SCORE_BASE := 100
+## See settle_steps.
+const SETTLE_STEPS := 2
 const NOTE_SEMITONES := [0, 2, 4, 5, 7, 9, 11, 12]
 const SQUISH_DB := -4.0
 const NOTE_DB := -3.0
@@ -53,6 +55,9 @@ var chain := 0
 ## Frames of the hold still to run, and the bounce waiting for the hold to end.
 var hold_left := 0
 var pending_bounce := 0.0
+## Physics steps after a reset during which no touch counts: the bodies were just put back, and the physics engine still reports where
+## they were a step ago.
+var settle_steps := 0
 var squish_player := AudioStreamPlayer.new()
 var hurt_player := AudioStreamPlayer.new()
 ## One player per note of the scale, each at its own pitch, so a note rings on while the next one starts.
@@ -82,6 +87,7 @@ func reset() -> void:
 	chain = 0
 	hold_left = 0
 	pending_bounce = 0.0
+	settle_steps = SETTLE_STEPS
 	Engine.time_scale = 1.0
 	for player: AudioStreamPlayer in [squish_player, hurt_player] + note_players:
 		player.stop()
@@ -100,6 +106,8 @@ func grounded() -> void:
 ## Every touch between the player and an enemy comes here, with the speed the player was falling at (negative: down) and the
 ## normal of the enemy's surface at the contact (pointing toward the player).
 func touched(foe: Foe, normal: Vector3, fall_speed: float) -> void:
+	if settle_steps > 0:
+		return
 	if foe.state != Foe.State.WALK and foe.state != Foe.State.WARY:
 		return
 	var counts := fall_speed < 0.0 and normal.y > STOMP_NORMAL_MIN
@@ -160,6 +168,10 @@ func hold(frames: int) -> void:
 	hold_left = frames
 	Engine.time_scale = HIT_STOP_SCALE
 	hold_started.emit(frames)
+
+
+func _physics_process(_delta: float) -> void:
+	settle_steps = maxi(settle_steps - 1, 0)
 
 
 func _process(_delta: float) -> void:

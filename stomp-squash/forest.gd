@@ -27,8 +27,8 @@ const DYE_AMOUNT := 0.85
 ## puts there). It looks a little ahead of where the plush will be, so it starts to rise before the head gets there, and it settles
 ## back slowly once the plush is down again. The resting height `look_y` is what puts the ground line clear of the captions.
 const RIGS := {
-	"wide": {"offset": Vector3(0.0, 0.9, 9.3), "look_y": 0.35, "fov": 34.0, "keep_width": false, "reach": 1.5, "head_limit": 0.215},
-	"tall": {"offset": Vector3(0.0, 0.8, 5.9), "look_y": 0.5, "fov": 38.0, "keep_width": true, "reach": 0.9, "head_limit": 0.2},
+	"wide": {"offset": Vector3(0.0, 0.9, 9.8), "look_y": 0.35, "fov": 34.0, "keep_width": false, "reach": 1.5, "head_limit": 0.215},
+	"tall": {"offset": Vector3(0.0, 0.8, 6.25), "look_y": 0.5, "fov": 38.0, "keep_width": true, "reach": 0.9, "head_limit": 0.2},
 }
 ## The top of the plush's head above its feet, the point the follow keeps clear of the limit.
 const HEAD_TOP := 1.95
@@ -104,10 +104,11 @@ func reset() -> void:
 	rng.seed = SEED
 	stomp.reset()
 	hud.reset()
-	for foe in foes:
-		foe.reset()
+	# The plush first, so no enemy is put back beside the place the plush was standing.
 	var spot: StringName = Course.START_ORDER[start_index]
 	hero.respawn(Course.STARTS[spot])
+	for foe in foes:
+		foe.reset()
 	_pick_camera()
 	facing = 1.0
 	look_at_x = hero.position.x + cam_reach

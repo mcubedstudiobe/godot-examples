@@ -73,6 +73,9 @@ func _ready() -> void:
 ## Back to a standing start at a point, with nothing remembered.
 func respawn(at: Vector3) -> void:
 	position = at
+	# The physics body takes a moved position at the next step; an enemy that was next to the old spot must not still meet the
+	# plush there.
+	force_update_transform()
 	velocity = Vector3.ZERO
 	was_on_floor = false
 	jump_wanted = false

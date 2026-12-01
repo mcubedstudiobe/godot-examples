@@ -59,6 +59,8 @@ var state := State.WALK
 var home := Vector3.ZERO
 var patrol := 0.5
 var dir := 1.0
+## Which way it faces when it is set back to the start: every reset puts an enemy back exactly as it was first placed.
+var start_dir := 1.0
 var yaw := 0.0
 var dye := Color.WHITE
 var walk_clock := 0.0
@@ -70,11 +72,12 @@ var slot := 0
 var hop := 0.0
 
 
-func setup(slot_index: int, at: Vector3, half_range: float, start_dir: float, dye_colour: Color) -> Foe:
+func setup(slot_index: int, at: Vector3, half_range: float, facing: float, dye_colour: Color) -> Foe:
 	slot = slot_index
 	home = at
 	patrol = half_range
-	dir = start_dir
+	dir = facing
+	start_dir = facing
 	dye = dye_colour
 	return self
 
@@ -106,7 +109,9 @@ func _ready() -> void:
 func reset() -> void:
 	kill_tweens()
 	state = State.WALK
+	dir = start_dir
 	position = home
+	force_update_transform()
 	velocity = Vector3.ZERO
 	visual.position = Vector3.ZERO
 	visual.scale = Vector3.ONE
