@@ -6,7 +6,7 @@ extends Node3D
 
 const SHADER := preload("res://rock.gdshader")
 ## Half extents of the chunk in metres, how rough it is and how squared up.
-const SIZE := Vector3(0.36, 0.29, 0.32)
+const SIZE := Vector3(0.46, 0.34, 0.4)
 const ROUGH := 0.1
 const CHUNK := 0.4
 const FLAT_BASE := 0.2
@@ -48,14 +48,15 @@ func shape(seed_value: int) -> void:
 
 
 ## Slide the rock along `direction` until its surface meets `tip` (the world point where the pick lands), then tell the shader
-## where the fractures start. `direction` points from the plush into the rock.
-func place_against(tip: Vector3, direction: Vector3) -> void:
+## where the fractures start. `direction` points from the plush into the rock. `aside` moves the rock off the pick's line first, so
+## the pick lands off its middle, on the side that shows to the camera.
+func place_against(tip: Vector3, direction: Vector3, aside := Vector3.ZERO) -> void:
 	var back := 0.7
 	# Centre the rock under the pick's line first, so the ray from the tip always meets its surface.
 	var lateral := tip - global_position
 	lateral -= direction * lateral.dot(direction)
 	lateral.y = 0.0
-	global_position += lateral
+	global_position += lateral + aside
 	for i in 3:
 		var from := to_local(tip - direction * back)
 		var hit: Dictionary = triangles.intersect_ray(from, global_basis.inverse() * direction)
@@ -69,6 +70,11 @@ func place_against(tip: Vector3, direction: Vector3) -> void:
 	material.set_shader_parameter(&"impact", impact_local)
 	rest_position = position
 	push_dir = direction
+
+
+## Point the main cracks at `world_point` (the player's view), so they fan out across the side of the rock that faces it.
+func fan_toward(world_point: Vector3) -> void:
+	material.set_shader_parameter(&"fan", (to_local(world_point) - impact_local).normalized())
 
 
 ## The mining progress, 0 to 1: the number the shader draws its fractures from.

@@ -11,6 +11,7 @@ uniform vec3 canvas_light : source_color = vec3(0.92, 0.55, 0.22);
 uniform vec3 brass : source_color = vec3(1.0, 0.76, 0.25);
 uniform vec3 reflective : source_color = vec3(0.9, 0.95, 0.8);
 uniform float flash = 0.0;
+const float WHITE_CAP = 0.78;
 
 varying vec3 rest;
 
@@ -52,6 +53,8 @@ void fragment() {
 		cloth = mix(cloth, brass, b);
 	}
 	vec3 body = mix(fabric, cloth, m);
+	// The eye whites are the plush's brightest part: keep them under what the lights and the tonemap would push to white.
+	body = min(body, vec3(WHITE_CAP));
 	ALBEDO = body;
 	NORMAL_MAP = texture(normal_texture, UV).xyz;
 	EMISSION = mix(vec3(1.0), ALBEDO, 0.75) * clamp(smoothstep(0.6, 0.7, fresnel(1.0, NORMAL, VIEW)) * NORMAL.y, 0.0, 1.0) * 0.4;

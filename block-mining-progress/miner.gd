@@ -1,46 +1,54 @@
 class_name Miner
 extends Plush
-## The miner: a plush in orange canvas overalls and a yellow hard hat with a lamp, holding a pick in both paws. The pick rides on a
-## BoneAttachment3D on the left hand bone; the right paw is placed on the same shaft a little higher up, so the pick goes wherever
-## the hands go through the swing. Between taps the miner breathes and blinks; it never dances, and its face stays toward the
-## camera. When a nugget slides to its feet it lets go with the right paw, picks the nugget up and holds it to its lamp.
+## The miner: a plush in orange canvas overalls and a yellow hard hat with a lamp, holding a pick in its left paw. The pick rides on a
+## BoneAttachment3D on the left hand bone, so it goes wherever the paw goes through the swing; the right paw rests on the hip.
+## Between taps the miner breathes and blinks; it never dances, and its face stays toward the camera. When a nugget slides to its
+## feet it bows to it, picks it up with the right paw and holds it up beside the head, in the light of its lamp.
 ##
 ## Poses are written in the plush's own space: +Y up, +Z in front of it, +X to its left, in metres. The pick is described by where
-## the lower paw grips it (`grip`) and which way the shaft points (`shaft`); the head of the pick lies along `bar`, which is
+## the paw grips it (`grip`) and which way the shaft points (`shaft`); the head of the pick lies along `bar`, which is
 ## always the way the head moves as the pick swings (the shaft turned a quarter turn in the swing plane).
 
-## Where the lower paw grips the shaft when the pick is raised and when the head meets the rock, and which way the shaft points
-## in each. The swing turns the shaft from one direction to the other in a single plane.
-const RAISED_GRIP := Vector3(-0.4, 0.9, 0.06)
-const RAISED_SHAFT := Vector3(-0.45, 0.8, -0.2)
-const STRIKE_GRIP := Vector3(-0.3, 0.42, 0.45)
-const STRIKE_SHAFT := Vector3(0.12, -0.4, 0.9)
-## How far the upper paw sits along the shaft from the lower one, and how far a paw's centre is past its wrist.
-const HAND_GAP := 0.2
+## Where the paw grips the shaft when the pick is raised and when the head meets the rock, and which way the shaft points in each.
+## The swing turns the shaft from one direction to the other in a single plane, and the paw travels in a small arc round the
+## shoulder. The pick is held in the left paw alone, on the side of the body that is away from the camera.
+const RAISED_GRIP := Vector3(0.47, 0.9, -0.02)
+const RAISED_SHAFT := Vector3(0.2, 0.6, -0.75)
+const STRIKE_GRIP := Vector3(0.45, 0.72, 0.2)
+const STRIKE_SHAFT := Vector3(0.0, -0.3, 0.95)
+## How far a paw's centre is past its wrist.
 const PAW_REACH := 0.07
-## How long the pick is, from where the lower paw grips it to the tip of its head: along the shaft and across it.
-const SHAFT_ALONG := 0.5
-const HEAD_ACROSS := 0.23
-## The head's bar curves back towards the grip: its ends sit this far behind the collar along the shaft.
-const HEAD_DROOP := 0.225
-const ARM_STRETCH := 4.5
-## While the pick is carried in the left paw alone: where it hangs, and which way the shaft points.
-const CARRY_GRIP := Vector3(0.3, 0.42, 0.22)
-const CARRY_SHAFT := Vector3(0.1, -0.85, 0.5)
+## How long the pick is, from where the paw grips it to the tip of its head: along the shaft and across it.
+const SHAFT_ALONG := 0.66
+const HEAD_ACROSS := 0.2
+## The head is a bar with a point at each end, bending a little back towards the grip: the ends sit this far behind the collar along the shaft.
+const HEAD_DROOP := 0.09
+## The arms are the plush's own length, stretched no more than this.
+const ARM_STRETCH := 1.3
+## To pick the nugget up the whole body bows forward and sinks a little, since the arms are short; the head tips back up so the face
+## stays to the camera.
+const BOW_DEGREES := 30.0
+const HEAD_BACK := 18.0
+## The other paw rests on the hip, a little further out as the swing goes through.
+const HIP_PAW := Vector3(-0.52, 0.42, 0.06)
+const HIP_ELBOW := Vector3(-1.0, -0.2, -0.3)
+## While the pick is carried at the side: where it hangs, and which way the shaft points.
+const CARRY_GRIP := Vector3(0.5, 0.5, 0.1)
+const CARRY_SHAFT := Vector3(0.15, -0.9, 0.4)
 ## Where the lamp's lens sits on the helmet and how high the paw holds the nugget to it.
 const LAMP_AT := Vector3(0.0, 1.29, 0.43)
-const LIFT_AT := Vector3(-0.4, 1.05, 0.5)
+const LIFT_AT := Vector3(-0.52, 0.86, 0.16)
 ## How fast a pose that is not a swing catches up with its goal (per second).
 const POSE_RATE := 12.0
 const HELMET := Color("#f6b81c")
 
 ## 0 is the pick raised, 1 is the head on the rock.
 var swing := 0.0
-## 0 has both paws on the pick; 1 has the right paw free and the pick carried by the left alone.
+## 0 has the pick swinging and the right paw on the hip; 1 has the right paw free and the pick carried at the side.
 var carry := 0.0
 var carry_goal := 0.0
-var free_target := Vector3(-0.2, 0.3, 0.3)
-var free_goal := Vector3(-0.2, 0.3, 0.3)
+var free_target := HIP_PAW
+var free_goal := HIP_PAW
 var delight := 0.0
 var delight_goal := 0.0
 ## 0 to 1: the plush sinks and leans forward to reach the floor.
@@ -64,8 +72,8 @@ func _dress() -> void:
 	tint.set_shader_parameter(&"rim_colour", Color(0.5, 0.75, 1.0))
 	motion.thumb_l = Vector3.UP
 	motion.thumb_r = Vector3.UP
-	motion.elbow_l = Vector3(0.7, -1.0, -0.5)
-	motion.elbow_r = Vector3(-0.7, -1.0, -0.5)
+	motion.elbow_l = Vector3(0.6, -1.0, -0.3)
+	motion.elbow_r = HIP_ELBOW
 	motion.arm_stretch = ARM_STRETCH
 	_make_pick()
 	_make_helmet()
@@ -81,8 +89,8 @@ func reset_pose() -> void:
 	delight_goal = 0.0
 	crouch = 0.0
 	crouch_goal = 0.0
-	free_target = Vector3(-0.2, 0.3, 0.3)
-	free_goal = Vector3(-0.2, 0.3, 0.3)
+	free_target = HIP_PAW
+	free_goal = HIP_PAW
 	grit = 0.0
 	motion.reset()
 	motion.arm_stretch = ARM_STRETCH
@@ -111,11 +119,12 @@ func step(d: float) -> void:
 	free_target = free_target.lerp(free_goal, k)
 	delight = lerpf(delight, delight_goal, k)
 	crouch = lerpf(crouch, crouch_goal, k)
-	motion.shift = Vector3(0.0, -0.1, 0.13) * crouch
+	motion.shift = Vector3(0.0, -0.12, 0.1) * crouch
+	motion.bow = BOW_DEGREES * crouch
 	_place_pick()
 	motion.look_yaw = look_toward
 	motion.lean = lerpf(motion.lean, 5.0 * swing * (1.0 - carry) + 12.0 * carry * (1.0 - delight), k * 2.0)
-	motion.pitch = lerpf(motion.pitch, -3.0 * swing * (1.0 - carry) - 2.0 * delight + 6.0 * carry * (1.0 - delight), k * 2.0)
+	motion.pitch = lerpf(motion.pitch, -3.0 * swing * (1.0 - carry) - 2.0 * delight + 6.0 * carry * (1.0 - delight) - HEAD_BACK * crouch, k * 2.0)
 	motion.wide = lerpf(motion.wide, delight * 0.35, k)
 	motion.tilt = lerpf(motion.tilt, -2.0 * delight, k)
 	motion.lid = lerpf(motion.lid, 0.0, k)
@@ -124,7 +133,7 @@ func step(d: float) -> void:
 	update_mouth()
 
 
-## Put both paws where the pick's pose says, and the pick's bar along the paw's own y axis.
+## Put the paws where the pick's pose says, and the pick's bar along the paw's own y axis.
 func _place_pick() -> void:
 	var pose := swing_pose(swing)
 	var carried_shaft := CARRY_SHAFT.normalized()
@@ -132,18 +141,28 @@ func _place_pick() -> void:
 	grip_now = (pose[0] as Vector3).lerp(CARRY_GRIP, carry)
 	shaft_now = (pose[1] as Vector3).slerp(carried_shaft, carry).normalized()
 	bar_now = (pose[2] as Vector3).slerp(carried_bar, carry).normalized()
-	motion.hand_l = grip_now - bar_now * PAW_REACH
-	motion.thumb_l = shaft_now
-	motion.across_l = bar_now
-	var upper := grip_now + shaft_now * HAND_GAP - bar_now * PAW_REACH
-	motion.hand_r = upper.lerp(free_target, carry)
-	motion.thumb_r = shaft_now.slerp(Vector3.UP, carry).normalized()
-	motion.across_r = (bar_now * (1.0 - carry)).normalized() if carry < 0.95 else Vector3.ZERO
+	motion.hand_l = torso(grip_now - bar_now * PAW_REACH)
+	motion.thumb_l = torso(shaft_now)
+	motion.across_l = torso(bar_now)
+	motion.elbow_l = torso(Vector3(0.6, -1.0, -0.3))
+	# The other paw: on the hip, nudged out as the swing goes through; or free, to pick the nugget up (`free_target` is in the
+	# plush's own space, where the nugget is).
+	var hip := torso(HIP_PAW + Vector3(-0.05, 0.03, 0.04) * swing)
+	motion.hand_r = hip.lerp(free_target, carry)
+	motion.elbow_r = torso(HIP_ELBOW).lerp(Vector3(-0.7, -1.0, -0.5), carry)
+	motion.thumb_r = Vector3.UP
+	motion.across_r = Vector3.ZERO
+
+
+## A point or direction written in the torso's frame, in the plush's own space. The shoulders turn with the head, so while the
+## head looks towards the camera the arms' poses turn with it.
+func torso(v: Vector3) -> Vector3:
+	return Basis(Vector3.UP, deg_to_rad(-look_toward)) * v
 
 
 ## Where the head's tip is now in the plush's own space (for placing the rock and checking the strike).
 func tip_local() -> Vector3:
-	return grip_now + shaft_now * (SHAFT_ALONG - HEAD_DROOP) + bar_now * HEAD_ACROSS
+	return torso(grip_now + shaft_now * (SHAFT_ALONG - HEAD_DROOP) + bar_now * HEAD_ACROSS)
 
 
 ## The lamp follows the helmet and shines at its target.
@@ -165,7 +184,7 @@ func _make_pick() -> void:
 	wood.clearcoat_enabled = true
 	wood.clearcoat = 0.3
 	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color("#8d98a8")
+	steel.albedo_color = Color("#5d6675")
 	steel.metallic = 0.9
 	steel.roughness = 0.38
 	var leather := StandardMaterial3D.new()
@@ -177,7 +196,7 @@ func _make_pick() -> void:
 	for i in 21:
 		var y := lerpf(-0.2, SHAFT_ALONG, float(i) / 20.0)
 		points.append(Vector3(0.0, y, 0.0))
-		radii.append(0.024 + 0.012 * smoothstep(-0.05, -0.2, y) + 0.004 * sin(y * 9.0))
+		radii.append(0.03 + 0.014 * smoothstep(-0.05, -0.2, y) + 0.003 * sin(y * 9.0))
 	var shaft := MeshInstance3D.new()
 	shaft.mesh = Lathe.tube(points, radii, 14)
 	shaft.material_override = wood
@@ -193,11 +212,11 @@ func _make_pick() -> void:
 	butt.position = Vector3(0.0, -0.2, 0.0)
 	pick.add_child(butt)
 	# The paws' leather wraps.
-	for y in [0.0, HAND_GAP]:
+	for y in [0.0]:
 		var wrap := MeshInstance3D.new()
 		var ring := CylinderMesh.new()
-		ring.top_radius = 0.031
-		ring.bottom_radius = 0.031
+		ring.top_radius = 0.04
+		ring.bottom_radius = 0.04
 		ring.height = 0.16
 		ring.radial_segments = 14
 		ring.rings = 1
@@ -210,16 +229,16 @@ func _make_pick() -> void:
 	var head_radii := PackedFloat32Array()
 	for i in 25:
 		var t := float(i) / 24.0 * 2.0 - 1.0
-		head_points.append(Vector3(t * HEAD_ACROSS, SHAFT_ALONG - 0.075 * t * t * t * t - (HEAD_DROOP - 0.075) * t * t, 0.0))
-		head_radii.append(maxf(0.04 * (1.0 - pow(absf(t), 1.6)) + 0.006, 0.006))
+		head_points.append(Vector3(t * HEAD_ACROSS, SHAFT_ALONG - 0.05 * t * t * t * t - (HEAD_DROOP - 0.05) * t * t, 0.0))
+		head_radii.append(maxf(0.052 * (1.0 - pow(absf(t), 2.4)) + 0.004, 0.004))
 	var head := MeshInstance3D.new()
 	head.mesh = Lathe.tube(head_points, head_radii, 12)
 	head.material_override = steel
 	pick.add_child(head)
 	var collar := MeshInstance3D.new()
 	var block := SphereMesh.new()
-	block.radius = 0.055
-	block.height = 0.11
+	block.radius = 0.075
+	block.height = 0.15
 	block.radial_segments = 16
 	block.rings = 8
 	collar.mesh = block

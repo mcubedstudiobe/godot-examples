@@ -15,9 +15,13 @@ const CRYSTAL_SHADER := preload("res://crystal.gdshader")
 const MOTE_SHADER := preload("res://motes.gdshader")
 const FAR := -15.0
 ## The rails: x of the two rails, and the sleepers' spacing.
-const RAIL_X := [1.45, 2.2]
+const RAIL_X := [0.95, 1.55]
 const SLEEPER_GAP := 0.56
 const LANTERN_WARM := Color(1.0, 0.78, 0.5)
+## Where the near timber frame stands, and the two lanterns the shot is lit by.
+const NEAR_FRAME_Z := 0.3
+const KEY_LANTERN_AT := Vector3(-0.1, 1.95, 0.45)
+const SECOND_LANTERN_AT := Vector3(1.15, 1.95, -2.4)
 
 var rng := RandomNumberGenerator.new()
 var wall_meshes: Array[ArrayMesh] = []
@@ -39,10 +43,10 @@ func build() -> void:
 	iron.albedo_color = Color("#3b3f48")
 	iron.metallic = 0.75
 	iron.roughness = 0.45
-	glass.albedo_color = Color("#ffe2a4")
+	glass.albedo_color = Color("#ffc878")
 	glass.emission_enabled = true
 	glass.emission = LANTERN_WARM
-	glass.emission_energy_multiplier = 2.4
+	glass.emission_energy_multiplier = 1.0
 	gold.albedo_color = Color("#ffbf2e")
 	gold.metallic = 1.0
 	gold.roughness = 0.3
@@ -60,7 +64,6 @@ func build() -> void:
 	_lanterns()
 	_crystals()
 	_fill()
-	_pebbles()
 	_motes()
 
 
@@ -87,10 +90,10 @@ func _environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 1.0
-	env.ambient_light_energy = 1.0
+	env.ambient_light_energy = 0.7
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.0
+	env.tonemap_exposure = 0.85
 	env.tonemap_white = 6.0
 	env.glow_enabled = true
 	env.glow_intensity = 0.35
@@ -120,6 +123,7 @@ func _floor() -> void:
 	ground.mesh = plane
 	var material := ShaderMaterial.new()
 	material.shader = GROUND_SHADER
+	material.set_shader_parameter(&"track", Vector2(RAIL_X[0] - 0.05, RAIL_X[1] + 0.05))
 	ground.material_override = material
 	ground.position = Vector3(0.0, 0.0, -6.0)
 	add_child(ground)
@@ -168,9 +172,17 @@ func _box(parent: Node3D, size: Vector3, at: Vector3, turn := Vector3.ZERO, mate
 	return node
 
 
-## Timber frames across the tunnel: two posts, a cap beam and two braces, every few metres.
+## Timber: a post and a cap beam close to the camera that frame the shot on the left and carry the key lantern, and frames across
+## the tunnel further in, with the second lantern on the first of them.
 func _timber() -> void:
-	for z in [2.4, -1.6, -5.0, -8.4, -11.8]:
+	var near := Node3D.new()
+	near.position = Vector3(0.0, 0.0, NEAR_FRAME_Z)
+	add_child(near)
+	_box(near, Vector3(0.34, 3.2, 0.34), Vector3(-1.7, 1.6, 0.0))
+	_box(near, Vector3(0.3, 0.3, 4.6), Vector3(-1.7, 0.15, -0.3))
+	_box(near, Vector3(0.34, 0.34, 4.6), Vector3(0.8, 3.0, 0.0), Vector3(0.0, 90.0, 0.0))
+	_box(near, Vector3(0.2, 1.0, 0.2), Vector3(-1.4, 2.62, 0.0), Vector3(0.0, 0.0, -45.0))
+	for z in [-2.4, -6.0, -9.6, -13.0]:
 		var frame := Node3D.new()
 		frame.position = Vector3(0.0, 0.0, z)
 		add_child(frame)
@@ -187,19 +199,19 @@ func _rails() -> void:
 		_box(self, Vector3(0.08, 0.09, length), Vector3(x, 0.12, z_mid), Vector3.ZERO, iron)
 	var z := 3.0
 	while z > FAR + 1.0:
-		_box(self, Vector3(1.05, 0.07, 0.17), Vector3(( RAIL_X[0] + RAIL_X[1]) * 0.5, 0.04, z))
+		_box(self, Vector3(0.95, 0.07, 0.17), Vector3(( RAIL_X[0] + RAIL_X[1]) * 0.5, 0.04, z))
 		z -= SLEEPER_GAP
 
 
 ## A wooden cart of ore on the rails, well back from the work.
 func _cart() -> void:
 	var cart := Node3D.new()
-	cart.position = Vector3((RAIL_X[0] + RAIL_X[1]) * 0.5, 0.0, -4.4)
+	cart.position = Vector3((RAIL_X[0] + RAIL_X[1]) * 0.5, 0.0, -3.6)
 	add_child(cart)
-	_box(cart, Vector3(0.95, 0.5, 1.15), Vector3(0.0, 0.58, 0.0))
-	_box(cart, Vector3(1.02, 0.06, 1.22), Vector3(0.0, 0.84, 0.0), Vector3.ZERO, iron)
+	_box(cart, Vector3(0.82, 0.5, 1.15), Vector3(0.0, 0.58, 0.0))
+	_box(cart, Vector3(0.9, 0.06, 1.22), Vector3(0.0, 0.84, 0.0), Vector3.ZERO, iron)
 	for z in [-0.4, 0.4]:
-		_box(cart, Vector3(1.0, 0.07, 0.07), Vector3(0.0, 0.58, z), Vector3.ZERO, iron)
+		_box(cart, Vector3(0.86, 0.07, 0.07), Vector3(0.0, 0.58, z), Vector3.ZERO, iron)
 	for side in [-1.0, 1.0]:
 		for z in [-0.4, 0.4]:
 			var wheel := MeshInstance3D.new()
@@ -212,7 +224,7 @@ func _cart() -> void:
 			wheel.mesh = disc
 			wheel.material_override = iron
 			wheel.rotation_degrees = Vector3(0.0, 0.0, 90.0)
-			wheel.position = Vector3(side * 0.375, 0.2, z)
+			wheel.position = Vector3(side * 0.3, 0.2, z)
 			cart.add_child(wheel)
 	# The ore: grey lumps heaped over the top, and a few gold ones.
 	for i in 10:
@@ -227,7 +239,7 @@ func _cart() -> void:
 
 
 ## A lantern on a chain: a dark cage round a glowing glass, with a warm light inside.
-func _lantern(at: Vector3, energy: float, reach: float, shadows := false) -> OmniLight3D:
+func _lantern(at: Vector3, energy: float, reach: float, shadows := false, chain_length := 0.5) -> OmniLight3D:
 	var holder := Node3D.new()
 	holder.position = at
 	add_child(holder)
@@ -236,12 +248,12 @@ func _lantern(at: Vector3, energy: float, reach: float, shadows := false) -> Omn
 	var rod := CylinderMesh.new()
 	rod.top_radius = 0.012
 	rod.bottom_radius = 0.012
-	rod.height = 0.5
+	rod.height = chain_length
 	rod.radial_segments = 6
 	rod.rings = 1
 	chain.mesh = rod
 	chain.material_override = iron
-	chain.position = Vector3(0.0, 0.25, 0.0)
+	chain.position = Vector3(0.0, 0.16 + chain_length * 0.5, 0.0)
 	holder.add_child(chain)
 	var body := MeshInstance3D.new()
 	var profile := PackedVector2Array([Vector2(0.0, -0.17), Vector2(0.09, -0.17), Vector2(0.11, -0.12), Vector2(0.12, 0.0), Vector2(0.11, 0.1), Vector2(0.08, 0.15), Vector2(0.0, 0.16)])
@@ -287,12 +299,11 @@ func _lantern(at: Vector3, energy: float, reach: float, shadows := false) -> Omn
 
 
 func _lanterns() -> void:
-	# The key: a lantern on the near frame, up and to the camera's left of the work, with shadows so the plush and the rock sit in the light.
-	key_light = _lantern(Vector3(-1.0, 2.3, 1.9), 9.0, 9.0, true)
-	_lantern(Vector3(2.2, 2.6, -1.6), 2.6, 5.5)
-	_lantern(Vector3(-2.2, 2.6, -5.0), 2.6, 5.5)
-	_lantern(Vector3(2.2, 2.6, -8.4), 2.2, 5.5)
-	_lantern(Vector3(-2.2, 2.6, -11.8), 2.0, 5.5)
+	# The key: a lantern on the near beam, up and to the left of the work, with shadows so the plush and the rock sit in its light.
+	key_light = _lantern(KEY_LANTERN_AT, 11.0, 9.0, true, 1.1)
+	# The second hangs further in, over the rails, and warms the far side of the rock and the cart.
+	_lantern(SECOND_LANTERN_AT, 6.0, 7.5, false, 1.0)
+	_lantern(Vector3(-2.2, 2.6, -6.0), 2.4, 5.5)
 
 
 ## A cluster of crystals: hexagonal prisms with pointed tips, fanned out from `at` about `up`.
@@ -341,26 +352,16 @@ func _crystals() -> void:
 		add_child(light)
 
 
-## A soft cool light from the camera's side, so no shadow hides a face.
+## A soft warm light from the camera's side, so no shadow hides a face and the rock's front takes the lantern's colour.
 func _fill() -> void:
 	var fill := OmniLight3D.new()
-	fill.position = Vector3(1.2, 1.5, 3.4)
-	fill.light_color = Color(0.62, 0.76, 1.0)
-	fill.light_energy = 1.1
-	fill.omni_range = 7.0
+	fill.position = Vector3(-0.4, 1.2, 3.4)
+	fill.light_color = Color(1.0, 0.84, 0.68)
+	fill.light_energy = 2.0
+	fill.omni_range = 8.0
 	fill.omni_attenuation = 1.0
 	fill.shadow_enabled = false
 	add_child(fill)
-
-
-## Loose stones on the floor round the work.
-func _pebbles() -> void:
-	for i in 26:
-		var at := Vector3(rng.randf_range(-2.8, 2.8), 0.0, rng.randf_range(-3.5, 2.5))
-		if Vector2(at.x, at.z).distance_to(Vector2(-0.6, 0.0)) < 1.0 or Vector2(at.x, at.z).distance_to(Vector2(0.5, 0.6)) < 1.0 or (at.x > 1.3 and at.x < 2.4):
-			continue
-		var s := rng.randf_range(0.04, 0.13)
-		_lump(at - Vector3(0.0, s * 0.15, 0.0), Vector3(s, s * 0.6, s), rng.randf() * TAU)
 
 
 func _motes() -> void:

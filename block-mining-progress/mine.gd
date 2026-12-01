@@ -21,11 +21,15 @@ const STAGE_NAMES := [
 ]
 ## Where the miner stands, which way it faces (degrees about the vertical, 0 is straight at the camera's z axis), and where the
 ## nugget stops: at the miner's feet, in the miner's own space.
-const MINER_AT := Vector3(-0.42, 0.0, 0.0)
-const MINER_YAW := 70.0
+const MINER_AT := Vector3(-0.55, 0.0, 0.0)
+const MINER_YAW := 48.0
+## How far the head turns towards the camera on top of the body (the shoulders turn with it, and the miner places the arms to match).
+const LOOK_YAW := 22.0
 ## How much larger the nugget is when held up, so it reads at phone size.
 const HELD_SCALE := 1.8
-const NUGGET_STOP := Vector3(-0.1, 0.0, 0.34)
+const NUGGET_STOP := Vector3(-0.4, 0.0, 0.5)
+## How far the rock sits off the pick's line, away from the camera, so the strike lands where the camera can see it.
+const ROCK_ASIDE := 0.3
 ## How many different rocks come up in turn.
 const ROCK_SEEDS := [3, 11, 7, 19, 5, 23]
 ## Chips: how many of the step's and the burst's go where, and how big and fast they are.
@@ -92,7 +96,7 @@ func _ready() -> void:
 	add_child(miner)
 	miner.position = MINER_AT
 	miner.rotation_degrees.y = MINER_YAW
-	miner.look_toward = 40.0
+	miner.look_toward = LOOK_YAW
 	add_child(chips)
 	add_child(nugget)
 	nugget.floor_y = 0.0
@@ -163,7 +167,7 @@ func reset() -> void:
 		rock.queue_free()
 		rock = null
 	miner.reset_pose()
-	miner.look_toward = 40.0
+	miner.look_toward = LOOK_YAW
 	miner.lamp_target = global_position + Vector3(0.25, 0.5, 0.6)
 	phase = Phase.READY
 	phase_time = 0.0
@@ -184,7 +188,7 @@ func _strike_tip_world() -> Vector3:
 	var grip: Vector3 = pose[0]
 	var shaft: Vector3 = pose[1]
 	var bar: Vector3 = pose[2]
-	return miner.to_global(grip + shaft * (Miner.SHAFT_ALONG - Miner.HEAD_DROOP) + bar * Miner.HEAD_ACROSS)
+	return miner.to_global(miner.torso(grip + shaft * (Miner.SHAFT_ALONG - Miner.HEAD_DROOP) + bar * Miner.HEAD_ACROSS))
 
 
 func _forward() -> Vector3:
@@ -195,8 +199,10 @@ func _spawn_rock(rises: bool) -> void:
 	rock = Rock.new()
 	add_child(rock)
 	rock.shape(ROCK_SEEDS[rocks_made % ROCK_SEEDS.size()])
-	rock.position = miner.position + _forward() * 1.05
-	rock.place_against(_strike_tip_world(), _forward())
+	rock.position = miner.position + _forward() * 1.1
+	var across := _forward().cross(Vector3.UP)
+	rock.place_against(_strike_tip_world(), _forward(), -across * ROCK_ASIDE)
+	rock.fan_toward(camera.global_position)
 	rocks_made += 1
 	lesson.reset()
 	taps_played = 0
@@ -319,7 +325,7 @@ func _collect(delta: float) -> void:
 				miner.crouch_goal = 1.0
 				miner.delight_goal = 0.3
 		Phase.REACH:
-			miner.free_goal = miner.to_local(nugget.global_position) + Vector3(0.0, 0.02, 0.0)
+			miner.free_goal = miner.to_local(nugget.global_position) + Vector3(0.0, 0.09, 0.0)
 			if phase_time >= REACH_SECONDS:
 				nugget.state = Nugget.State.HELD
 				nugget.scale = Vector3.ONE * HELD_SCALE
@@ -328,7 +334,7 @@ func _collect(delta: float) -> void:
 				phase_time = 0.0
 				miner.crouch_goal = 0.0
 		Phase.LIFT:
-			miner.free_goal = Miner.LIFT_AT
+			miner.free_goal = miner.torso(Miner.LIFT_AT)
 			miner.lamp_target = nugget.global_position
 			if phase_time >= LIFT_SECONDS:
 				phase = Phase.HOLD
@@ -337,14 +343,14 @@ func _collect(delta: float) -> void:
 				nugget.sparkle(true)
 		Phase.HOLD:
 			miner.lamp_target = nugget.global_position
-			miner.free_goal = Miner.LIFT_AT + Vector3(0.0, 0.015 * sin(phase_time * 5.0), 0.0)
+			miner.free_goal = miner.torso(Miner.LIFT_AT + Vector3(0.0, 0.015 * sin(phase_time * 5.0), 0.0))
 			if phase_time >= HOLD_SECONDS and not _holds_for_capture():
 				phase = Phase.TUCK
 				phase_time = 0.0
 				nugget.sparkle(false)
 		Phase.TUCK:
 			nugget.scale = Vector3.ONE * HELD_SCALE * clampf(1.0 - phase_time / TUCK_SECONDS, 0.0, 1.0)
-			miner.free_goal = Miner.LIFT_AT.lerp(Vector3(-0.2, 0.55, 0.3), clampf(phase_time / TUCK_SECONDS, 0.0, 1.0))
+			miner.free_goal = miner.torso(Miner.LIFT_AT.lerp(Miner.HIP_PAW, clampf(phase_time / TUCK_SECONDS, 0.0, 1.0)))
 			if phase_time >= TUCK_SECONDS:
 				nugget.hide_now()
 				nugget.scale = Vector3.ONE

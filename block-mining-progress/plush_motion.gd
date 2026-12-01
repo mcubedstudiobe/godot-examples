@@ -8,6 +8,7 @@ extends SkeletonModifier3D
 ##   look_yaw, pitch, tilt   the head turns toward the camera, nods and tips, in degrees
 ##   lean                    the body leans forward (positive) from the hips, in degrees
 ##   twist                   the hips turn about the vertical, in degrees
+##   bow                     the whole body bows forward from the feet, in degrees (shoulders down and forward, to reach the floor)
 ##   shift                   the body moves (x, y, z) in metres: a lunge, a sway, a recoil
 ##   wide, lid               eyes opened wide, or held half shut
 ##   hand_l, hand_r          where each hand's wrist should be; elbow_l, elbow_r say which way each elbow bends
@@ -53,6 +54,8 @@ var lid := 0.0
 var breath_depth := 1.0
 ## The plush's arms are short stumps, so each arm bone is stretched this much along its length to let a glove reach.
 var arm_stretch := REACH_STRETCH
+## The whole body bows forward from the feet, in degrees: it brings the shoulders down and forward, to reach the floor.
+var bow := 0.0
 var hand_l := Vector3(0.38, 0.62, 0.2)
 var hand_r := Vector3(-0.38, 0.62, 0.2)
 var elbow_l := Vector3(0.6, -1.0, -0.2)
@@ -101,6 +104,7 @@ func unfollow(node: Node3D) -> void:
 
 func reset() -> void:
 	strain = 0.0
+	bow = 0.0
 	arm_stretch = REACH_STRETCH
 	look_yaw = 0.0
 	pitch = 0.0
@@ -136,6 +140,12 @@ func _process_modification_with_delta(delta: float) -> void:
 	var breath := sin(beat * 0.25) * breath_depth
 	var rock := _wobble()
 	# The body: a slow breath at rest, and the range's own shifts on top.
+	_turn(skeleton, skeleton.get_bone_name(0), Vector3(bow, 0.0, 0.0))
+	# The root bone sits at hip height, so a bow turns the body about the hips. Slide it so that it turns about the feet instead.
+	var bowed := deg_to_rad(bow)
+	var root_height := skeleton.get_bone_global_rest(0).origin.y
+	var about_feet := Vector3(0.0, root_height * (cos(bowed) - 1.0), root_height * sin(bowed))
+	_lift(skeleton, about_feet)
 	_lift(skeleton, Vector3(shift.x + rock.x * 0.004, (breath * 0.5 + 0.5) * 0.016 * (0.5 + breath_depth) + shift.y + absf(rock.x) * 0.004, shift.z))
 	_turn(skeleton, &"DEF-hips", Vector3(lean + rock.y * 0.5, twist + rock.x * 0.6, rock.x * 0.8))
 	var i := skeleton.find_bone(&"DEF-head")
