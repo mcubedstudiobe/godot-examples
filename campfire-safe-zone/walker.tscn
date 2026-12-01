@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://walker.gd" id="1_walker"]
+[ext_resource type="PackedScene" path="res://plush/godot_plush_model.glb" id="2_model"]
+
+[node name="Walker" type="Node3D"]
+script = ExtResource("1_walker")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
