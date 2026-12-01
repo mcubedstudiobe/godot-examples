@@ -50,6 +50,7 @@ const JITTER_PIXELS := 2.0
 const FUSE_DRAIN_PER_SECOND := 0.42
 const FUSE_TOP_UP := 0.5
 const FUSE_SIZE := Vector2(170.0, 7.0)
+const FRESH_FUSE := 1.0 - FUSE_TOP_UP
 const FUSE_GAP := 8.0
 ## Step four: the shards. First the number splits where it stands (the pieces ease apart, with a bright flash, for
 ## SPLIT_SECONDS), then they are thrown off to the right, away from both faces, and fall under gravity. Speeds are in
@@ -155,7 +156,7 @@ func reset() -> void:
 	split_left = 0.0
 	if scale_tween != null:
 		scale_tween.kill()
-	fuse.value = 0.0
+	fuse.value = FRESH_FUSE
 	_show_count()
 
 
@@ -169,8 +170,8 @@ func place(at: Vector2) -> void:
 func count_hit() -> void:
 	count += 1
 	if stage >= Stage.FUSE:
-		# Every hit tops the fuse up; the first hit of a combo lights it full.
-		fuse.value = 1.0 if count == 1 else minf(fuse.value + FUSE_TOP_UP, 1.0)
+		# Every hit tops the fuse up, and a fresh combo starts one top-up short of full, so its first hit lights it full.
+		fuse.value = minf(fuse.value + FUSE_TOP_UP, 1.0)
 	_show_count()
 	var follows := stage >= Stage.FOLLOW_COUNT
 	var pitch := _pitch_for(count) if follows else 1.0
@@ -215,7 +216,8 @@ func _show_count() -> void:
 		label.add_theme_font_size_override(&"font_size", FONT_SIZE)
 		label.add_theme_constant_override(&"outline_size", NUMBER_OUTLINE)
 		# Step one: the colour and the scale follow the count.
-		label.add_theme_color_override(&"font_color", _colour_for(count))
+		var colour := _colour_for(count)
+		label.add_theme_color_override(&"font_color", colour)
 		var target := Vector2.ONE * _scale_for(maxi(count, 1))
 		if scale_tween != null:
 			scale_tween.kill()
@@ -270,6 +272,7 @@ func _expire() -> void:
 	if stage >= Stage.BREAK:
 		_break(hits)
 	count = 0
+	fuse.value = FRESH_FUSE
 	_show_count()
 
 
