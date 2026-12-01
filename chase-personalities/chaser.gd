@@ -44,7 +44,6 @@ var goal := Vector3.ZERO
 var final_goal := Vector3.ZERO
 var touching := false
 var cooldown := 0.0
-var travelled := 0.0
 
 
 func _ready() -> void:
@@ -81,7 +80,6 @@ func reset(at: Vector3, kind: Personality, angle: float) -> void:
 	ring_angle = angle
 	touching = false
 	cooldown = 0.0
-	travelled = 0.0
 	goal = at
 	final_goal = at
 
@@ -115,9 +113,7 @@ func _physics_process(delta: float) -> void:
 	if left > ARRIVE_DISTANCE and apart > STOP_DISTANCE + velocity.length_squared() / (2.0 * BRAKE) and flat.length() > 0.01:
 		want = flat.normalized() * SPEED
 	velocity = velocity.move_toward(want, (BRAKE if want == Vector3.ZERO else ACCEL) * delta)
-	var before := position
 	move_and_slide()
-	travelled += position.distance_to(before)
 	var near := apart < CONTACT_DISTANCE and velocity.length() < SETTLED_SPEED and player.get_real_velocity().length() < SETTLED_SPEED
 	cooldown = maxf(cooldown - delta, 0.0)
 	if near and not touching and cooldown <= 0.0:
