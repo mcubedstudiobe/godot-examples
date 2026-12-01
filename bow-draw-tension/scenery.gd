@@ -23,10 +23,12 @@ const MOTE_SHADER := preload("res://motes.gdshader")
 const SHORE_X := 8.2
 const SHORE_Z := -3.4
 const WATER_Y := -0.12
-## The target on its easel: the plane its painted face lies in, how high its middle is, and the face's radius.
+## The target on its easel: the plane its painted face lies in, how high its middle is, and the radius of its last painted ring.
 const TARGET_X := 4.58
 const TARGET_Y := 1.0
 const TARGET_RADIUS := 0.56
+## The radius the target shader measures its rings over (target_face.gdshader).
+const TARGET_RING_RADIUS := 0.5
 const TARGET_DEPTH := 0.14
 ## The hay bales behind it: where the stack's front face is, and the bale's size (long side along z).
 const BALE_X := 4.74
@@ -379,9 +381,15 @@ func _target_face(radius: float) -> MeshInstance3D:
 	var mat := ShaderMaterial.new()
 	mat.shader = TARGET_SHADER
 	face.material_override = mat
-	# The shader's rings are measured over a radius of 0.5, so the mesh is scaled to the target's real size and no more.
-	face.scale = Vector3(radius / 0.5, 1.0, radius / 0.5)
+	# The shader's rings are measured over a radius of 0.5, so the mesh is scaled to put the last ring at the target's radius. The
+	# mesh itself is built at that radius too, so the face reaches past the last ring and its straw boss shows as a border.
+	face.scale = Vector3(radius / TARGET_RING_RADIUS, 1.0, radius / TARGET_RING_RADIUS)
 	return face
+
+
+## The radius of the whole face of a target whose last painted ring is at `radius`: the mesh is built at `radius` and then scaled.
+static func target_face_radius(radius: float) -> float:
+	return radius * radius / TARGET_RING_RADIUS
 
 
 ## A painted target on a wooden easel: a straw boss with rings of paint, standing on two long legs and a short back one.
@@ -407,13 +415,13 @@ func _easel(at: Vector3, radius: float, body_parent: Node3D = null) -> Node3D:
 func _hero_target() -> void:
 	var at := Vector3(TARGET_X + TARGET_DEPTH * 0.5, 0.0, 0.0)
 	_easel(at, TARGET_RADIUS)
-	# The collider the arrows stick to: the painted face, a flat disc just thicker than the paint.
+	# The collider the arrows stick to: the whole face, rings and straw border, a flat disc just thicker than the paint.
 	target_body = StaticBody3D.new()
 	target_body.name = "TargetFace"
 	target_body.collision_layer = 1
 	var shape := CollisionShape3D.new()
 	var cylinder := CylinderShape3D.new()
-	cylinder.radius = TARGET_RADIUS
+	cylinder.radius = target_face_radius(TARGET_RADIUS)
 	cylinder.height = TARGET_DEPTH
 	shape.shape = cylinder
 	shape.rotation_degrees = Vector3(0.0, 0.0, 90.0)
