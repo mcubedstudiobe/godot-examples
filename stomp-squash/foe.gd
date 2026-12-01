@@ -55,6 +55,8 @@ var daze := 0.0
 var star_clock := 0.0
 ## 0 to 1: how far the helmet is knocked back off the face.
 var helmet_tip := 0.0
+## Which of the plush's riders (the things that follow its head bone) is the helmet: the mouth was registered first, so it is not the first one.
+var helmet_rider := 0
 var state := State.WALK
 var home := Vector3.ZERO
 var patrol := 0.5
@@ -243,7 +245,7 @@ func _process(delta: float) -> void:
 	visual.position.y = hop
 	# A flattened enemy has its helmet knocked back off its face, so the face is still read; it settles back as it pops up.
 	helmet_tip = move_toward(helmet_tip, 1.0 if state == State.SQUASHED else 0.0, delta * HELMET_TIP_RATE)
-	plush.motion.rider_extra[0] = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-HELMET_TIP_DEGREES) * helmet_tip), HELMET_TIP_SHIFT * helmet_tip)
+	plush.motion.rider_extra[helmet_rider] = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-HELMET_TIP_DEGREES) * helmet_tip), HELMET_TIP_SHIFT * helmet_tip)
 	plush.update_mouth()
 	_daze(delta)
 
@@ -302,6 +304,7 @@ func _make_helmet() -> void:
 	helmet.position = Vector3(0.0, 0.96, -0.02) * fit
 	helmet.scale = Vector3.ONE * fit
 	helmet.rotation = Vector3(deg_to_rad(-4.0), 0.0, 0.0)
+	helmet_rider = plush.motion.riders.size()
 	plush.motion.follow(&"DEF-head", helmet)
 
 
