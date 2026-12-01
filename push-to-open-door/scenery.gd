@@ -272,7 +272,7 @@ func _props() -> void:
 	add_child(shade_node)
 
 
-## The storage room: a floor, three walls, a ceiling, the crate, a shelf of jars and the torch.
+## The storage room: a floor, three walls, a ceiling, the crate, a shelf of jars and the candle.
 func _far_room() -> void:
 	var floor_mat := wood(Color("#3a2a1c"), Vector3(0, 0, 1), Vector3(1, 0, 0), 0.2, 0.5, 0.4)
 	box(self, Vector3(0, -0.05, -FAR_DEPTH * 0.5 - 0.1), Vector3(FAR_HALF * 2.0, 0.1, FAR_DEPTH), floor_mat)
@@ -310,11 +310,11 @@ func _far_room() -> void:
 	var card := plain(Color("#7a5c3c"), 0.95)
 	box(self, Vector3(-1.1, 0.3, -2.6), Vector3(0.8, 0.6, 0.6), card, Vector3(0, 8, 0))
 	box(self, Vector3(-1.05, 0.8, -2.6), Vector3(0.6, 0.4, 0.5), card, Vector3(0, -6, 0))
-	_torch()
+	_candle()
 
 
 ## A candle in a brass dish at the back corner of the crate, beside the plush and not on it, with the lights of the storage room.
-func _torch() -> void:
+func _candle() -> void:
 	var holder := Node3D.new()
 	holder.position = CRATE_AT + Vector3(0.36, CRATE_SIZE.y, -0.12)
 	add_child(holder)
