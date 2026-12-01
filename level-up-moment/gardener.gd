@@ -146,8 +146,10 @@ func reset_pose() -> void:
 	_update_mouth()
 
 
+## The wipe at the end of a pull is not busy, but the turnip that was just thrown still is: until it lands, a new pull would
+## share its drop point and its crate slot.
 func is_busy() -> bool:
-	return state != State.IDLE and state != State.WIPE
+	return (state != State.IDLE and state != State.WIPE) or flying != null
 
 
 ## Start pulling this turnip. Its soil is where it stays until the yank. The drop point is where it will land in the crate.
