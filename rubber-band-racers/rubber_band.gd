@@ -11,14 +11,14 @@ extends RefCounted
 ##   SMOOTH     speed changes blend over about two seconds, and the rope is cut inside the finish zone
 enum Step { PLAIN, PROGRESS, STRETCH, CAP, SMOOTH }
 
-## Bonus per metre of gap: a rival 2.5 m behind gets 4 % more top speed.
-const BONUS_PER_METRE := 0.016
+## Bonus per metre of gap: a rival 1 m behind gets 5 % more top speed.
+const BONUS_PER_METRE := 0.05
 ## The most the rope may add or take away.
 const BONUS_CAP := 0.05
 ## A speed change settles in about this many seconds.
 const SMOOTH_SECONDS := 2.0
 ## Inside this many metres of the finish line the rope is let go.
-const FINISH_ZONE_METRES := 60.0
+const FINISH_ZONE_METRES := 15.0
 
 
 ## How far a rival is behind the player along the path, in metres (negative when it is ahead). The path is a loop, so a

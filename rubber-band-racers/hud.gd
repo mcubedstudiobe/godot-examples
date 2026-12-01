@@ -1,35 +1,42 @@
 class_name Hud
 extends Control
 ## The game's own interface, drawn on the project's small base canvas and scaled up, so a UI pixel is a big pixel:
-##  - a gap strip: you in the middle, each rival as a dot at how many seconds it is ahead of you or behind you
-##  - a tag over each rival: from step 1 its progress gap to you in metres, from step 2 a bar that shows the rope's bonus
-##    to its top speed, rising to the right when a rival behind you is helped and to the left when one ahead is held back,
-##    with the cap marked from step 3 and the target (where the rope wants the bonus) marked once it is smoothed
+##  - a tag over every racer, in the world, about as wide as its cart: in the plain race how many seconds it is ahead of you
+##    or behind you; at step 1 its progress along the path and the gap to you in metres; from step 2 a bar for the rope's
+##    bonus to its top speed, rising to the right when a rival behind you is helped and to the left when one ahead is held back
+##  - the cap marked on each bar from step 3, and a rival whose bonus is at the cap says so
+##  - a strip with a dot for each racer, and one number: how far the first racer is ahead of the last, in seconds
 
 const FONT := preload("res://fonts/LilitaOne-Regular.ttf")
-const PANEL := Color(0.05, 0.1, 0.14, 0.78)
-const EDGE := Color("#ffffff")
-const INK := Color(0.04, 0.08, 0.12, 0.95)
+const PANEL := Color(0.04, 0.09, 0.14, 0.86)
+const INK := Color(0.03, 0.07, 0.11, 0.95)
 const GAIN := Color("#43e6a0")
 const LOSS := Color("#ff7561")
 const GOLD := Color("#ffd23f")
-const MUTED := Color("#9fb0bd")
+const MUTED := Color("#b9c7d2")
 ## The strip shows this many seconds each way from you.
 const STRIP_SECONDS := 10.0
-const BAR_SIZE := Vector2(46.0, 6.0)
-## The bar's full scale on each side, as a fraction of pace.
-const BAR_FULL := 0.10
-## A tag is full size this close to the camera and shrinks with distance, down to this fraction.
-const TAG_NEAR := 11.0
-const TAG_MIN_SCALE := 0.5
+## The tag is drawn in these design units and scaled to the cart; the bar is `BAR_WIDTH` wide at scale one.
+const BAR_WIDTH := 60.0
+const BAR_HEIGHT := 9.0
+## The tallest tag, in design units, counting the pointer.
+const TAG_HEIGHT := 46.0
+## A bar's full scale on each side, as a fraction of pace.
+const BAR_FULL := 0.08
+## The smallest and largest width, in base-canvas pixels, a tag is scaled to.
+const TAG_MIN_WIDTH := 38.0
+## The overview shows carts very small, so its tags are drawn at least this wide.
+const OVERVIEW_TAG_MIN_WIDTH := 66.0
+const TAG_MAX_WIDTH := 64.0
+## The cart as wide as the tag is scaled to: its length in metres.
+const CART_METRES := 1.9
 
 var race: Race
+## Where the strip sits, how wide it is, and which side of it the number goes, set from the camera rig.
 var strip_at := Vector2(240.0, 40.0)
-## The strip is this wide, and its labels sit under it (or over it, when it rests at the bottom of the picture).
 var strip_width := 300.0
 var labels_below := true
-## The size of the numbers on the strip.
-var label_size := 9
+var label_size := 12
 var guide := Label.new()
 
 
@@ -55,136 +62,198 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if race == null:
 		return
-	_strip()
-	for rival in race.rivals:
-		_tag(rival)
-	_you()
+	if race.view != Race.View.TRACK:
+		_strip()
+	# Place the tags, the nearest first, lifting a tag that would lie over one already placed; draw the farthest first.
+	var order := race.racers.duplicate()
+	var cam := race.camera.global_position
+	order.sort_custom(func(a: Racer, b: Racer) -> bool:
+		return cam.distance_to(a.global_position) < cam.distance_to(b.global_position))
+	var placed: Array[Dictionary] = []
+	for racer in order:
+		var spot := _spot(racer)
+		if spot.is_empty():
+			continue
+		spot["home"] = spot["at"]
+		var tries := [Vector2.ZERO, Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(2.0, 0.0), Vector2(-2.0, 0.0), Vector2(0.0, -1.0)]
+		var home: Vector2 = spot["home"]
+		var k: float = spot["k"]
+		for t: Vector2 in tries:
+			spot["at"] = home + Vector2(t.x * (BAR_WIDTH + 12.0) * k, t.y * (TAG_HEIGHT + 3.0) * k)
+			var clear := true
+			for other in placed:
+				if _tag_rect(spot).intersects(_tag_rect(other)):
+					clear = false
+					break
+			if clear and Rect2(Vector2.ZERO, get_viewport_rect().size).encloses(_tag_rect(spot)):
+				break
+		placed.append(spot)
+	placed.reverse()
+	for spot in placed:
+		_draw_tag(spot)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 # ---------- the strip ----------
+
+func _ahead_seconds(r: Racer) -> float:
+	return -r.gap / Race.PLAYER_TOP
+
 
 func _strip() -> void:
 	var half := strip_width * 0.5
 	var box := StyleBoxFlat.new()
 	box.bg_color = PANEL
-	box.set_corner_radius_all(6)
+	box.set_corner_radius_all(7)
 	box.border_color = Color(1.0, 1.0, 1.0, 0.85)
 	box.set_border_width_all(1)
-	box.shadow_color = Color(0.0, 0.0, 0.0, 0.3)
-	box.shadow_size = 2
-	draw_style_box(box, Rect2(strip_at - Vector2(half + 7.0, 8.0), Vector2(strip_width + 14.0, 16.0)))
-	draw_line(strip_at + Vector2(-half, 0.0), strip_at + Vector2(half, 0.0), Color(1.0, 1.0, 1.0, 0.25), 1.0)
-	for k: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+	draw_style_box(box, Rect2(strip_at - Vector2(half + 8.0, 9.0), Vector2(strip_width + 16.0, 18.0)))
+	draw_line(strip_at + Vector2(-half, 0.0), strip_at + Vector2(half, 0.0), Color(1.0, 1.0, 1.0, 0.3), 1.0)
+	for k: float in [-1.0, 0.0, 1.0]:
 		var x := strip_at.x + k * half
-		draw_line(Vector2(x, strip_at.y - 3.0), Vector2(x, strip_at.y + 3.0), Color(1.0, 1.0, 1.0, 0.5), 1.0)
-	var axis_y := 16.0 if labels_below else -11.0
-	_text("%d s" % int(STRIP_SECONDS), strip_at + Vector2(half - 2.0, axis_y), 8, MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
-	_text("%d s" % int(STRIP_SECONDS), strip_at + Vector2(-half + 2.0, axis_y), 8, MUTED, HORIZONTAL_ALIGNMENT_LEFT)
-	_text("AHEAD", strip_at + Vector2(half * 0.5, axis_y), 8, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	_text("BEHIND", strip_at + Vector2(-half * 0.5, axis_y), 8, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	# You: a small gold wedge in the middle. Rivals: dots, with their gap in seconds, alternating above and below.
-	draw_colored_polygon(PackedVector2Array([strip_at + Vector2(-4.0, -7.0), strip_at + Vector2(4.0, -7.0), strip_at + Vector2(0.0, -1.0)]), race.you.colour.lightened(0.15))
-	var order := race.rivals.duplicate()
-	order.sort_custom(func(a: Racer, b: Racer) -> bool: return a.gap > b.gap)
-	for i in order.size():
-		var r: Racer = order[i]
-		var ahead := -r.gap / Race.PLAYER_TOP
+		draw_line(Vector2(x, strip_at.y - 4.0), Vector2(x, strip_at.y + 4.0), Color(1.0, 1.0, 1.0, 0.55), 1.0)
+	# Dots: the rivals as their colour, you as a larger ring in the middle of the others.
+	var first := 0.0
+	var last := 0.0
+	for r in race.rivals:
+		var ahead := _ahead_seconds(r)
+		first = maxf(first, ahead)
+		last = minf(last, ahead)
 		var x := strip_at.x + clampf(ahead / STRIP_SECONDS, -1.0, 1.0) * half
-		draw_circle(Vector2(x, strip_at.y), 4.4, Color.WHITE)
-		draw_circle(Vector2(x, strip_at.y), 3.2, r.colour)
-		var row: float = [-12.0, 24.0, 35.0][i % 3]
-		if not labels_below:
-			row = -22.0 - 10.0 * float(i % 3)
-		_text("%+.1f" % ahead, Vector2(x, strip_at.y + row), label_size, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+		draw_circle(Vector2(x, strip_at.y), 6.4, Color.WHITE)
+		draw_circle(Vector2(x, strip_at.y), 5.0, r.colour)
+	draw_circle(strip_at, 7.4, Color.WHITE)
+	draw_circle(strip_at, 6.0, race.you.colour)
+	# One number: first to last, in seconds.
+	var spread := first - last
+	var y := strip_at.y + (30.0 if labels_below else -17.0)
+	_text("FIELD %.1f s" % spread, Vector2(strip_at.x, y), label_size + 6, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	var edge_y := strip_at.y + (17.0 if labels_below else -13.0)
+	_text("-%d s" % int(STRIP_SECONDS), Vector2(strip_at.x - half + 4.0, edge_y), 9, MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	_text("+%d s" % int(STRIP_SECONDS), Vector2(strip_at.x + half - 4.0, edge_y), 9, MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
-# ---------- the tags over the rivals ----------
+# ---------- the tags over the racers ----------
 
-func _tag(r: Racer) -> void:
-	if race.step == RubberBand.Step.PLAIN:
-		return
+## Where a racer's tag goes on the picture and how big it is: its point over the head, and the scale that makes the bar about as
+## wide as the cart. Empty when the racer is behind the camera.
+func _spot(r: Racer) -> Dictionary:
 	var head := r.head_point()
 	if race.camera.is_position_behind(head):
-		return
-	_scaled(race.camera.unproject_position(head), head)
-	if race.step == RubberBand.Step.PROGRESS:
-		_progress_tag(r, Vector2.ZERO)
+		return {}
+	var at := race.camera.unproject_position(head)
+	var side := race.camera.global_transform.basis.x * (CART_METRES * 0.5)
+	var cart_px := race.camera.unproject_position(head + side).distance_to(race.camera.unproject_position(head - side))
+	var floor_width := OVERVIEW_TAG_MIN_WIDTH if race.view == Race.View.OVERVIEW else TAG_MIN_WIDTH
+	var width := clampf(cart_px, floor_width, TAG_MAX_WIDTH)
+	var view_size := get_viewport_rect().size
+	at.x = clampf(at.x, width * 0.6, view_size.x - width * 0.6)
+	return {"racer": r, "at": at, "k": width / BAR_WIDTH}
+
+
+## The picture area a tag covers, the tallest tag's height counted.
+func _tag_rect(spot: Dictionary) -> Rect2:
+	var k: float = spot["k"]
+	var at: Vector2 = spot["at"]
+	var size := Vector2(BAR_WIDTH + 10.0, TAG_HEIGHT) * k
+	return Rect2(at - Vector2(size.x * 0.5, size.y), size)
+
+
+func _draw_tag(spot: Dictionary) -> void:
+	var r: Racer = spot["racer"]
+	var k: float = spot["k"]
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if spot["at"] != spot["home"]:
+		var home: Vector2 = spot["home"]
+		draw_line(spot["at"], home - Vector2(0.0, 2.0), r.colour, 2.0 * k)
+		draw_circle(home - Vector2(0.0, 2.0), 2.5 * k, r.colour)
+	draw_set_transform(spot["at"], 0.0, Vector2(k, k))
+	if r == race.you:
+		_name_tag(r, "YOU")
+	elif race.step == RubberBand.Step.PLAIN:
+		_name_tag(r, "%+.1f s" % _ahead_seconds(r))
+	elif race.step == RubberBand.Step.PROGRESS:
+		_progress_tag(r)
 	else:
-		_bar(r, Vector2.ZERO)
+		_bar(r)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-## Draw what follows at `at`, smaller the farther the thing it labels is from the camera.
-func _scaled(at: Vector2, world: Vector3) -> void:
-	var k := clampf(TAG_NEAR / race.camera.global_position.distance_to(world), TAG_MIN_SCALE, 1.0)
-	draw_set_transform(at, 0.0, Vector2(k, k))
+## A pill in the racer's colour with one short text, in design units (the origin is the point over the head).
+func _name_tag(r: Racer, text: String) -> void:
+	var size := Vector2(BAR_WIDTH, 18.0)
+	_pill(Vector2(-size.x * 0.5, -size.y - 5.0), size, r.colour, Color.WHITE)
+	_pointer(r.colour)
+	_text(text, Vector2(0.0, -10.0), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 
 
-func _progress_tag(r: Racer, at: Vector2) -> void:
-	var text := "%+.1f m" % -r.gap
-	var size := Vector2(38.0, 12.0)
-	_pill(at - Vector2(size.x * 0.5, size.y), size, PANEL, r.colour)
-	_text(text, at + Vector2(0.0, -2.5), 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+## Step 1: where the racer is along the path, and the gap to you, both in metres.
+func _progress_tag(r: Racer) -> void:
+	var size := Vector2(BAR_WIDTH, 30.0)
+	_pill(Vector2(-size.x * 0.5, -size.y - 5.0), size, PANEL, r.colour)
+	_pointer(r.colour)
+	var along := fposmod(r.distance, race.track.lap)
+	_text("%d m" % int(along), Vector2(0.0, -23.0), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_text("%+.1f m" % _ahead_seconds_metres(r), Vector2(0.0, -9.0), 13, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 
 
-func _bar(r: Racer, at: Vector2) -> void:
+func _ahead_seconds_metres(r: Racer) -> float:
+	return -r.gap
+
+
+## Steps 2 to 4: the rope's bonus as a bar about as wide as the cart, with its number over it.
+func _bar(r: Racer) -> void:
 	var in_zone := race.step >= RubberBand.Step.SMOOTH and race.race_metres - r.distance < RubberBand.FINISH_ZONE_METRES
 	var pinned := race.step >= RubberBand.Step.CAP and absf(r.bonus_target) >= RubberBand.BONUS_CAP - 0.00001 and not in_zone
-	var origin := at + Vector2(-BAR_SIZE.x * 0.5, -9.0)
-	var edge := r.colour
-	if pinned:
-		edge = GOLD
-	_pill(origin - Vector2(4.0, 13.0), BAR_SIZE + Vector2(8.0, 19.0), PANEL, edge)
+	var edge := GOLD if pinned else r.colour
+	var size := Vector2(BAR_WIDTH + 8.0, 38.0 if race.step >= RubberBand.Step.CAP else 30.0)
+	_pill(Vector2(-size.x * 0.5, -size.y - 5.0), size, PANEL, edge)
+	_pointer(edge)
 	var label := "OFF" if in_zone else ("CAP" if pinned else "%+.1f%%" % (r.bonus * 100.0))
 	var label_col := MUTED if in_zone else (GOLD if pinned else (GAIN if r.bonus >= 0.0 else LOSS))
-	_text(label, origin + Vector2(BAR_SIZE.x * 0.5, -3.0), 9, label_col, HORIZONTAL_ALIGNMENT_CENTER)
-	# The track of the bar and its zero.
-	draw_rect(Rect2(origin, BAR_SIZE), Color(1.0, 1.0, 1.0, 0.16))
-	var mid := origin.x + BAR_SIZE.x * 0.5
-	var width := BAR_SIZE.x * 0.5 * clampf(absf(r.bonus) / BAR_FULL, 0.0, 1.0)
+	var top := -size.y - 5.0
+	_text(label, Vector2(0.0, top + 15.0), 15, label_col, HORIZONTAL_ALIGNMENT_CENTER)
+	var origin := Vector2(-BAR_WIDTH * 0.5, top + 19.0)
+	var bar := Vector2(BAR_WIDTH, BAR_HEIGHT)
+	draw_rect(Rect2(origin, bar), Color(1.0, 1.0, 1.0, 0.18))
+	var mid := origin.x + BAR_WIDTH * 0.5
+	var fill := BAR_WIDTH * 0.5 * clampf(absf(r.bonus) / BAR_FULL, 0.0, 1.0)
 	var col := GAIN if r.bonus >= 0.0 else LOSS
-	if width > 0.4:
-		var x0 := mid if r.bonus >= 0.0 else mid - width
-		draw_rect(Rect2(Vector2(x0, origin.y), Vector2(width, BAR_SIZE.y)), col)
-		draw_rect(Rect2(Vector2(x0, origin.y), Vector2(width, 1.5)), Color(1.0, 1.0, 1.0, 0.4))
-	draw_line(Vector2(mid, origin.y - 1.0), Vector2(mid, origin.y + BAR_SIZE.y + 1.0), Color.WHITE, 1.0)
-	# From step 3 the cap is marked on both sides.
+	if fill > 0.5:
+		var x0 := mid if r.bonus >= 0.0 else mid - fill
+		draw_rect(Rect2(Vector2(x0, origin.y), Vector2(fill, BAR_HEIGHT)), col)
+		draw_rect(Rect2(Vector2(x0, origin.y), Vector2(fill, 2.0)), Color(1.0, 1.0, 1.0, 0.4))
+	draw_line(Vector2(mid, origin.y - 1.5), Vector2(mid, origin.y + BAR_HEIGHT + 1.5), Color.WHITE, 1.5)
+	# From step 3 the cap is marked on both sides and named.
 	if race.step >= RubberBand.Step.CAP:
 		for side: float in [-1.0, 1.0]:
-			var cx: float = mid + side * BAR_SIZE.x * 0.5 * (RubberBand.BONUS_CAP / BAR_FULL)
-			draw_line(Vector2(cx, origin.y - 2.0), Vector2(cx, origin.y + BAR_SIZE.y + 2.0), GOLD, 1.0)
+			var cx: float = mid + side * BAR_WIDTH * 0.5 * (RubberBand.BONUS_CAP / BAR_FULL)
+			draw_line(Vector2(cx, origin.y - 2.5), Vector2(cx, origin.y + BAR_HEIGHT + 2.5), GOLD, 2.0)
+		_text("CAP %d%%" % int(round(RubberBand.BONUS_CAP * 100.0)), Vector2(0.0, origin.y + BAR_HEIGHT + 9.0), 9, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	# From step 4 the target is marked: the bar follows it, a couple of seconds behind.
 	if race.step >= RubberBand.Step.SMOOTH:
-		var tx := mid + BAR_SIZE.x * 0.5 * clampf(r.bonus_target / BAR_FULL, -1.0, 1.0)
-		draw_colored_polygon(PackedVector2Array([Vector2(tx - 2.5, origin.y + BAR_SIZE.y + 4.5), Vector2(tx + 2.5, origin.y + BAR_SIZE.y + 4.5), Vector2(tx, origin.y + BAR_SIZE.y + 0.5)]), Color.WHITE)
-
-
-func _you() -> void:
-	var head := race.you.head_point(0.52)
-	if race.camera.is_position_behind(head):
-		return
-	_scaled(race.camera.unproject_position(head), head)
-	var size := Vector2(30.0, 12.0)
-	_pill(Vector2(-size.x * 0.5, -size.y), size, race.you.colour, Color.WHITE)
-	_text("YOU", Vector2(0.0, -2.5), 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+		var tx := mid + BAR_WIDTH * 0.5 * clampf(r.bonus_target / BAR_FULL, -1.0, 1.0)
+		var base := origin.y + BAR_HEIGHT + 5.0
+		draw_colored_polygon(PackedVector2Array([Vector2(tx - 3.0, base), Vector2(tx + 3.0, base), Vector2(tx, origin.y + BAR_HEIGHT)]), Color.WHITE)
 
 
 # ---------- drawing helpers ----------
 
+func _pointer(colour: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([Vector2(-4.0, -5.5), Vector2(4.0, -5.5), Vector2(0.0, 0.0)]), colour)
+
+
 func _pill(at: Vector2, size: Vector2, fill: Color, edge: Color) -> void:
 	var box := StyleBoxFlat.new()
 	box.bg_color = fill
-	box.set_corner_radius_all(4)
+	box.set_corner_radius_all(5)
 	box.border_color = edge
-	box.set_border_width_all(1)
-	box.shadow_color = Color(0.0, 0.0, 0.0, 0.3)
-	box.shadow_size = 2
+	box.set_border_width_all(2)
 	draw_style_box(box, Rect2(at, size))
 
 
 func _text(text: String, at: Vector2, size: int, colour: Color, align: HorizontalAlignment, outlined := true) -> void:
-	var width := FONT.get_string_size(text, align, -1.0, size).x
+	var width := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x
 	var origin := at
 	match align:
 		HORIZONTAL_ALIGNMENT_CENTER:

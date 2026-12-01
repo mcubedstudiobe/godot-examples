@@ -1,10 +1,12 @@
 class_name Scenery
 extends Node3D
 ## A sunny beach round the race track: the loop of packed sand and boardwalk sits on a flat beach that slopes down on the
-## outside into a shallow turquoise sea, ringed on the outer verge by sandcastles, upturned buckets, spades, striped towels,
-## beach umbrellas, deck chairs, crates, signs and a rope on wooden posts. A pier runs out to sea, far dunes stand in the
-## haze, gulls circle overhead, and the finish gate (a chequered strip, two tall posts with bunting and a banner) crosses the
-## boardwalk, with a painted line and two small flags where the finish zone starts.
+## outside into a shallow turquoise sea. A rope on wooden posts fences both sides of the whole loop, and the outer verge is ringed
+## by sandcastles, upturned buckets, spades, striped towels, beach umbrellas, deck chairs, crates, signs, lifebuoys,
+## surfboards and beach balls. A pier runs out to
+## sea, a range of far dunes stands across the water, gulls circle overhead, and the finish gate (a chequered strip, two tall
+## posts with bunting and a chequered banner) crosses the boardwalk, with a painted line and two small flags where the finish
+## zone starts.
 ##
 ## Everything is built from code with a seeded random generator, so the beach is the same every run. Nothing here is a physics
 ## body. The gulls, the sea, the clouds and the bunting keep moving while the game is held (this node never pauses).
@@ -27,7 +29,6 @@ const PENNANT_SHADER := preload("res://pennant.gdshader")
 const BOARDS_SHADER := preload("res://boards.gdshader")
 const SAND_ART_SHADER := preload("res://sand_art.gdshader")
 const WOOD_SHADER := preload("res://wood.gdshader")
-const BANNER_FONT := preload("res://fonts/LilitaOne-Regular.ttf")
 
 ## The sea's surface, and how far beyond the strip's edge the beach stays flat before it slopes into the water.
 const SEA_LEVEL := -0.32
@@ -35,10 +36,15 @@ const FLAT_BEYOND := 12.0
 ## Below this height the sand is wet and nothing is put on it.
 const DRY_LIMIT := -0.1
 const SEA_FLOOR := -9.0
-## Where the rope's posts stand, as a lateral offset from the middle of the track.
-const ROPE_LATERAL := 6.9
-const ROPE_STRETCHES := [[-20.0, 6], [70.0, 5], [150.0, 5], [232.0, 5], [302.0, 4]]
-const ROPE_SPACING := 6.0
+## The rope fence on both sides of the whole loop: how far beyond the strip's edge its posts stand, how far apart they are
+## (about), how tall they are (the infield side stays low, so the follow camera sees over it) and how the rope hangs from them.
+const BORDER_OFFSET := 0.9
+const BORDER_SPACING := 5.5
+const BORDER_POST_OUTSIDE := 0.95
+const BORDER_POST_INFIELD := 0.7
+const BORDER_ROPE_RADIUS := 0.042
+const BORDER_ROPE_SAG := 0.14
+const BORDER_SUBDIVISIONS := 8
 ## The finish gate: its posts' lateral offset and height, and the height the bunting is hung at on them.
 const GATE_LATERAL := 7.2
 const GATE_HEIGHT := 4.9
@@ -51,14 +57,18 @@ const PIER_START := 15.5
 const PIER_TURN := 38.0
 const PIER_LENGTH := 64.0
 const PIER_DECK := 0.95
-## The verge props: how many clusters ring the loop, and the nearest and furthest lateral offset a prop may take.
-const CLUSTERS := 28
-const VERGE_NEAR := 7.7
-const VERGE_FAR := 15.0
+## The verge props: how many metres of loop each cluster covers, and the nearest and furthest lateral offset a prop may take
+## (the nearest is about three metres beyond the outer fence).
+const CLUSTER_METRES := 11.0
+const VERGE_NEAR := 9.6
+const VERGE_FAR := 17.0
+## The far dunes: how far beyond the loop's outline their ring begins and ends.
+const DUNE_START := 150.0
+const DUNE_END := 560.0
 ## How many gulls circle.
 const GULLS := 11
 
-enum Kind { CASTLE, UMBRELLA, DECKCHAIR, CRATES, SIGN, LIFEBUOY, BUCKET, SPADE, TOWEL }
+enum Kind { CASTLE, UMBRELLA, DECKCHAIR, CRATES, SIGN, LIFEBUOY, BUCKET, SPADE, TOWEL, SURFBOARD, BALL }
 
 var sun: DirectionalLight3D
 var fill: DirectionalLight3D
@@ -119,7 +129,7 @@ func build(track_: Track) -> void:
 	_verge_props()
 	_infield_props()
 	_sand_art()
-	_rope_line()
+	_borders()
 	_litter()
 	_gate()
 	_finish_zone()
@@ -153,24 +163,24 @@ func _environment() -> void:
 	env.tonemap_exposure = 0.62
 	env.tonemap_white = 6.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.45
-	env.glow_strength = 1.0
-	env.glow_bloom = 0.02
-	env.glow_hdr_threshold = 1.2
+	env.glow_intensity = 0.3
+	env.glow_strength = 0.9
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.3
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
-	# A light sea haze that thickens with distance, so the far dunes, the pier and the horizon fall back into blue.
+	# Only a thin sea haze, so the far beach, the pier and the dunes stay clear and the road is never tinted by it.
 	env.fog_enabled = true
-	env.fog_light_color = Color("#b4d8ee")
-	env.fog_density = 0.0030
+	env.fog_light_color = Color("#9fd0f2")
+	env.fog_density = 0.0006
 	env.fog_sky_affect = 0.0
-	env.fog_aerial_perspective = 0.35
+	env.fog_aerial_perspective = 0.0
 	env.ssao_enabled = true
 	env.ssao_radius = 0.6
 	env.ssao_intensity = 1.2
 	env.ssao_light_affect = 0.15
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.12
-	env.adjustment_saturation = 1.16
+	env.adjustment_contrast = 1.08
+	env.adjustment_saturation = 1.2
 	var holder := WorldEnvironment.new()
 	holder.environment = env
 	add_child(holder)
@@ -489,28 +499,82 @@ func _sea() -> void:
 	add_child(water)
 
 
-## Low dunes and headlands far across the water, in sand with a green cover on top; the haze softens them to blue.
+## A range of dunes and headlands far across the water, as one smooth heightfield in a ring round the loop: broad headlands at a
+## few bearings, each carrying rows of crescent-shaped ridges with a gentle windward face, a steeper lee face and soft crests.
+## Between the headlands the ground stays under the sea. The ring starts well beyond the beach, so it never touches the loop.
 func _far_dunes() -> void:
+	var around := 360
+	var steps := 72
+	var span := DUNE_END - DUNE_START
+	var noise := FastNoiseLite.new()
+	noise.seed = SEED + 3
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 1.0
+	# How far the loop reaches from its middle in each direction, from a handful of points along it.
+	var outline: Array[Vector3] = []
+	var at := 0.0
+	while at < track.lap:
+		outline.append(track.frame_at(at, 0.0).origin - track.centre)
+		at += 8.0
+	# The headlands: bearing in degrees, half-width in degrees, and height in metres.
+	var headlands := [[28.0, 10.0, 16.0], [66.0, 15.0, 22.0], [110.0, 9.0, 13.0], [150.0, 14.0, 24.0], [196.0, 11.0, 15.0],
+			[238.0, 16.0, 21.0], [284.0, 9.0, 14.0], [322.0, 13.0, 19.0]]
+	var cols := steps + 1
+	var pos := PackedVector3Array()
+	pos.resize(around * cols)
+	for r in around:
+		var bearing := 360.0 * float(r) / float(around)
+		var dir := Vector3(cos(deg_to_rad(bearing)), 0.0, sin(deg_to_rad(bearing)))
+		var reach := 0.0
+		for o in outline:
+			reach = maxf(reach, o.dot(dir))
+		var mass := 0.0
+		for hl: Array in headlands:
+			var gap := absf(angle_difference(deg_to_rad(bearing), deg_to_rad(float(hl[0])))) / deg_to_rad(float(hl[1]))
+			mass += float(hl[2]) * exp(-gap * gap)
+		var arc := deg_to_rad(bearing) * (reach + DUNE_START + span * 0.5)
+		for c in cols:
+			var d := span * float(c) / float(steps)
+			# The land: absent between the headlands, rising out of the sea on the near side and falling away on the far side.
+			var land := smoothstep(0.0, 1.0, mass / 6.0) * smoothstep(20.0, 90.0, d) * (1.0 - smoothstep(0.62 * span, span, d))
+			var lumps := noise.get_noise_2d(arc * 0.004 + 50.0, d * 0.006) * 0.5 + 0.5
+			# The ridges: a wavy sawtooth across the range, rounded into soft crests, steeper on the lee side.
+			var phase := d * 0.024 + noise.get_noise_2d(arc * 0.006, d * 0.01) * 2.0 + 1.4 * sin(arc * 0.012)
+			var t := fposmod(phase, 1.0)
+			var ridge := t / 0.78 if t < 0.78 else (1.0 - t) / 0.22
+			ridge = ridge * ridge * (3.0 - 2.0 * ridge)
+			var ridges := 5.0 * ridge * clampf(mass / 12.0, 0.0, 1.0) * smoothstep(40.0, 110.0, d)
+			var height := -5.0 + land * (5.0 + mass * (0.5 + 0.5 * lumps) + ridges)
+			var reach_d := reach + DUNE_START + d
+			pos[r * cols + c] = track.centre + dir * reach_d + Vector3.UP * height
+	var normals := PackedVector3Array()
+	normals.resize(around * cols)
+	for r in around:
+		for c in cols:
+			var along := pos[((r + 1) % around) * cols + c] - pos[((r - 1 + around) % around) * cols + c]
+			var across := pos[r * cols + mini(c + 1, cols - 1)] - pos[r * cols + maxi(c - 1, 0)]
+			normals[r * cols + c] = along.cross(across).normalized()
+	var indices := PackedInt32Array()
+	for r in around:
+		var r2 := (r + 1) % around
+		for c in steps:
+			var a := r * cols + c
+			var b := r2 * cols + c
+			indices.append_array([a, a + 1, b, b, a + 1, b + 1])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = pos
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mat := ShaderMaterial.new()
 	mat.shader = DUNE_SHADER
-	var spots := [
-		[24.0, 250.0, 3], [78.0, 330.0, 4], [140.0, 280.0, 3], [196.0, 240.0, 4], [248.0, 320.0, 3], [304.0, 270.0, 4],
-		[352.0, 350.0, 2],
-	]
-	for spot: Array in spots:
-		var angle := deg_to_rad(float(spot[0]))
-		var dist := float(spot[1])
-		var centre := track.centre + Vector3(cos(angle), 0.0, sin(angle)) * dist
-		var tangent := Vector3(-sin(angle), 0.0, cos(angle))
-		for i in int(spot[2]):
-			var along := (float(i) - float(int(spot[2])) * 0.5) * rng.randf_range(60.0, 90.0)
-			var rx := rng.randf_range(50.0, 90.0)
-			var ry := rng.randf_range(10.0, 24.0)
-			var rz := rng.randf_range(30.0, 55.0)
-			var blob := _part(self, _sphere(1.0, 1.0, 28), mat, centre + tangent * along + Vector3(0.0, -ry * 0.35, 0.0))
-			blob.scale = Vector3(rx, ry, rz)
-			blob.rotation.y = -angle + rng.randf_range(-0.3, 0.3)
-			blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var range_node := MeshInstance3D.new()
+	range_node.mesh = mesh
+	range_node.material_override = mat
+	range_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(range_node)
 
 
 # ---------- grass tufts and shells ----------
@@ -560,9 +624,9 @@ func _tufts() -> void:
 	var spots: Array[Transform3D] = []
 	# On the back of the beach, thickest on the dunes; a few low ones across the infield.
 	var tries := 0
-	while spots.size() < 330 and tries < 3000:
+	while spots.size() < int(track.lap * 0.9) and tries < 4000:
 		tries += 1
-		var lateral := rng.randf_range(9.5, 26.0)
+		var lateral := rng.randf_range(VERGE_NEAR, 26.0)
 		var f := _spot(rng.randf_range(0.0, track.lap), lateral)
 		var height := f.origin.y
 		if height < DRY_LIMIT:
@@ -573,8 +637,8 @@ func _tufts() -> void:
 		var s := rng.randf_range(0.45, 1.0)
 		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 1.2, s, s * 1.2))
 		spots.append(Transform3D(basis, f.origin))
-	for i in 110:
-		var f := track.frame_at(rng.randf_range(0.0, track.lap), -rng.randf_range(9.0, 34.0))
+	for i in int(track.lap * 0.3):
+		var f := track.frame_at(rng.randf_range(0.0, track.lap), -rng.randf_range(Track.HALF_WIDTH + 6.0, 34.0))
 		var s := rng.randf_range(0.28, 0.46)
 		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 1.2, s, s * 1.2))
 		spots.append(Transform3D(basis, f.origin))
@@ -593,10 +657,10 @@ func _tufts() -> void:
 
 ## Shells and starfish scattered where props were placed and across the sand; made last, from the spots collected on the way.
 func _litter() -> void:
-	for i in 70:
-		var lateral := rng.randf_range(8.0, 21.0)
+	for i in int(track.lap / 5.0):
+		var lateral := rng.randf_range(VERGE_NEAR, 21.0)
 		if rng.randf() < 0.2:
-			lateral = -rng.randf_range(12.0, 30.0)
+			lateral = -rng.randf_range(Track.HALF_WIDTH + 6.0, 30.0)
 		var f := _spot(rng.randf_range(0.0, track.lap), lateral)
 		if f.origin.y < SEA_LEVEL + 0.2:
 			continue
@@ -605,22 +669,22 @@ func _litter() -> void:
 			shell_spots.append(Transform3D(turn.scaled(Vector3.ONE * rng.randf_range(0.8, 1.3)), f.origin))
 		else:
 			whelk_spots.append(Transform3D((turn * Basis(Vector3.BACK, deg_to_rad(88.0))).scaled(Vector3.ONE * rng.randf_range(0.8, 1.3)), f.origin + Vector3(0.0, 0.08, 0.0)))
-	for i in 22:
-		var f := _spot(rng.randf_range(0.0, track.lap), rng.randf_range(8.0, 19.0) * (1.0 if rng.randf() < 0.8 else -1.4))
+	for i in int(track.lap / 16.0):
+		var f := _spot(rng.randf_range(0.0, track.lap), rng.randf_range(VERGE_NEAR, 19.0) * (1.0 if rng.randf() < 0.8 else -1.4))
 		if f.origin.y < SEA_LEVEL + 0.3:
 			continue
 		star_spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.3)), f.origin))
 	# Across the near infield, flat and low things only: shells, starfish and a few more towels.
-	for i in 90:
-		var f := track.frame_at(rng.randf_range(0.0, track.lap), -rng.randf_range(7.5, 18.0))
+	for i in int(track.lap / 4.0):
+		var f := track.frame_at(rng.randf_range(0.0, track.lap), -rng.randf_range(Track.HALF_WIDTH + 6.0, 18.0))
 		var turn := Basis(Vector3.UP, rng.randf() * TAU)
 		var grow := Vector3.ONE * rng.randf_range(0.8, 1.3)
 		if rng.randf() < 0.55:
 			shell_spots.append(Transform3D(turn.scaled(grow), f.origin))
 		else:
 			whelk_spots.append(Transform3D((turn * Basis(Vector3.BACK, deg_to_rad(88.0))).scaled(grow), f.origin + Vector3(0.0, 0.1, 0.0)))
-	for i in 20:
-		var f := track.frame_at(rng.randf_range(0.0, track.lap), -rng.randf_range(7.5, 18.0))
+	for i in int(track.lap / 18.0):
+		var f := track.frame_at(rng.randf_range(0.0, track.lap), -rng.randf_range(Track.HALF_WIDTH + 6.0, 18.0))
 		star_spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.3)), f.origin))
 	var shell_colours := [Color("#fff4e2"), Color("#ffd9c2"), Color("#f7c1c8"), Color("#fff0b8"), Color("#e8f1ff")]
 	_scatter(_lathe([[0.0, 0.0], [0.16, 0.0], [0.14, 0.055], [0.08, 0.11], [0.0, 0.13]], 14), shell_spots, shell_colours)
@@ -683,13 +747,14 @@ func _starfish_mesh() -> ArrayMesh:
 # ---------- the verge: sandcastles, buckets, spades, towels, umbrellas and the rest ----------
 
 func _verge_props() -> void:
-	var heroes := [Kind.CASTLE, Kind.UMBRELLA, Kind.CASTLE, Kind.DECKCHAIR, Kind.CRATES, Kind.CASTLE, Kind.SIGN, Kind.UMBRELLA, Kind.LIFEBUOY]
-	var smalls := [Kind.BUCKET, Kind.SPADE, Kind.TOWEL, Kind.BUCKET, Kind.TOWEL, Kind.SPADE]
+	var heroes := [Kind.CASTLE, Kind.UMBRELLA, Kind.CASTLE, Kind.DECKCHAIR, Kind.CRATES, Kind.SURFBOARD, Kind.CASTLE, Kind.SIGN, Kind.UMBRELLA, Kind.LIFEBUOY, Kind.SURFBOARD]
+	var smalls := [Kind.BUCKET, Kind.SPADE, Kind.TOWEL, Kind.BALL, Kind.BUCKET, Kind.TOWEL, Kind.SPADE, Kind.BALL]
 	var last := -1
 	var variant := 0
-	for i in CLUSTERS:
-		var progress := (float(i) + 0.5) * track.lap / float(CLUSTERS) + rng.randf_range(-4.0, 4.0)
-		var lateral := rng.randf_range(VERGE_NEAR + 1.2, VERGE_FAR - 2.0)
+	var clusters := int(round(track.lap / CLUSTER_METRES))
+	for i in clusters:
+		var progress := (float(i) + 0.5) * track.lap / float(clusters) + rng.randf_range(-3.0, 3.0)
+		var lateral := rng.randf_range(VERGE_NEAR + 1.0, VERGE_FAR - 1.5)
 		var kind: int = heroes[rng.randi() % heroes.size()]
 		while kind == last:
 			kind = heroes[rng.randi() % heroes.size()]
@@ -711,8 +776,8 @@ func _verge_props() -> void:
 					continue
 				if _spawn(small, p, l, variant + j):
 					break
-	# A few more small things between the clusters.
-	for i in 30:
+	# More small things between the clusters, so the long straights are never bare.
+	for i in int(track.lap / 10.0):
 		var progress := rng.randf_range(0.0, track.lap)
 		var lateral := rng.randf_range(VERGE_NEAR, VERGE_FAR + 1.0)
 		var small: int = smalls[rng.randi() % smalls.size()]
@@ -725,7 +790,7 @@ func _verge_props() -> void:
 ## Keep the gate's posts and the finish line's strip clear.
 func _near_gate(progress: float, lateral: float) -> bool:
 	var along := absf(wrapf(progress, -track.lap * 0.5, track.lap * 0.5))
-	return along < 3.5 and lateral < 11.0
+	return along < 4.0 and lateral < 12.0
 
 
 ## How big each kind of prop is footprint-wise (its reach, in metres at scale 1) and how much it is enlarged: everything is
@@ -740,6 +805,8 @@ const PROP_SIZES := {
 	Kind.BUCKET: [0.4, 1.8, 2.4],
 	Kind.SPADE: [0.4, 1.2, 1.5],
 	Kind.TOWEL: [1.2, 1.5, 1.8],
+	Kind.SURFBOARD: [0.5, 0.8, 1.0],
+	Kind.BALL: [0.4, 1.0, 1.4],
 }
 
 
@@ -788,17 +855,22 @@ func _dress(holder: Node3D, kind: int, variant: int) -> void:
 			_spade(holder, variant)
 		Kind.TOWEL:
 			_towel(holder, variant)
+		Kind.SURFBOARD:
+			_surfboard(holder, variant)
+		Kind.BALL:
+			_beach_ball(holder, variant)
 
 
-## Marks drawn in the sand of the near infield, flat on the ground so nothing rises into the camera's view: a spiral, a hopscotch
+## Marks drawn in the sand of the infield, flat on the ground so nothing rises into the camera's view: a spiral, a hopscotch
 ## grid and a sun here and there, and two trails of footprints wandering along the loop.
 func _sand_art() -> void:
 	var quad := PlaneMesh.new()
 	quad.size = Vector2(5.0, 5.0)
 	var shapes := [0, 1, 2]
-	for i in 20:
-		var progress := (float(i) + 0.5) * track.lap / 20.0 + rng.randf_range(-5.0, 5.0)
-		var lateral := -rng.randf_range(8.0, 12.5)
+	var marks := int(track.lap / 18.0)
+	for i in marks:
+		var progress := (float(i) + 0.5) * track.lap / float(marks) + rng.randf_range(-5.0, 5.0)
+		var lateral := -rng.randf_range(12.0, 16.0)
 		var f := track.frame_at(progress, lateral)
 		var mat := ShaderMaterial.new()
 		mat.shader = SAND_ART_SHADER
@@ -814,7 +886,7 @@ func _sand_art() -> void:
 	var prints: Array[Transform3D] = []
 	for trail in 3:
 		var start := rng.randf_range(0.0, track.lap)
-		var lateral := -rng.randf_range(8.0, 13.0)
+		var lateral := -rng.randf_range(10.0, 15.0)
 		var wander := rng.randf_range(0.0, TAU)
 		for k in 46:
 			var progress := start + float(k) * 0.62
@@ -838,23 +910,25 @@ func _sand_art() -> void:
 	add_child(holder)
 
 
-## Low things only, far from the camera's side: towels, buckets and a couple of small castles across the infield (nothing
-## above 0.8 m nearer than 16 m to the strip).
+## Low things only: towels, buckets and a few small castles across the infield, none above 0.8 m and none nearer than about
+## 8 m to the fence.
 func _infield_props() -> void:
 	var kinds := [Kind.TOWEL, Kind.BUCKET, Kind.CASTLE, Kind.TOWEL, Kind.BUCKET, Kind.TOWEL, Kind.CASTLE, Kind.BUCKET, Kind.TOWEL, Kind.BUCKET]
-	for i in kinds.size():
-		var progress := (float(i) + 0.3) * track.lap / float(kinds.size()) + rng.randf_range(-6.0, 6.0)
-		var kind: int = kinds[i]
-		var lateral := -rng.randf_range(17.0, 26.0) if kind == Kind.CASTLE else -rng.randf_range(13.0, 26.0)
+	var total := int(track.lap / 32.0)
+	for i in total:
+		var progress := (float(i) + 0.3) * track.lap / float(total) + rng.randf_range(-6.0, 6.0)
+		var kind: int = kinds[i % kinds.size()]
+		var lateral := -rng.randf_range(15.0, 26.0) if kind == Kind.CASTLE else -rng.randf_range(14.0, 26.0)
 		var f := track.frame_at(progress, lateral)
 		if not _claim(f.origin, 1.2):
 			continue
 		var holder := Node3D.new()
 		holder.position = f.origin
 		holder.rotation.y = rng.randf() * TAU
-		holder.scale = Vector3.ONE * (0.45 if kind == Kind.CASTLE else 1.3)
+		holder.scale = Vector3.ONE * (0.4 if kind == Kind.CASTLE else 1.3)
 		add_child(holder)
-		_dress(holder, kind, i)
+		# Castles here are the low styles only (a keep with turrets, a fort), so none rises above about 0.8 m.
+		_dress(holder, kind, i * 3 + (2 if i % 2 == 0 else 0))
 
 
 # ---------- the props ----------
@@ -980,6 +1054,25 @@ func _towel(parent: Node3D, variant: int) -> void:
 	_part(parent, plane, mat, Vector3(0.0, 0.04, 0.0), tilt, Vector3.ONE, false)
 
 
+## A surfboard stuck upright in the sand, leaning a little: a long rounded blade in two bands of colour with a fin.
+func _surfboard(parent: Node3D, variant: int) -> void:
+	var pair: Array = AWNINGS[(variant + 2) % AWNINGS.size()]
+	var lean := Vector3(rng.randf_range(-8.0, 8.0), 0.0, rng.randf_range(-10.0, 10.0))
+	var tilted := Node3D.new()
+	tilted.rotation_degrees = lean
+	parent.add_child(tilted)
+	var blade := _part(tilted, _sphere(1.0, 1.0, 20), _striped(Color(pair[0]), Color(pair[1]), 1.0, 1, 0.0, 0.0, 0.02), Vector3(0.0, 0.85, 0.0))
+	blade.scale = Vector3(0.24, 1.0, 0.045)
+	_part(tilted, _box(Vector3(0.03, 0.16, 0.18)), _std(Color(pair[0]), 0.4), Vector3(0.0, 0.2, -0.1))
+
+
+## A beach ball resting on the sand: six bright panels round a white cap.
+func _beach_ball(parent: Node3D, variant: int) -> void:
+	var colour := Color(PRIMARIES[variant % PRIMARIES.size()])
+	var ball := _part(parent, _sphere(0.3, 1.0, 20), _striped(colour, Color("#fffaf0"), 3.0, 0, 0.0, 0.0, 0.03), Vector3(0.0, 0.29, 0.0), Vector3(rng.randf_range(-30.0, 30.0), 0.0, rng.randf_range(-30.0, 30.0)))
+	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
 func _umbrella(parent: Node3D, variant: int) -> void:
 	var pair: Array = AWNINGS[variant % AWNINGS.size()]
 	var lean := Vector3(rng.randf_range(-7.0, 7.0), 0.0, rng.randf_range(-9.0, 9.0))
@@ -1040,39 +1133,116 @@ func _lifebuoy(parent: Node3D) -> void:
 	_part(parent, ring, _striped(Color("#ff4b3e"), Color("#fffaf0"), 4.0, 0, 0.0, 0.0, 0.05), Vector3(0.0, 0.62, 0.12), Vector3(90.0, 0.0, 0.0))
 
 
-# ---------- the rope along the strip's outer edge ----------
+# ---------- the fence: a rope on wooden posts along both sides of the whole loop ----------
 
-func _rope_line() -> void:
-	var post_mesh := _lathe([[0.0, -0.1], [0.075, -0.1], [0.075, 0.8], [0.09, 0.84], [0.09, 0.9], [0.05, 0.99], [0.0, 1.0]], 12)
-	var post_mat := _wood(Color("#a8723f"), 0.2, 0.35)
-	var rope_mat := _striped(Color("#e8493f"), Color("#fff6e6"), 14.0, 1, 0.0, 0.0, 0.2)
-	rope_mat.set_shader_parameter(&"roughness", 0.8)
-	var stretch_index := 0
-	for stretch: Array in ROPE_STRETCHES:
-		var start: float = stretch[0]
-		var count: int = stretch[1]
-		var points := PackedVector3Array()
-		var radii := PackedFloat32Array()
-		for i in count:
-			var progress := start + float(i) * ROPE_SPACING
-			var f := track.frame_at(progress, ROPE_LATERAL)
-			_part(self, post_mesh, post_mat, f.origin)
-			if stretch_index == 1 and i == 2 or stretch_index == 3 and i == 3:
-				perch_spots.append(f.origin + Vector3(0.0, 0.99, 0.0))
-			if i == count - 1:
-				points.append(f.origin + Vector3(0.0, 0.8, 0.0))
-				radii.append(0.026)
-				break
-			var g := track.frame_at(progress + ROPE_SPACING, ROPE_LATERAL)
-			for k in 7:
-				var t := float(k) / 7.0
-				var at := f.origin.lerp(g.origin, t)
-				at.y = 0.8 - 0.2 * sin(t * PI)
-				points.append(at)
-				radii.append(0.026)
-		stretch_index += 1
-		var rope := _part(self, Lathe.tube(points, radii, 8), rope_mat)
-		rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+## One fence per side, each a single MultiMesh of posts and one generated rope mesh. The posts stand beside the kerb, a little
+## apart from it, and are spaced evenly along their own side of the loop (the bends are longer on the outside than on the infield).
+func _borders() -> void:
+	var post_mesh := _lathe([[0.0, -0.1], [0.07, -0.1], [0.07, 0.8], [0.09, 0.84], [0.09, 0.9], [0.05, 0.99], [0.0, 1.0]], 10)
+	var post_mat := _wood(Color("#b07a45"), 0.2, 0.35)
+	var rope_mat := _striped(Color("#e8392f"), Color("#fff6e6"), 1.25, 1, 0.0, 0.0, 0.08)
+	rope_mat.set_shader_parameter(&"roughness", 0.75)
+	for side in [1.0, -1.0]:
+		_border(side, post_mesh, post_mat, rope_mat)
+
+
+## One side's fence. `side` is +1 for the outside of the loop and -1 for the infield.
+func _border(side: float, post_mesh: Mesh, post_mat: Material, rope_mat: Material) -> void:
+	var lateral: float = side * (Track.HALF_WIDTH + BORDER_OFFSET)
+	var post_height := BORDER_POST_OUTSIDE if side > 0.0 else BORDER_POST_INFIELD
+	var hang := post_height * 0.88
+	# The line the posts stand on, sampled finely, with the distance along it.
+	var samples := int(ceil(track.lap / 0.5))
+	var line := PackedVector3Array()
+	var dist := PackedFloat32Array()
+	var total := 0.0
+	for i in samples + 1:
+		var o := track.frame_at(track.lap * float(i) / float(samples), lateral).origin
+		o.y = 0.0
+		if i > 0:
+			total += o.distance_to(line[i - 1])
+		line.append(o)
+		dist.append(total)
+	var count := maxi(int(round(total / BORDER_SPACING)), 3)
+	var spacing := total / float(count)
+	# Posts half a step off the finish line, so none stands in the gate.
+	var stops := PackedVector3Array()
+	var cursor := 0
+	for k in count * BORDER_SUBDIVISIONS + 1:
+		var target := (float(k) / float(BORDER_SUBDIVISIONS) + 0.5) * spacing
+		var wrapped := fposmod(target, total)
+		if k > 0 and wrapped < dist[cursor]:
+			cursor = 0
+		while cursor < samples - 1 and dist[cursor + 1] < wrapped:
+			cursor += 1
+		var span := maxf(dist[cursor + 1] - dist[cursor], 0.0001)
+		stops.append(line[cursor].lerp(line[cursor + 1], clampf((wrapped - dist[cursor]) / span, 0.0, 1.0)))
+	# Posts: every BORDER_SUBDIVISIONS-th stop.
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = post_mesh
+	multi.instance_count = count
+	var rope_points := PackedVector3Array()
+	for k in count:
+		var post_at := stops[k * BORDER_SUBDIVISIONS]
+		multi.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(1.2, post_height, 1.2)), post_at))
+		if side > 0.0 and (k == int(float(count) * 0.27) or k == int(float(count) * 0.68)):
+			perch_spots.append(post_at + Vector3(0.0, post_height, 0.0))
+	for k in count * BORDER_SUBDIVISIONS + 1:
+		var t := float(k % BORDER_SUBDIVISIONS) / float(BORDER_SUBDIVISIONS)
+		rope_points.append(stops[k] + Vector3(0.0, hang - BORDER_ROPE_SAG * sin(t * PI), 0.0))
+	var posts := MultiMeshInstance3D.new()
+	posts.multimesh = multi
+	posts.material_override = post_mat
+	# Fine fence posts only speckle the kerb beside them with shadow.
+	posts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(posts)
+	var rope := MeshInstance3D.new()
+	rope.mesh = _rope_mesh(rope_points)
+	rope.material_override = rope_mat
+	# A rope this thin only makes the kerb beneath it speckle with shadow.
+	rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(rope)
+
+
+## A thin round tube along a closed loop of points (the last point is the first, so the rope shuts on itself). UV x runs round
+## the tube and UV y is the length along it in metres, so the stripes keep a steady size however the rope bends.
+func _rope_mesh(points: PackedVector3Array) -> ArrayMesh:
+	var sides := 6
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	var count := points.size()
+	var run := 0.0
+	for i in count:
+		var prev := points[(i - 1 + count - 1) % (count - 1)] if i == 0 else points[i - 1]
+		var next := points[1] if i == count - 1 else points[mini(i + 1, count - 1)]
+		var dir := (next - prev).normalized()
+		var side_v := dir.cross(Vector3.UP).normalized()
+		var up_v := side_v.cross(dir).normalized()
+		if i > 0:
+			run += points[i].distance_to(points[i - 1])
+		for k in sides + 1:
+			var a := TAU * float(k) / float(sides)
+			var n := side_v * cos(a) + up_v * sin(a)
+			verts.append(points[i] + n * BORDER_ROPE_RADIUS)
+			normals.append(n)
+			uvs.append(Vector2(float(k) / float(sides), run))
+	for i in count - 1:
+		for k in sides:
+			var a := i * (sides + 1) + k
+			var b := a + sides + 1
+			indices.append_array([a, b, a + 1, a + 1, b, b + 1])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
 
 
 # ---------- the pier ----------
@@ -1087,6 +1257,9 @@ func _pier() -> void:
 	var holder := Node3D.new()
 	holder.transform = Transform3D(Basis(across, Vector3.UP, dir), origin)
 	add_child(holder)
+	# The verge's props keep off the pier's land end.
+	for i in 4:
+		_claim(origin + dir * (3.5 * float(i)), 3.4)
 	var deck_mat := ShaderMaterial.new()
 	deck_mat.shader = BOARDS_SHADER
 	var post_mat := _wood(Color("#6e4a2b"), 0.3, 0.4)
@@ -1227,30 +1400,28 @@ func _gate() -> void:
 	flags.material_override = pennant_mat
 	flags.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(flags)
-	# The FINISH banner, on the outside post only, facing the infield where the camera is.
+	# A chequered banner on the outside post only, facing the infield where the camera is: a red frame round black and white squares.
 	var out_post := track.frame_at(0.0, GATE_LATERAL)
 	var facing := Basis(f0.basis.z, Vector3.UP, -f0.basis.x)
 	var banner := Node3D.new()
 	banner.transform = Transform3D(facing, out_post.origin + f0.basis.z * -1.55 + Vector3(0.0, 3.55, 0.0) - f0.basis.x * 0.12)
 	add_child(banner)
-	_part(banner, _box(Vector3(3.3, 0.95, 0.06)), _std(Color("#c92b3c"), 0.45, 0.5), Vector3.ZERO)
-	_part(banner, _box(Vector3(3.1, 0.75, 0.06)), _std(Color("#fff6e6"), 0.5, 0.4), Vector3(0.0, 0.0, 0.02))
-	var label := Label3D.new()
-	label.text = "FINISH"
-	label.font = BANNER_FONT
-	label.font_size = 180
-	label.pixel_size = 0.0052
-	label.modulate = Color("#c92b3c")
-	label.outline_size = 0
-	label.double_sided = false
-	label.position = Vector3(0.0, 0.0, 0.056)
-	banner.add_child(label)
+	_part(banner, _box(Vector3(3.3, 1.0, 0.06)), _std(Color("#c92b3c"), 0.45, 0.5), Vector3.ZERO)
+	var squares := PlaneMesh.new()
+	squares.size = Vector2(3.1, 0.8)
+	var banner_checker := ShaderMaterial.new()
+	banner_checker.shader = CHECKER_SHADER
+	banner_checker.set_shader_parameter(&"columns", 12.0)
+	banner_checker.set_shader_parameter(&"rows", 3.0)
+	# The plane's normal is +Y; turn it to face the banner's front (+Z). Its U runs along the banner, V down it.
+	_part(banner, squares, banner_checker, Vector3(0.0, 0.0, 0.034), Vector3(90.0, 0.0, 0.0), Vector3.ONE, false)
 	# Two ties holding the banner to the post.
 	for dz in [-0.2, 0.2]:
 		_part(self, _cylinder(0.02, 0.02, 0.4, 6), _std(Color("#4a3b2a"), 0.8), out_post.origin + Vector3(0.0, 3.55 + dz * 0.0, 0.0) - f0.basis.x * 0.06 - f0.basis.z * (0.1 + dz), Vector3(0.0, 0.0, 90.0))
 
 
-## The start of the finish zone: a thin white painted line across the strip and a small flag on a post at each end.
+## The start of the finish zone: a thin white painted line across the strip and a small flag on a post at each end, just
+## beyond the fence.
 func _finish_zone() -> void:
 	var at := track.lap - RubberBand.FINISH_ZONE_METRES
 	var f := track.frame_at(at, 0.0)
@@ -1263,7 +1434,7 @@ func _finish_zone() -> void:
 	# On the infield side the post and its flag stay under 0.8 m, so they never rise into the camera's view of the racers.
 	var specs := [[-1.0, 0.56, 0.22, 0.34, Color("#ff7a2f")], [1.0, 1.5, 0.5, 0.75, Color("#ff7a2f")]]
 	for spec: Array in specs:
-		var g := track.frame_at(at, float(spec[0]) * 6.5)
+		var g := track.frame_at(at, float(spec[0]) * (Track.HALF_WIDTH + BORDER_OFFSET + 0.9))
 		var height: float = spec[1]
 		var pole := _part(self, _cylinder(0.02, 0.025, height, 8), pole_mat, g.origin + Vector3(0.0, height * 0.5, 0.0))
 		pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

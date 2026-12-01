@@ -21,33 +21,41 @@ const STEP_NAMES := [
 ]
 ## The fixed step the race runs at, in seconds.
 const SIM_STEP := 1.0 / 60.0
-const LAPS := 8
+const LAPS := 3
 ## Your cart's top speed and how quickly it gains and loses speed, in metres per second (and per second).
-const PLAYER_TOP := 12.0
-const PLAYER_ACCEL := 8.0
-const PLAYER_DECEL := 3.0
+const PLAYER_TOP := 6.0
+const PLAYER_ACCEL := 4.0
+const PLAYER_DECEL := 1.5
 ## How quickly a rival gets up to its pace, and how hard every racer brakes after the line.
-const RIVAL_ACCEL := 8.0
-const BRAKE_AFTER_LINE := 6.0
+const RIVAL_ACCEL := 4.0
+const BRAKE_AFTER_LINE := 3.0
 ## Seconds skipped by K and J, and how many metres before the line E stops.
 const SKIP_COARSE := 10.0
 const SKIP_FINE := 1.0
-const LAST_STRETCH_METRES := 110.0
+const LAST_STRETCH_METRES := 54.0
 ## Each rival's pace as a fraction of your top speed, nudged a little by the seed.
-const PACE := {Racer.Role.LEADER: 1.044, Racer.Role.MID: 1.012, Racer.Role.TAIL: 0.985}
+const PACE := {Racer.Role.LEADER: 1.05, Racer.Role.MID: 1.012, Racer.Role.TAIL: 0.952}
 const PACE_JITTER := 0.002
-## One camera rig for a tall window (the Short) and one for a wide one (X): across, ahead and up from your cart, where it
-## looks, and the field of view. `keep_width` is true for the tall one.
+## One set of camera rigs for a tall window (the Short) and one for a wide one (X). `keep_width` is true for the tall one.
+##  - follow: across, ahead and up from your cart, where it looks, and the field of view
+##  - overview: for the plain race, a high camera behind the field, looking down the straight, so the gap shows in the world
+##  - track: for the finish, a camera on the centre line a little ahead of the pack, looking back, so the four carts come at
+##    the lens side by side
 const RIGS := {
-	"tall": {"side": 8.6, "ahead": 2.2, "up": 4.2, "look_ahead": 0.8, "look_side": -0.6, "look_y": -0.6, "fov": 54.0, "keep_width": true,
-		"strip": Vector2(240.0, 192.0), "strip_width": 300.0, "labels_below": true, "label_size": 12},
-	"wide": {"side": 12.0, "ahead": 3.4, "up": 5.2, "look_ahead": 1.6, "look_side": -0.6, "look_y": 0.7, "fov": 38.0, "keep_width": false,
-		"strip": Vector2(346.0, 208.0), "strip_width": 220.0, "labels_below": false, "label_size": 9},
-}
-## The finish camera stands past the line, looking back, so the faces come toward the lens. The tall cut stands closer.
-const FINISH_RIGS := {
-	"tall": {"beyond": 7.0, "side": 5.0, "up": 2.7, "look_back": 7.0, "look_y": 0.7},
-	"wide": {"beyond": 21.0, "side": 9.5, "up": 4.9, "look_back": 5.0, "look_y": 0.9},
+	"tall": {
+		"keep_width": true, "fov": 50.0,
+		"follow": {"side": 8.0, "ahead": 2.2, "up": 3.4, "look_ahead": 0.8, "look_side": -0.6, "look_y": -0.2},
+		"overview": {"back": 76.0, "side": 16.0, "up": 8.0, "look_ahead": -40.0, "look_y": 0.0, "fov": 42.0},
+		"track": {"ahead": 8.6, "up": 2.0, "look_y": 0.9, "hold_beyond": 22.0, "fov": 68.0},
+		"strip": Vector2(290.0, 546.0), "strip_width": 250.0, "labels_below": false, "label_size": 12,
+	},
+	"wide": {
+		"keep_width": false, "fov": 38.0,
+		"follow": {"side": 12.0, "ahead": 3.4, "up": 5.2, "look_ahead": 1.6, "look_side": -0.6, "look_y": 0.7},
+		"overview": {"back": 76.0, "side": 28.0, "up": 8.0, "look_ahead": -40.0, "look_y": 0.0, "fov": 40.0},
+		"track": {"ahead": 8.6, "up": 2.2, "look_y": 0.9, "hold_beyond": 22.0, "fov": 42.0},
+		"strip": Vector2(346.0, 208.0), "strip_width": 220.0, "labels_below": false, "label_size": 9,
+	},
 }
 ## Sounds: a soft rolling loop whose volume and pitch follow your speed, a two-note sting for the first finisher, a quiet
 ## wave wash behind everything, and a distant gull now and then.
@@ -68,9 +76,9 @@ const GULL_GAP_MAX := 16.0
 const CAMERA_RATE := 5.0
 ## The rivals within this many metres of you pull the camera toward them, by at most the lean.
 const CAMERA_REACH := 24.0
-const CAMERA_LEAN := 5.0
+const CAMERA_LEAN := 7.0
 
-enum View { FOLLOW, FINISH }
+enum View { FOLLOW, OVERVIEW, TRACK }
 
 @export var step: RubberBand.Step = RubberBand.Step.SMOOTH
 
@@ -107,10 +115,10 @@ func _ready() -> void:
 	race_metres = float(LAPS) * track.lap
 	scenery.build(track)
 	var specs := [
-		[Racer.Role.YOU, Color("#2f78ff"), "YOU", -1.3],
-		[Racer.Role.LEADER, Color("#ff4757"), "RED", 3.9],
-		[Racer.Role.MID, Color("#a56bff"), "PURPLE", 1.3],
-		[Racer.Role.TAIL, Color("#2fcf8f"), "GREEN", -3.9],
+		[Racer.Role.YOU, Color("#2f78ff"), "YOU", -1.0],
+		[Racer.Role.LEADER, Color("#ff4757"), "RED", 3.0],
+		[Racer.Role.MID, Color("#a56bff"), "PURPLE", 1.0],
+		[Racer.Role.TAIL, Color("#2fcf8f"), "GREEN", -3.0],
 	]
 	rng.seed = SEED
 	for spec in specs:
@@ -130,9 +138,9 @@ func _ready() -> void:
 	camera.current = true
 	var attributes := CameraAttributesPractical.new()
 	attributes.dof_blur_far_enabled = true
-	attributes.dof_blur_far_distance = 40.0
-	attributes.dof_blur_far_transition = 70.0
-	attributes.dof_blur_amount = 0.05
+	attributes.dof_blur_far_distance = 90.0
+	attributes.dof_blur_far_transition = 140.0
+	attributes.dof_blur_amount = 0.03
 	camera.attributes = attributes
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -176,6 +184,9 @@ func _input_map() -> void:
 
 ## Set every racer on the start line, side by side, and start the clock again at this step.
 func reset() -> void:
+	view = View.OVERVIEW if step == RubberBand.Step.PLAIN else View.FOLLOW
+	next_gull = GULL_FIRST_SECONDS
+	gull_rng.seed = SEED
 	ticks = 0
 	clock = 0.0
 	skipped = 0.0
@@ -185,6 +196,7 @@ func reset() -> void:
 	_place()
 	hud.reset()
 	hud.guide.text = "W, Up, Space or a trigger: throttle    0 to 4: pick a step    R: start again    K, J: skip ahead    E: last stretch    C: camera    H: hide this\nstep %d  ·  %s" % [step, STEP_NAMES[step]]
+	_set_camera_fov()
 	_snap_camera()
 
 
@@ -206,8 +218,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif key.keycode == KEY_E:
 		skip_to_last_stretch()
 	elif key.keycode == KEY_C:
-		view = View.FINISH if view == View.FOLLOW else View.FOLLOW
-		_snap_camera()
+		set_view((view + 1) % 3 as View)
 
 
 func _physics_process(_delta: float) -> void:
@@ -351,17 +362,41 @@ func _pose(racer: Racer, delta: float) -> void:
 	d.step(delta)
 
 
+## Switch the camera: follow you, watch the whole field from behind, or ride just ahead of the pack.
+func set_view(next: View) -> void:
+	view = next
+	_set_camera_fov()
+	_snap_camera()
+
+
+func _set_camera_fov() -> void:
+	var key := "follow" if view == View.FOLLOW else ("overview" if view == View.OVERVIEW else "track")
+	camera.fov = rig[key].get("fov", rig["fov"])
+
+
 ## Where the camera wants to be, and what it wants to look at.
 func _camera_goal() -> Array:
-	if view == View.FINISH:
-		var fin: Dictionary = FINISH_RIGS["wide" if rig == RIGS["wide"] else "tall"]
-		var spot := track.frame_at(fin["beyond"], -fin["side"])
-		var line := track.frame_at(-fin["look_back"], 0.5)
-		return [spot.origin + Vector3.UP * fin["up"], line.origin + Vector3.UP * fin["look_y"]]
+	match view:
+		View.OVERVIEW:
+			var o: Dictionary = rig["overview"]
+			var f := track.frame_at(you.distance - o["back"], -o["side"])
+			var target := track.frame_at(you.distance + o["look_ahead"], 0.0)
+			return [f.origin + Vector3.UP * o["up"], target.origin + Vector3.UP * o["look_y"]]
+		View.TRACK:
+			var t: Dictionary = rig["track"]
+			var centre := 0.0
+			for r in racers:
+				centre += r.distance
+			centre /= float(racers.size())
+			var along := minf(centre + t["ahead"], race_metres + t["hold_beyond"])
+			var f := track.frame_at(along, 0.0)
+			var target := track.frame_at(centre, 0.0)
+			return [f.origin + Vector3.UP * t["up"], target.origin + Vector3.UP * t["look_y"]]
+	var r: Dictionary = rig["follow"]
 	var f := track.frame_at(you.progress + _pack_shift(), you.lane)
 	var right := -f.basis.x
-	var at: Vector3 = f.origin + right * rig["side"] + f.basis.z * rig["ahead"] + Vector3.UP * rig["up"]
-	var look: Vector3 = f.origin + f.basis.z * rig["look_ahead"] + right * rig["look_side"] + Vector3.UP * rig["look_y"]
+	var at: Vector3 = f.origin + right * r["side"] + f.basis.z * r["ahead"] + Vector3.UP * r["up"]
+	var look: Vector3 = f.origin + f.basis.z * r["look_ahead"] + right * r["look_side"] + Vector3.UP * r["look_y"]
 	return [at, look]
 
 

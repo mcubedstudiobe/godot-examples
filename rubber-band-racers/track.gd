@@ -2,19 +2,22 @@ class_name Track
 extends Node3D
 ## The race track: one closed `Path3D` loop. Every racer is a `PathFollow3D` on it, and `progress` (metres along the path) is
 ## the number the rope compares. The loop runs clockwise seen from above, so the infield is on each racer's right, and the
-## finish line is at progress 0, in the middle of a boardwalk straight.
+## finish line is at progress 0, in the middle of a boardwalk straight. The road is a wet, packed-sand strip with a kerb on each
+## side; the fences, flags and gate that frame it are the scenery's.
 
 const TRACK_SHADER := preload("res://track.gdshader")
-## Half the width of the packed-sand strip, and the lengths the loop is scaled to.
+## Half the width of the packed-sand strip, and the lengths the loop is built to.
 const HALF_WIDTH := 5.6
-const LAP_METRES := 360.0
-const BOARDWALK_HALF := 46.0
-## The loop's shape: a rounded rectangle (a squircle) with a gentle wobble, as semi-axes in metres before scaling.
-const SHAPE_A := 62.0
-const SHAPE_B := 38.0
-const POINTS := 28
-## Where the finish line is, as an angle round the loop: the middle of the straight nearest the camera's side of the beach.
-const FINISH_ANGLE := 90.0
+const LAP_METRES := 480.0
+const BOARDWALK_HALF := 60.0
+## The kerb along each edge of the strip (the ribbon is this much wider than the strip), and how far the road sits above the beach.
+const KERB_WIDTH := 0.7
+const ROAD_LIFT := 0.02
+## The loop is a stadium: two long straights joined by two half circles. The finish line is the middle of the near straight.
+const STRAIGHT_METRES := 146.0
+const END_RADIUS := 30.0
+const ARC_STEP_DEGREES := 15.0
+const STRAIGHT_STEP := 24.0
 
 var path := Path3D.new()
 var curve := Curve3D.new()
@@ -24,19 +27,9 @@ var finish_frame := Transform3D.IDENTITY
 
 
 func build() -> void:
-	var pts: Array[Vector3] = []
-	for i in POINTS:
-		var a := deg_to_rad(FINISH_ANGLE) + TAU * float(i) / float(POINTS)
-		var c := cos(a)
-		var s := sin(a)
-		var n := 3.0
-		var x := SHAPE_A * signf(c) * pow(absf(c), 2.0 / n)
-		var z := SHAPE_B * signf(s) * pow(absf(s), 2.0 / n)
-		var wobble := 1.0 + 0.05 * sin(2.0 * a + 1.0) + 0.035 * sin(3.0 * a + 0.4)
-		pts.append(Vector3(x, 0.0, z) * wobble)
-	# A first rough bake to find the length, then scale the whole loop to the lap length.
-	var rough := _bake(pts, 1.0)
-	var scale_to := LAP_METRES / rough.get_baked_length()
+	var pts := _stadium()
+	curve = _bake(pts, 1.0)
+	var scale_to := LAP_METRES / curve.get_baked_length()
 	curve = _bake(pts, scale_to)
 	lap = curve.get_baked_length()
 	path.curve = curve
@@ -47,6 +40,28 @@ func build() -> void:
 	centre /= float(pts.size())
 	finish_frame = frame_at(0.0, 0.0)
 	_ribbon()
+
+
+## The control points of the stadium, clockwise seen from above, starting at the middle of the near straight.
+func _stadium() -> Array[Vector3]:
+	var pts: Array[Vector3] = []
+	var half := STRAIGHT_METRES * 0.5
+	var r := END_RADIUS
+	var n := int(ceil(half / STRAIGHT_STEP))
+	for i in n:
+		pts.append(Vector3(-half * float(i) / float(n), 0.0, r))
+	var arcs := int(180.0 / ARC_STEP_DEGREES)
+	for i in arcs:
+		var a := deg_to_rad(90.0 + ARC_STEP_DEGREES * float(i))
+		pts.append(Vector3(-half + r * cos(a), 0.0, r * sin(a)))
+	for i in 2 * n:
+		pts.append(Vector3(-half + STRAIGHT_METRES * float(i) / float(2 * n), 0.0, -r))
+	for i in arcs:
+		var a := deg_to_rad(270.0 + ARC_STEP_DEGREES * float(i))
+		pts.append(Vector3(half + r * cos(a), 0.0, r * sin(a)))
+	for i in n:
+		pts.append(Vector3(half - half * float(i) / float(n), 0.0, r))
+	return pts
 
 
 ## A closed Catmull-Rom loop through the points, as a Curve3D whose last point is its first.
@@ -75,26 +90,26 @@ func frame_at(at: float, lateral: float) -> Transform3D:
 	return Transform3D(Basis(left, Vector3.UP, forward), here + left * lateral)
 
 
+## The road: one ribbon of the whole loop, the packed-sand strip with a kerb on each side. The shader draws everything from two
+## numbers, the lateral offset across the ribbon (UV x) and the metres along the loop (UV y): the tyre grooves, the kerb blocks
+## and the boardwalk on the finish straight, so nothing here depends on how finely the ribbon is cut.
 func _ribbon() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var step := 1.0
-	var count := int(lap / step)
+	var half := HALF_WIDTH + KERB_WIDTH
+	var count := int(ceil(lap / 1.0))
 	var rows: Array = []
 	for i in count + 1:
-		var o := float(i) * step
+		var o := lap * float(i) / float(count)
 		var f := frame_at(o, 0.0)
-		var d := minf(absf(o), absf(lap - o))
-		var board := 1.0 if d < BOARDWALK_HALF else 0.0
-		var blend := clampf((BOARDWALK_HALF + 3.0 - d) / 6.0, 0.0, 1.0)
-		rows.append([f.origin - f.basis.x * HALF_WIDTH + Vector3.UP * 0.02, f.origin + f.basis.x * HALF_WIDTH + Vector3.UP * 0.02, o, blend])
+		var lift := Vector3.UP * ROAD_LIFT
+		rows.append([f.origin - f.basis.x * half + lift, f.origin + f.basis.x * half + lift, o])
 	for i in count:
 		var a: Array = rows[i]
 		var b: Array = rows[i + 1]
-		var corners := [[a[1], 0.0, a[2], a[3]], [a[0], 1.0, a[2], a[3]], [b[0], 1.0, b[2], b[3]], [b[1], 0.0, b[2], b[3]]]
+		var corners := [[a[1], 0.0, a[2]], [a[0], 1.0, a[2]], [b[0], 1.0, b[2]], [b[1], 0.0, b[2]]]
 		for idx in [0, 2, 1, 0, 3, 2]:
 			var v: Array = corners[idx]
-			st.set_color(Color(v[3], 0.0, 0.0))
 			st.set_uv(Vector2(v[1], v[2]))
 			st.set_normal(Vector3.UP)
 			st.add_vertex(v[0])
@@ -103,6 +118,10 @@ func _ribbon() -> void:
 	instance.mesh = mesh
 	var mat := ShaderMaterial.new()
 	mat.shader = TRACK_SHADER
+	mat.set_shader_parameter(&"half_width", HALF_WIDTH)
+	mat.set_shader_parameter(&"kerb_width", KERB_WIDTH)
+	mat.set_shader_parameter(&"boardwalk_half", BOARDWALK_HALF)
+	mat.set_shader_parameter(&"lap", lap)
 	instance.material_override = mat
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)

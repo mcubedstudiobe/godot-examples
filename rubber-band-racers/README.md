@@ -1,6 +1,7 @@
 # Rubber-band racers
 
-Four plush racers in wooden soapbox carts drive eight laps of a sunny beach track. You drive the yellow cart. The other three are
+Four plush racers in wooden soapbox carts drive three laps of a stadium-shaped sunny beach track: a packed-sand road with kerbs, rope-and-post borders and a boardwalk
+stretch. You drive the blue cart. The other three are
 rivals, and an invisible rope keeps the race close without ever showing: each rival's top speed is nudged by how far it is from
 you along the path. Four steps build the rope:
 
@@ -29,11 +30,11 @@ The track, the beach and the carts are built in code, and the sounds are public-
 | K | Skip the race clock ahead 10 seconds. |
 | J | Skip the race clock ahead 1 second. |
 | E | Skip to the last stretch before the finish. |
-| C | Switch between the follow camera and the finish-line camera. |
+| C | Cycle the cameras: follow, high overview of the whole field, and the finish-line camera. |
 | H | Show or hide the guide. |
 
 A full race takes about four minutes, because the rope can only cancel differences in pace and the plain race needs time to
-spread out. The skip keys run the same fixed step without drawing frames, with your throttle held as it is, so you can reach the
+spread out (about 23 seconds first to last). The skip keys run the same fixed step without drawing frames, with your throttle held as it is, so you can reach the
 interesting stretches fast. Press **0** and hold the throttle to see the plain race, then add **1**, **2**, **3** and **4** one at
 a time.
 

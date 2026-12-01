@@ -1,19 +1,19 @@
 shader_type sky;
 #include "res://noise.gdshaderinc"
-// A bright seaside sky: deep blue overhead fading to a pale, warm haze at the horizon, a few round white cumulus clouds that
-// drift slowly across it, and below the horizon the same haze the distant sea fades into.
+// A bright seaside sky: a deep, clear blue overhead fading to a lighter blue at a crisp horizon, a few round white cumulus clouds
+// that drift slowly across it, and below the horizon the blue the distant sea meets.
 
-uniform vec3 zenith : source_color = vec3(0.05, 0.32, 0.86);
-uniform vec3 upper : source_color = vec3(0.16, 0.5, 0.95);
-uniform vec3 horizon : source_color = vec3(0.74, 0.88, 0.97);
-uniform vec3 haze : source_color = vec3(0.66, 0.84, 0.95);
+uniform vec3 zenith : source_color = vec3(0.02, 0.22, 0.78);
+uniform vec3 upper : source_color = vec3(0.08, 0.42, 0.93);
+uniform vec3 horizon : source_color = vec3(0.50, 0.76, 0.96);
+uniform vec3 haze : source_color = vec3(0.30, 0.62, 0.90);
 uniform float drift_speed = 0.006;
 
 void sky() {
 	vec3 d = EYEDIR;
 	float h = d.y;
-	vec3 col = mix(horizon, upper, smoothstep(0.0, 0.32, h));
-	col = mix(col, zenith, smoothstep(0.25, 0.95, h));
+	vec3 col = mix(horizon, upper, smoothstep(0.0, 0.22, h));
+	col = mix(col, zenith, smoothstep(0.2, 0.85, h));
 	if (h < 0.0) {
 		col = mix(horizon, haze, smoothstep(0.0, 0.12, -h));
 	} else {

@@ -7,9 +7,9 @@ render_mode cull_back, specular_schlick_ggx;
 // reflected by the material's low roughness, so the surface only needs the ripples' normals.
 
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
-uniform vec3 shallow : source_color = vec3(0.50, 0.95, 0.86);
-uniform vec3 mid : source_color = vec3(0.07, 0.74, 0.82);
-uniform vec3 deep : source_color = vec3(0.02, 0.36, 0.70);
+uniform vec3 shallow : source_color = vec3(0.25, 0.92, 0.82);
+uniform vec3 mid : source_color = vec3(0.0, 0.64, 0.84);
+uniform vec3 deep : source_color = vec3(0.0, 0.22, 0.62);
 uniform vec3 foam_colour : source_color = vec3(1.0, 1.0, 0.97);
 uniform float ripple_scale = 0.45;
 uniform float ripple_strength = 0.07;
@@ -66,13 +66,13 @@ void fragment() {
 	// Glints: sparse bright points that drift over the swells, more of them toward the horizon.
 	float g1 = vnoise(p * 1.5 + vec2(t * 0.5, t * 0.3));
 	float g2 = vnoise(p * 1.1 - vec2(t * 0.4, -t * 0.25) + 6.0);
-	float glint = smoothstep(0.62, 0.9, g1 * g2 * 1.6) * smoothstep(0.4, 2.0, dep) * (1.0 - smoothstep(60.0, 220.0, dist));
+	float glint = smoothstep(0.72, 0.95, g1 * g2 * 1.6) * smoothstep(0.4, 2.0, dep) * (1.0 - smoothstep(60.0, 220.0, dist));
 	float grazing = pow(1.0 - clamp(dot(nv, normalize(VIEW)), 0.0, 1.0), 2.0);
 
 	ALBEDO = mix(col, foam_colour, foam);
-	EMISSION = vec3(1.0, 0.97, 0.88) * glint * (0.15 + 0.4 * grazing);
-	ROUGHNESS = mix(0.05, 0.6, foam);
-	SPECULAR = 0.4;
+	EMISSION = vec3(1.0, 0.97, 0.88) * glint * (0.05 + 0.2 * grazing);
+	ROUGHNESS = mix(0.3, 0.6, foam);
+	SPECULAR = 0.25;
 	METALLIC = 0.0;
 	ALPHA = clamp(mix(0.22, 1.0, smoothstep(0.0, 1.0, dep)) + foam, 0.0, 1.0);
 }
