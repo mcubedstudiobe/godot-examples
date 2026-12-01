@@ -16,8 +16,8 @@ converted to mono, 48 kHz, 16-bit.
 ## How they were chosen and made
 
 You cannot listen to a sound in a build log, so each was chosen and checked by measurement: its spectral centroid, how much of its
-energy sits above 4 kHz, how fast it decays, and where its onsets fall. Every sound that repeats has to be short, dull and quiet; the
-owner has twice objected to repeated sounds that grate. Nothing below has more than a few percent of its energy above 4 kHz except
+energy sits above 4 kHz, how fast it decays, and where its onsets fall. Every sound that repeats has to be short, dull and quiet,
+because a repeated bright sound grates. Nothing below has more than a few percent of its energy above 4 kHz except
 the birds, which are the song band of a recording and play far under everything else.
 
 - `tick.wav`: the soft glass tick that ends each wobble, 0.16 s. It repeats up to three times a throw, so it has to be dull. The
