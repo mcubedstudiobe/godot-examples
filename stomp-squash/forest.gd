@@ -18,13 +18,25 @@ const STEP_NAMES := [
 const SEED := 20261201
 const DYE_AMOUNT := 0.85
 
-## The camera: the point it looks at follows the plush (`cam_follow` is how fast it catches up, `cam_reach` how far ahead of the
-## plush, the way it faces, the point leads), and the camera sits `cam_offset` from that point. Two set-ups, a wide one for a
-## landscape screen and a tall one for a portrait screen.
+## The camera: the point it looks at follows the plush along the course (`reach` is how far ahead of it, the way it faces, the point
+## leads), and the camera sits `offset` from that point. Two set-ups, a wide one for a landscape screen and a tall one for a
+## portrait screen.
+##
+## Up and down it follows with a dead zone: the camera stays at its resting height while the plush hops about, and rises only when
+## the top of the plush's head would climb above `head_limit` (a share of the screen's height, kept clear of the heading the video
+## puts there). It looks a little ahead of where the plush will be, so it starts to rise before the head gets there, and it settles
+## back slowly once the plush is down again. The resting height `look_y` is what puts the ground line clear of the captions.
 const RIGS := {
-	"wide": {"offset": Vector3(0.0, 0.9, 7.4), "look_y": 0.2, "fov": 34.0, "keep_width": false, "reach": 1.3, "follow_y": 0.9},
-	"tall": {"offset": Vector3(0.0, 0.8, 5.7), "look_y": 0.45, "fov": 38.0, "keep_width": true, "reach": 0.9, "follow_y": 0.75},
+	"wide": {"offset": Vector3(0.0, 0.9, 9.3), "look_y": 0.35, "fov": 34.0, "keep_width": false, "reach": 1.5, "head_limit": 0.215},
+	"tall": {"offset": Vector3(0.0, 0.8, 5.9), "look_y": 0.5, "fov": 38.0, "keep_width": true, "reach": 0.9, "head_limit": 0.2},
 }
+## The top of the plush's head above its feet, the point the follow keeps clear of the limit.
+const HEAD_TOP := 1.95
+## How far ahead (seconds) the camera looks at where the head is going, how fast it settles back, and the dead band (a share of
+## the screen's height) between the limit and where it starts to settle.
+const RISE_LOOKAHEAD := 0.14
+const SETTLE_RATE := 2.2
+const SETTLE_BAND := 0.12
 
 var scenery := Scenery.new()
 var hero := Hero.new()
@@ -42,10 +54,9 @@ var cam_fov := 34.0
 var cam_keep_width := false
 var cam_reach := 1.5
 var cam_follow := 7.0
-## How fast the camera catches up with the plush's height, a little quicker than along the course so a jump stays in the picture.
-var cam_follow_v := 11.0
-var cam_follow_y := 0.28
+var cam_head_limit := 0.215
 var cam_override := false
+var support_y := 0.0
 var look_at_x := 0.0
 var look_at_y := 1.25
 var facing := 1.0
@@ -100,7 +111,8 @@ func reset() -> void:
 	_pick_camera()
 	facing = 1.0
 	look_at_x = hero.position.x + cam_reach
-	look_at_y = cam_look_y
+	support_y = hero.position.y
+	look_at_y = cam_look_y + support_y * 0.8
 	_place_camera()
 	_place_hud()
 	guide.text = "A / D walk    Space jump    0 to 5 add a step    Tab next spot    R reset    H hide this\nstep %d  ·  %s" % [stomp.step, STEP_NAMES[stomp.step]]
@@ -116,7 +128,7 @@ func _pick_camera() -> void:
 	cam_fov = rig["fov"]
 	cam_keep_width = rig["keep_width"]
 	cam_reach = rig["reach"]
-	cam_follow_y = rig["follow_y"]
+	cam_head_limit = rig["head_limit"]
 
 
 func _place_camera() -> void:
@@ -157,15 +169,32 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	# The look point follows the plush, leading it a little in the way it faces. The frame's own delta is used, so a game held
-	# for a few frames holds the camera too.
+	# The look point follows the plush along the course, leading it a little in the way it faces. The frame's own delta is used,
+	# so a game held for a few frames holds the camera too.
 	if absf(hero.velocity.x) > 0.3:
 		facing = signf(hero.velocity.x)
 	var ahead := hero.position.x + cam_reach * facing
-	var catch := 1.0 - exp(-cam_follow * delta)
-	look_at_x = lerpf(look_at_x, ahead, catch)
-	look_at_y = lerpf(look_at_y, cam_look_y + cam_follow_y * hero.position.y, 1.0 - exp(-cam_follow_v * delta))
+	look_at_x = lerpf(look_at_x, ahead, 1.0 - exp(-cam_follow * delta))
+	if hero.on_world:
+		support_y = lerpf(support_y, hero.position.y, 1.0 - exp(-4.0 * delta))
+	_follow_height(delta)
 	_place_camera()
+
+
+## The dead-zone follow up and down, see RIGS: rise only as far as it takes to keep the head under the limit, settle back after.
+func _follow_height(delta: float) -> void:
+	_place_camera()
+	var rest := cam_look_y + support_y * 0.8
+	var size := get_viewport().get_visible_rect().size
+	var top := hero.position + Vector3(0.0, HEAD_TOP, 0.0)
+	top.y += hero.velocity.y * RISE_LOOKAHEAD - 0.5 * Hero.GRAVITY * RISE_LOOKAHEAD * RISE_LOOKAHEAD
+	var screen_y := camera.unproject_position(top).y
+	var limit := cam_head_limit * size.y
+	if screen_y < limit:
+		var per_metre := absf(camera.unproject_position(top - Vector3(0.0, 1.0, 0.0)).y - screen_y)
+		look_at_y += (limit - screen_y) / maxf(per_metre, 1.0)
+	elif screen_y > limit + SETTLE_BAND * size.y:
+		look_at_y = lerpf(look_at_y, rest, 1.0 - exp(-SETTLE_RATE * delta))
 
 
 func _on_scored(points: int, chain: int, at: Vector3) -> void:

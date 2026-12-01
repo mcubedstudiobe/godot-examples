@@ -8,6 +8,7 @@ uniform vec3 tip_colour : source_color = vec3(0.7, 0.45, 0.22);
 uniform vec3 rim_colour : source_color = vec3(1.0, 0.72, 0.4);
 uniform float rows = 9.0;
 uniform float columns = 11.0;
+uniform float lift = 0.0;
 
 void fragment() {
 	float row = floor(UV.y * rows);
@@ -26,9 +27,10 @@ void fragment() {
 	// A dark seam between scales.
 	float seam = 1.0 - smoothstep(0.0, 0.07, width) ;
 	col = mix(col, base_colour * 0.3, seam * 0.7);
+	col = mix(col, min(col * 1.45 + vec3(0.07, 0.04, 0.0), vec3(1.0)), lift);
 	ALBEDO = col;
 	ROUGHNESS = 0.75;
 	SPECULAR = 0.3;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.4);
-	EMISSION = rim_colour * rim * 0.45 + col * 0.06;
+	EMISSION = rim_colour * rim * (0.45 + 0.7 * lift) + col * 0.06;
 }

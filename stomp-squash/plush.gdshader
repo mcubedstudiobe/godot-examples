@@ -12,6 +12,7 @@ uniform vec3 rim_colour : source_color = vec3(1.0, 0.72, 0.38);
 uniform float rim_scale = 1.0;
 uniform float flash = 0.0;
 uniform float hurt = 0.0;
+uniform float lift = 0.0;
 
 void fragment() {
 	vec3 fabric = plush_colour(UV);
@@ -26,11 +27,13 @@ void fragment() {
 	fabric = mix(fabric, dye * (0.25 + luma * 1.55), dyed);
 	vec3 body = fabric;
 	body = mix(body, vec3(0.85, 0.15, 0.1), hurt * 0.38);
+	body = mix(body, min(body * 1.3 + vec3(0.06), vec3(1.0)), lift);
 	ALBEDO = body;
 	NORMAL_MAP = texture(normal_texture, UV).xyz;
 	EMISSION = mix(vec3(1.0), ALBEDO, 0.75) * clamp(smoothstep(0.6, 0.7, fresnel(1.0, NORMAL, VIEW)) * NORMAL.y, 0.0, 1.0) * 0.5;
 	EMISSION += rim_colour * smoothstep(0.7, 0.97, fresnel(2.0, NORMAL, VIEW)) * 0.6 * rim_scale;
 	EMISSION += vec3(0.12, 0.0, 0.0) * hurt;
+	EMISSION += vec3(0.5, 0.36, 0.16) * lift * 0.5 * smoothstep(0.35, 0.95, fresnel(2.0, NORMAL, VIEW));
 	EMISSION = mix(EMISSION, vec3(2.4), flash);
 	ALBEDO = mix(ALBEDO, vec3(0.0), flash);
 	ROUGHNESS = 0.8;

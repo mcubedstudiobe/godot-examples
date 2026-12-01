@@ -56,5 +56,5 @@ The plush never dances. A side touch gives a flinch, a small knock back and a fl
 | The notes | One `AudioStreamPlayer` per step, each with a fixed `pitch_scale` of `2^(semitones/12)`. |
 | The enemies | [foe.gd](foe.gd): a plush in a pinecone helmet that waddles back and forth and faces the camera. A squashed enemy has its helmet knocked back so its face still reads. |
 | The forest | [scenery.gd](scenery.gd) builds the floor, the leaves ([leaf_mesh.gd](leaf_mesh.gd)), the log, the trunks, the acorns and mushrooms, the haze, the light shafts and the drifting leaves, with a warm key light, an amber rim and a soft fill. [course.gd](course.gd) holds where everything stands. |
-| The camera | [forest.gd](forest.gd): a side camera that follows the plush with a little lead and follows its height, with depth of field on the far trunks. It picks a wide set-up for a landscape window and a tall one for a portrait window. |
+| The camera | [forest.gd](forest.gd): a side camera that follows the plush with a little lead and follows its height only when the head would leave the frame (a dead zone), with depth of field on the far trunks. It picks a wide set-up for a landscape window and a tall one for a portrait window. |
 | The interface | [hud.gd](hud.gd) draws the score and the popup numbers on a 480 by 270 canvas, scaled up. |

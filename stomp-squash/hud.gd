@@ -14,6 +14,9 @@ const POPUP_RISE := 20.0
 const POPUP_FADE_SECONDS := 0.3
 const POPUP_FONT := 20
 const EDGE_MARGIN := 4.0
+## When a newer number appears an older one lifts away and fades over this long, so two numbers never sit on each other.
+const SUPERSEDED_SECONDS := 0.2
+const SUPERSEDED_LIFT := 16.0
 const POPUP_FONT_PER_CHAIN := 3
 const POPUP_FONT_MAX := 34
 const CREAM := Color("#fff2d0")
@@ -52,6 +55,9 @@ func reset() -> void:
 func score(points: int, chain: int, at: Vector3, side: float) -> void:
 	total += points
 	roll_rate = maxf(float(total) - shown, 1.0) / ROLL_SECONDS
+	for old in popups:
+		if not old.has("replaced_at"):
+			old["replaced_at"] = old["age"]
 	popups.append({"points": points, "chain": chain, "at": at, "age": 0.0, "side": side})
 
 
@@ -62,8 +68,15 @@ func _process(delta: float) -> void:
 		shown = minf(shown + roll_rate * real, float(total))
 	for popup in popups:
 		popup["age"] = float(popup["age"]) + real
-	popups = popups.filter(func(p: Dictionary) -> bool: return float(p["age"]) < POPUP_SECONDS)
+	popups = popups.filter(func(p: Dictionary) -> bool: return float(p["age"]) < _life(p))
 	queue_redraw()
+
+
+## How long a number lives: its own time, or less if a newer number replaced it.
+func _life(popup: Dictionary) -> float:
+	if popup.has("replaced_at"):
+		return minf(POPUP_SECONDS, float(popup["replaced_at"]) + SUPERSEDED_SECONDS)
+	return POPUP_SECONDS
 
 
 func _draw() -> void:
@@ -98,6 +111,10 @@ func _draw_popup(popup: Dictionary) -> void:
 	var scale_now := 1.0 + 0.7 * pow(1.0 - pop, 2.0) * (1.0 + 0.5 * sin(pop * PI))
 	var rise := POPUP_RISE * ease(clampf(age / POPUP_SECONDS, 0.0, 1.0), 0.45)
 	var alpha := clampf((POPUP_SECONDS - age) / POPUP_FADE_SECONDS, 0.0, 1.0)
+	if popup.has("replaced_at"):
+		var gone := clampf((age - float(popup["replaced_at"])) / SUPERSEDED_SECONDS, 0.0, 1.0)
+		alpha = minf(alpha, 1.0 - gone)
+		rise += SUPERSEDED_LIFT * gone
 	var world: Vector3 = popup["at"] + Vector3(0.85 * float(popup["side"]), 0.2, 0.0)
 	var at := camera.unproject_position(world) + Vector2(0.0, -rise)
 	var text := "+%s" % _thousands(int(popup["points"]))

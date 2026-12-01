@@ -11,14 +11,14 @@ signal landed
 const RUN_SPEED := 4.2
 const RUN_ACCEL := 40.0
 const AIR_ACCEL := 22.0
-const JUMP_SPEED := 8.0
+const JUMP_SPEED := 7.0
 const GRAVITY := 22.0
 ## The plush is drawn this much larger than its collision capsule, so it reads on a phone.
-const PLUSH_SCALE := 1.1
+const PLUSH_SCALE := 1.0
 ## How the plush stands: turned this far towards the camera as it faces its way.
 const FACE_TOWARDS_CAMERA := 0.7
-const CAPSULE_RADIUS := 0.34
-const CAPSULE_HEIGHT := 1.25
+const CAPSULE_RADIUS := 0.31
+const CAPSULE_HEIGHT := 1.14
 ## A touch from the side: how far and how high it throws the plush back, how long it can not steer, how long it can not be hurt again.
 const KNOCK_SPEED := 3.4
 const KNOCK_HOP := 3.6

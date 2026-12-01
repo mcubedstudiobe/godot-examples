@@ -8,11 +8,11 @@ enum State { WALK, WARY, SQUASHED, GONE }
 
 const WALK_SPEED := 0.62
 const GRAVITY := 22.0
-const PLUSH_SCALE := 0.7
+const PLUSH_SCALE := 0.62
 const FACE_TOWARDS_CAMERA := 0.7
 ## The capsule reaches to the top of the helmet, which is the head the player lands on.
-const CAPSULE_RADIUS := 0.28
-const CAPSULE_HEIGHT := 1.02
+const CAPSULE_RADIUS := 0.25
+const CAPSULE_HEIGHT := 0.9
 const WADDLE_HZ := 2.6
 const WADDLE_SHARE := 0.55
 ## How long it stands and glares after it pops back up, and after it bumps the player.
@@ -27,6 +27,20 @@ const HELMET_TIP_DEGREES := 70.0
 const HELMET_TIP_RATE := 9.0
 const HELMET_TIP_SHIFT := Vector3(0.0, 0.04, -0.16)
 const POP_HOP := 0.16
+## The helmet was drawn for a plush of this scale; it is scaled with the plush it sits on.
+const HELMET_DRAWN_FOR := 0.7
+## The dazed spell while flat: how fast the head sways, and the stars circling above it (their count, orbit and size, in metres,
+## and how many turns a second).
+const DAZE_SWAY_DEGREES := 11.0
+const DAZE_SWAY_HZ := 1.3
+const STAR_COUNT := 3
+const STAR_ORBIT := Vector2(0.36, 0.1)
+const STAR_SIZE := 0.125
+const STAR_HEIGHT := 0.62
+const STAR_TURNS_PER_SECOND := 0.9
+const STAR_COLOUR := Color("#ffe27a")
+## While flat the enemy is lit brighter, so it still stands out from the leaves it lies on.
+const DAZE_LIFT := 0.55
 
 const PLUSH_SCENE := preload("res://plush.tscn")
 const HELMET_SHADER := preload("res://pinecone.gdshader")
@@ -35,6 +49,10 @@ var stomp: Stomp
 var visual := Node3D.new()
 var plush: Plush
 var helmet := Node3D.new()
+var helmet_material := ShaderMaterial.new()
+var stars := Node3D.new()
+var daze := 0.0
+var star_clock := 0.0
 ## 0 to 1: how far the helmet is knocked back off the face.
 var helmet_tip := 0.0
 var state := State.WALK
@@ -80,6 +98,7 @@ func _ready() -> void:
 	plush.set_dye(dye, 0.85)
 	_no_cast_shadow(plush)
 	_make_helmet()
+	_make_stars()
 	reset()
 
 
@@ -104,6 +123,10 @@ func reset() -> void:
 	plush.update_mouth()
 	helmet.visible = true
 	helmet_tip = 0.0
+	daze = 0.0
+	star_clock = 0.0
+	stars.visible = false
+	_set_lift(0.0)
 
 
 func kill_tweens() -> void:
@@ -120,6 +143,10 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 		move_and_slide()
+		if state == State.SQUASHED:
+			# Flat and dazed, it faces the camera, so both eyes are seen.
+			yaw = lerp_angle(yaw, 0.0, 0.2)
+			plush.rotation.y = yaw
 		return
 	var walking := state == State.WALK
 	if state == State.WARY:
@@ -213,6 +240,38 @@ func _process(delta: float) -> void:
 	helmet_tip = move_toward(helmet_tip, 1.0 if state == State.SQUASHED else 0.0, delta * HELMET_TIP_RATE)
 	plush.motion.rider_extra[0] = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-HELMET_TIP_DEGREES) * helmet_tip), HELMET_TIP_SHIFT * helmet_tip)
 	plush.update_mouth()
+	_daze(delta)
+
+
+## The dazed spell: while flat the head sways, stars circle above it and the plush is lit brighter. All of it runs on real time
+## (the hold in the middle of a stomp must not freeze the stars), and none of it touches the Visual's scale.
+func _daze(delta: float) -> void:
+	var real := RealTime.seconds(delta)
+	daze = move_toward(daze, 1.0 if state == State.SQUASHED else 0.0, real * 6.0)
+	stars.visible = daze > 0.01
+	if not stars.visible:
+		_set_lift(0.0)
+		plush.motion.tilt = 0.0
+		return
+	star_clock += real
+	_set_lift(daze * DAZE_LIFT)
+	plush.motion.tilt = daze * DAZE_SWAY_DEGREES * sin(star_clock * TAU * DAZE_SWAY_HZ)
+	for i in STAR_COUNT:
+		var star := stars.get_child(i) as Node3D
+		var angle := (star_clock * STAR_TURNS_PER_SECOND + float(i) / float(STAR_COUNT)) * TAU
+		star.position = Vector3(cos(angle) * STAR_ORBIT.x, STAR_HEIGHT * visual_height() + sin(angle) * STAR_ORBIT.y, sin(angle) * 0.12)
+		star.rotation.z = star_clock * 3.0 + float(i)
+		star.scale = Vector3.ONE * daze
+
+
+## How tall the flattened enemy stands, so the stars circle just above its helmet.
+func visual_height() -> float:
+	return maxf(visual.scale.y, 0.5) * 1.55
+
+
+func _set_lift(amount: float) -> void:
+	plush.tint.set_shader_parameter(&"lift", amount)
+	helmet_material.set_shader_parameter(&"lift", amount)
 
 
 func _calm() -> void:
@@ -229,13 +288,14 @@ func _make_helmet() -> void:
 	])
 	var shell := MeshInstance3D.new()
 	shell.mesh = Lathe.mesh(profile, 40, true)
-	var material := ShaderMaterial.new()
-	material.shader = HELMET_SHADER
-	shell.material_override = material
+	helmet_material.shader = HELMET_SHADER
+	shell.material_override = helmet_material
 	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	helmet.add_child(shell)
 	add_child(helmet)
-	helmet.position = Vector3(0.0, 0.96, -0.02)
+	var fit := PLUSH_SCALE / HELMET_DRAWN_FOR
+	helmet.position = Vector3(0.0, 0.96, -0.02) * fit
+	helmet.scale = Vector3.ONE * fit
 	helmet.rotation = Vector3(deg_to_rad(-4.0), 0.0, 0.0)
 	plush.motion.follow(&"DEF-head", helmet)
 
@@ -245,3 +305,38 @@ func _no_cast_shadow(node: Node) -> void:
 		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for child in node.get_children():
 		_no_cast_shadow(child)
+
+
+## The dazed stars: small flat five-point stars, unlit and warm, drawn on both faces so they are seen from any side. They are
+## children of the enemy, not of its Visual, so the squash never squashes them.
+func _make_stars() -> void:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	points.append(Vector3.ZERO)
+	for i in 10:
+		var angle := float(i) / 10.0 * TAU + PI * 0.5
+		var radius := STAR_SIZE if i % 2 == 0 else STAR_SIZE * 0.42
+		points.append(Vector3(cos(angle) * radius, sin(angle) * radius, 0.0))
+	for i in 10:
+		normals.append(Vector3.BACK)
+		indices.append_array([0, 1 + i, 1 + (i + 1) % 10])
+	normals.append(Vector3.BACK)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = STAR_COLOUR
+	for i in STAR_COUNT:
+		var star := MeshInstance3D.new()
+		star.mesh = mesh
+		star.material_override = material
+		star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stars.add_child(star)
+	add_child(stars)

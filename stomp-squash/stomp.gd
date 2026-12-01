@@ -35,8 +35,8 @@ const FLAT_SECONDS := 1.25
 const HIT_STOP_FRAMES := 6
 const HIT_STOP_SCALE := 0.03
 ## Step four: the bounce's speed, and its speed while jump is held. Gravity is Hero.GRAVITY.
-const BOUNCE_SPEED := 7.0
-const BOUNCE_HELD_SPEED := 8.6
+const BOUNCE_SPEED := 4.2
+const BOUNCE_HELD_SPEED := 5.2
 ## Step five: the first stomp's score (it doubles with each stomp in a chain) and each stomp's note, in semitones above the first.
 const SCORE_BASE := 100
 const NOTE_SEMITONES := [0, 2, 4, 5, 7, 9, 11, 12]

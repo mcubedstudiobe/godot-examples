@@ -13,31 +13,31 @@ const THICKNESS := 0.4
 ## The giant leaves: a name, where the leaf's stem and tip are along x, how high its top is, how wide it is front to back, and
 ## whether it points left (-1) or right (1). The leaf lies on a few acorns, so its underside is open.
 const LEAVES := [
-	{"name": &"leaf_one", "x0": 2.3, "x1": 6.0, "top": 0.36, "width": 2.0, "dir": 1.0, "seed": 0.11},
-	{"name": &"leaf_two", "x0": 16.6, "x1": 19.8, "top": 0.34, "width": 1.9, "dir": -1.0, "seed": 0.47},
-	{"name": &"leaf_three", "x0": 27.2, "x1": 31.4, "top": 0.5, "width": 2.1, "dir": 1.0, "seed": 0.83},
+	{"name": &"leaf_one", "x0": 2.3, "x1": 6.0, "top": 0.3, "width": 2.0, "dir": 1.0, "seed": 0.11},
+	{"name": &"leaf_two", "x0": 24.0, "x1": 27.2, "top": 0.34, "width": 1.9, "dir": -1.0, "seed": 0.47},
+	{"name": &"leaf_three", "x0": 29.4, "x1": 33.6, "top": 0.46, "width": 2.1, "dir": 1.0, "seed": 0.83},
 ]
 
 ## The mossy log: its left and right end, and the height of its top.
-const LOG := {"x0": 34.2, "x1": 38.4, "top": 0.82}
+const LOG := {"x0": 35.6, "x1": 39.8, "top": 0.7}
 
 ## The enemies: where each one stands (on the floor, or on a leaf's top), how far it walks either way, which way it starts
 ## and what colour its plush is dyed. Walking is slow and short, so a stomp is easy to line up.
 const FOES := [
-	{"x": 4.4, "y": 0.36, "range": 0.45, "dir": 1.0, "dye": "#8f4fa8"},   # on the first leaf: the plain stomp
-	{"x": 9.6, "y": 0.0, "range": 0.4, "dir": -1.0, "dye": "#2f9c8e"},    # the open floor: a stomp from above
-	{"x": 13.8, "y": 0.0, "range": 0.45, "dir": -1.0, "dye": "#c8683a"},   # the open floor: the side touch
-	{"x": 16.4, "y": 0.0, "range": 0.35, "dir": 1.0, "dye": "#8f4fa8"},    # the chain: four in a row
-	{"x": 18.6, "y": 0.34, "range": 0.35, "dir": -1.0, "dye": "#2f9c8e"},  # on the second leaf
-	{"x": 21.0, "y": 0.0, "range": 0.35, "dir": 1.0, "dye": "#c8683a"},
-	{"x": 23.4, "y": 0.0, "range": 0.35, "dir": -1.0, "dye": "#8f4fa8"},
+	{"x": 4.4, "y": 0.3, "range": 0.4, "dir": 1.0, "dye": "#8f4fa8"},     # on the first leaf: the plain stomp
+	{"x": 9.6, "y": 0.0, "range": 0.35, "dir": -1.0, "dye": "#2f9c8e"},   # the open floor: a stomp from above
+	{"x": 13.8, "y": 0.0, "range": 0.4, "dir": -1.0, "dye": "#c8683a"},   # the open floor: the side touch
+	{"x": 17.0, "y": 0.0, "range": 0.3, "dir": 1.0, "dye": "#8f4fa8"},    # the chain: four in a row, close together
+	{"x": 18.7, "y": 0.0, "range": 0.3, "dir": -1.0, "dye": "#2f9c8e"},
+	{"x": 20.4, "y": 0.0, "range": 0.3, "dir": 1.0, "dye": "#c8683a"},
+	{"x": 22.1, "y": 0.0, "range": 0.3, "dir": -1.0, "dye": "#8f4fa8"},
 ]
 
 ## Where the plush starts for each spot the tutorial picks (Tab cycles them).
 const STARTS := {
-	&"hook": Vector3(2.7, 0.36, 0.0),
+	&"hook": Vector3(2.7, 0.3, 0.0),
 	&"open": Vector3(6.9, 0.0, 0.0),
-	&"chain": Vector3(14.0, 0.0, 0.0),
+	&"chain": Vector3(14.8, 0.0, 0.0),
 }
 const START_ORDER := [&"hook", &"open", &"chain"]
 
