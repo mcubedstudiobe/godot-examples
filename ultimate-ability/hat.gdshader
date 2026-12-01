@@ -27,5 +27,7 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = 0.85;
 	float f2 = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
-	EMISSION = rim_colour * f2 * 0.35 + col * 0.04;
+	// The underside of a cap in the air faces away from every light, so it gets a little of its own colour back.
+	float under = clamp(-(INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.0, 1.0);
+	EMISSION = rim_colour * f2 * 0.35 + col * (0.04 + 0.3 * under);
 }

@@ -24,7 +24,7 @@ const SEED := 20261201
 const CASTER_AT := Vector3(-1.2, 0.0, 1.2)
 const CASTER_YAW := 82.0
 ## The trainees, nearest the camera first, and the way their bodies face.
-const TRAINEE_AT := [Vector3(0.7, 0.0, 0.2), Vector3(1.45, 0.0, -0.1), Vector3(2.2, 0.0, -0.4)]
+const TRAINEE_AT := [Vector3(0.7, 0.0, -0.35), Vector3(1.65, 0.0, 0.35), Vector3(2.6, 0.0, -0.35)]
 const TRAINEE_YAW := -62.0
 const TRAINEE_SCALE := [1.0, 0.96, 1.04]
 const TRAINEE_ARMOUR := [Color("#2e6f78"), Color("#a8742c"), Color("#7b2f4e")]
@@ -34,13 +34,13 @@ const THUMP_DB := -8.0
 ## to look at, a field of view and whether that field of view is kept across the width) and where everyone stands. The tall
 ## screen has little width, so the trainees stand in a line that runs away from the camera instead of across it.
 const RIGS := {
-	"wide": {"pos": Vector3(0.0, 1.55, 6.6), "look": Vector3(0.45, 1.0, 0.0), "fov": 34.0, "keep_width": false,
-			"caster": CASTER_AT, "caster_yaw": CASTER_YAW, "trainees": TRAINEE_AT, "trainee_yaws": [TRAINEE_YAW, TRAINEE_YAW, TRAINEE_YAW],
-			"blows": [Vector3(0.4, 0.0, 0.9), Vector3(1.0, 0.0, 0.0), Vector3(1.0, 0.0, -0.3)]},
-	"tall": {"pos": Vector3(0.0, 1.05, 5.5), "look": Vector3(0.15, 0.8, 0.3), "fov": 52.0, "keep_width": true,
-			"caster": Vector3(-0.55, 0.0, 1.4), "caster_yaw": 120.0,
-			"trainees": [Vector3(0.45, 0.0, 0.8), Vector3(0.95, 0.0, 0.0), Vector3(0.1, 0.0, -0.8)], "trainee_yaws": [-20.0, -35.0, -10.0],
-			"blows": [Vector3(0.9, 0.0, 0.45), Vector3(1.0, 0.0, 0.1), Vector3(1.0, 0.0, -0.6)]},
+	"wide": {"pos": Vector3(-0.3, 1.55, 6.6), "look": Vector3(0.15, 1.0, 0.0), "fov": 35.0, "keep_width": false, "push_aim": 0.12,
+			"caster": CASTER_AT, "caster_yaw": CASTER_YAW, "trainees": TRAINEE_AT, "trainee_yaws": [TRAINEE_YAW, -25.0, TRAINEE_YAW],
+			"blows": [Vector3(0.6, 0.0, 0.8), Vector3(0.8, 0.0, 0.6), Vector3(0.6, 0.0, -0.8)], "lying_yaws": [TRAINEE_YAW, -55.0, TRAINEE_YAW]},
+	"tall": {"pos": Vector3(0.15, 1.5, 5.8), "look": Vector3(0.45, 0.75, 0.2), "fov": 61.0, "keep_width": true, "push_aim": 0.1,
+			"caster": Vector3(-0.9, 0.0, 1.2), "caster_yaw": 115.0,
+			"trainees": [Vector3(0.05, 0.0, -0.8), Vector3(1.45, 0.0, 0.8), Vector3(0.8, 0.0, 0.1)], "trainee_yaws": [-15.0, -20.0, -30.0],
+			"blows": [Vector3(0.6, 0.0, -0.1), Vector3(0.3, 0.0, 0.1), Vector3(0.5, 0.0, 0.0)], "lying_yaws": [-55.0, -60.0, -60.0]},
 }
 
 var scenery := Scenery.new()
@@ -60,11 +60,15 @@ var cam_look := Vector3.ZERO
 var cam_fov := 40.0
 var cam_keep_width := false
 var cam_override := false
+## The push is aimed: as the field of view narrows, the camera turns this share of the way from its resting target to the caster,
+## so the caster's whole head and the staff's orb stay inside the narrowest frame instead of being cropped by its edge.
+var push_aim := 0.0
 var stage_caster := CASTER_AT
 var stage_caster_yaw := CASTER_YAW
 var stage_trainees: Array = TRAINEE_AT
 var stage_trainee_yaws: Array = [TRAINEE_YAW, TRAINEE_YAW, TRAINEE_YAW]
 var stage_blows: Array = [Vector3.RIGHT, Vector3.RIGHT, Vector3.RIGHT]
+var stage_lying_yaws: Array = [TRAINEE_YAW, TRAINEE_YAW, TRAINEE_YAW]
 ## The capture driver may place the ability slot itself (UI pixels); (-1, -1) leaves it to `_place_hud`.
 var slot_override := Vector2(-1.0, -1.0)
 var rng := RandomNumberGenerator.new()
@@ -82,6 +86,7 @@ func _ready() -> void:
 		trainee.setup(i, 0.0)
 		add_child(trainee)
 		trainee.scale_factor = TRAINEE_SCALE[i]
+		trainee.add_to_layer(Plush.LAYER_TRAINEE)
 		trainees.append(trainee)
 		scenery.dimmed.append(trainee.tint)
 		trainee.landed.connect(_on_landed.bind(i))
@@ -154,6 +159,8 @@ func _pick_camera() -> void:
 	stage_trainees = rig["trainees"]
 	stage_trainee_yaws = rig["trainee_yaws"]
 	stage_blows = rig["blows"]
+	stage_lying_yaws = rig["lying_yaws"]
+	push_aim = rig["push_aim"]
 	if cam_override:
 		return
 	cam_position = rig["pos"]
@@ -181,11 +188,11 @@ func _look_at_angle(at: Vector3, facing: float, target: Vector3) -> float:
 func _place_hud() -> void:
 	var size := get_viewport().get_visible_rect().size
 	if size.y > size.x:
-		hud.slot_scale = 1.0
-		hud.slot_at = Vector2(10.0, size.y * 0.775)
+		hud.slot_scale = 0.85
+		hud.slot_at = Vector2(15.0, size.y * 0.8)
 	else:
-		hud.slot_scale = 0.72
-		hud.slot_at = Vector2(10.0, size.y - 8.0 - 57.0 * hud.slot_scale)
+		hud.slot_scale = 0.5
+		hud.slot_at = Vector2(14.0, size.y * 0.675)
 	if slot_override.x >= 0.0:
 		hud.slot_at = slot_override
 

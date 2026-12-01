@@ -6,10 +6,10 @@ trainees in padded armour. A plain cast does what every other cast does. Five st
 1. **A gather.** For a second the caster gathers energy: soft motes flow in from a shell round it to the glowing orb on its
    staff, and a tone climbs with `AudioStreamPlayer.pitch_scale`.
 2. **A darkening.** The sky, the ambient light, the fog and the scene's lights go down, while the caster keeps its own light
-   (a `SpotLight3D` and the orb's `OmniLight3D`, on a render layer only the caster is on).
+   (a `SpotLight3D` and the orb's `OmniLight3D`, on a render layer only the caster is on). The trainees get a soft light of their own on a layer only they are on, so their shields and faces still read.
 3. **A slowdown.** For the last half second of the gather `Engine.time_scale` drops. The caster's `PlushMotion` divides the
    scale back out of its delta, so only the world slows and the caster keeps full speed.
-4. **A push.** `Camera3D.fov` narrows through the gather, snaps wide on the release and settles.
+4. **A push.** `Camera3D.fov` narrows through the gather, snaps wide on the release and settles; the camera turns a little toward the caster as it narrows.
 5. **The release.** A bright pulse that ramps up over several frames (never a flash), a wave that crosses every edge, a long
    tremor, a boom from every speaker, and the trainees blown onto their backs with their caps flying. They sit up dazed.
 
@@ -52,7 +52,7 @@ The plushes never dance. The trainees huddle and peek as the charge builds, and 
 | The lesson | [ultimate.gd](ultimate.gd) is the whole lesson. `cast()` starts it, `advance()` runs the gather, `_release()` and `_impact()` fire the spell, and `_camera()` drives the field of view and the tremor. Every number is a `const` at the top of the file, and the randomness is seeded. |
 | The clock | There are no timers and no tweens in the gather: one clock, `gather_clock`, counts real seconds (the frame's delta divided by the `Engine.time_scale` the frame began with), and every step is a function of it. A reset has nothing left running to cancel, and `Engine.time_scale` is put back to 1.0 on the release, on every reset and when the scene is left. |
 | The slowdown | `Engine.time_scale = SLOW_SCALE` for the last `SLOW_SECONDS`. The caster is stepped by real time; [plush_motion.gd](plush_motion.gd) divides the scale out of its own delta when `ignores_time_scale` is set. The trainees take the scaled delta, so they slow with the world. |
-| The darkening | [scenery.gd](scenery.gd) holds the `DARK_*` multipliers and a `dark` value from 0 to 1 that scales the sky, the ambient light, the fog and the scene lights. The caster's lights only reach render layer 2, which only the caster is on. |
+| The darkening | [scenery.gd](scenery.gd) holds the `DARK_*` multipliers and a `dark` value from 0 to 1 that scales the sky, the ambient light, the fog and the scene lights. The caster's lights only reach render layer 2, which only the caster is on, and `trainee_key` only reaches layer 3, which only the trainees are on. |
 | The motes | [motes.gd](motes.gd): a `MultiMesh` of camera-facing quads with the soft [glow.gdshader](glow.gdshader). Each mote's place is a function of the clock and a seeded phase, so the charge always looks the same. |
 | The pulse and the wave | [screen_fx.gd](screen_fx.gd) draws two `ColorRect`s under the interface. [pulse.gdshader](pulse.gdshader) adds a warm light that is held back round the caster. [wave.gdshader](wave.gdshader) is a soft ring that grows from the caster until it has crossed every edge, and bends the picture a little where it passes. |
 | The tremor | A decaying wobble added to the camera's transform, along its own right and up axes, with a little roll. |

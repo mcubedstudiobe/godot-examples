@@ -42,6 +42,10 @@ var clock := 0.0
 var home := Vector3.ZERO
 var yaw := 0.0
 var away := Vector3.RIGHT
+## How many times BLOW_DISTANCE the blow carries it, and the yaw (radians) it ends up facing: a blown plush tumbles round on the way.
+var reach := 1.0
+var stand_yaw := 0.0
+var lying_yaw := 0.0
 ## Seconds into the huddle's peek cycle is clock + peek_phase.
 var peek_phase := 0.0
 ## 0 to 1: how scared it is of the charge. Set by the lesson from the gather's progress.
@@ -161,8 +165,11 @@ func flinch() -> void:
 
 
 ## The release: the blow throws it away from the caster, `delay` seconds from now.
-func blow(delay: float, direction: Vector3) -> void:
+func blow(delay: float, direction: Vector3, lying_degrees: float) -> void:
 	away = direction.normalized()
+	reach = direction.length()
+	stand_yaw = yaw
+	lying_yaw = deg_to_rad(lying_degrees)
 	state = State.BLOWN
 	timer = -delay
 
@@ -223,8 +230,8 @@ func _idle() -> void:
 	goal_tilt = 1.5 * sway
 	if bored and fear < 0.05:
 		# It never looks up: head down on its feet, lids half shut, rocking, and a long yawn now and then.
-		goal_pitch = 22.0
-		goal_lid = 0.32
+		goal_pitch = 26.0
+		goal_lid = 0.4
 		goal_look = look_toward_caster * 0.2
 		goal_hand_l = SHIELD_REST + Vector3(0.0, -0.1, 0.0)
 		goal_lean = 3.0 * sway
@@ -233,7 +240,7 @@ func _idle() -> void:
 		if yawn > 3.2 and yawn < 4.5:
 			var y := sin((yawn - 3.2) / 1.3 * PI)
 			goal_mouth = Vector3(0.6, 0.3 * y, 0.5)
-			goal_pitch = 22.0 - 8.0 * y
+			goal_pitch = 26.0 - 10.0 * y
 		return
 	var huddle := smoothstep(0.0, 1.0, fear)
 	# A peek: the head lifts over the rim for a part of every cycle (each trainee on its own beat), and wide eyes show.
@@ -242,14 +249,14 @@ func _idle() -> void:
 	goal_hand_l = SHIELD_REST.lerp(SHIELD_UP, huddle)
 	goal_shift = Vector3(0.0, -0.16 * huddle + 0.1 * peeking, -0.05 * huddle)
 	goal_lean = lerpf(2.0 * sway, -10.0, huddle)
-	goal_pitch = lerpf(0.0, 12.0, huddle) - 14.0 * peeking
+	goal_pitch = lerpf(-8.0, 12.0, huddle) - 14.0 * peeking
 	goal_lid = lerpf(0.05, 0.0, huddle)
 	goal_wide = huddle * (0.45 + 0.5 * peeking)
 	goal_strain = 0.5 * huddle
 	goal_mouth = Vector3(0.4, 0.1, 0.0) * huddle * (1.0 - peeking)
 	if bored:
-		goal_pitch = lerpf(22.0, goal_pitch, smoothstep(0.05, 0.4, fear))
-		goal_lid = lerpf(0.32, goal_lid, smoothstep(0.05, 0.4, fear))
+		goal_pitch = lerpf(26.0, goal_pitch, smoothstep(0.05, 0.4, fear))
+		goal_lid = lerpf(0.4, goal_lid, smoothstep(0.05, 0.4, fear))
 
 
 var look_toward_caster := 0.0
@@ -276,7 +283,8 @@ func _blown(delta: float) -> void:
 		return
 	var t := clampf(timer / FLIGHT_SECONDS, 0.0, 1.0)
 	var ease_out := 1.0 - pow(1.0 - t, 2.0)
-	slide = away * BLOW_DISTANCE * ease_out
+	slide = away * BLOW_DISTANCE * reach * ease_out
+	yaw = lerp_angle(stand_yaw, lying_yaw, ease_out)
 	hop = BLOW_HOP * 4.0 * t * (1.0 - t)
 	fall = LYING_ANGLE * smoothstep(0.0, 1.0, t)
 	goal_hand_l = Vector3(0.7, 0.9, 0.3)

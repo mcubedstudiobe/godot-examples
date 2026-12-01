@@ -271,7 +271,7 @@ func _impact() -> void:
 		wave_final = fx.wave_final_radius
 		# Each trainee is thrown its own way (the moor's staging says which), so they land spread out and none hides another.
 		for i in trainees.size():
-			trainees[i].blow(float(i) * BLOW_STAGGER_SECONDS, moor.stage_blows[i])
+			trainees[i].blow(float(i) * BLOW_STAGGER_SECONDS, moor.stage_blows[i], moor.stage_lying_yaws[i])
 	else:
 		cast_player.play()
 		for i in trainees.size():
@@ -331,6 +331,10 @@ func _camera(_real: float) -> void:
 		tremor_offset = wobble * TREMOR_METRES * envelope
 		tremor_roll = sin(t * TAU * 9.0) * TREMOR_ROLL_DEGREES * envelope
 	var basis := cam_rest.basis
+	var aim_weight := clampf((1.0 - m) / (1.0 - PUSH_FOV), 0.0, 1.0)
+	if aim_weight > 0.0:
+		var aim := moor.cam_look.lerp(caster.global_position + Vector3(0.0, 1.1, 0.0), moor.push_aim * aim_weight)
+		basis = Basis.looking_at(aim - cam_rest.origin, Vector3.UP)
 	var shaken := Transform3D(basis * Basis(Vector3(0.0, 0.0, 1.0), deg_to_rad(tremor_roll)), cam_rest.origin + basis.x * tremor_offset.x + basis.y * tremor_offset.y)
 	camera.global_transform = shaken
 

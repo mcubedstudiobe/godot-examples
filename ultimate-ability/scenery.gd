@@ -17,6 +17,8 @@ const GLOW_SHADER := preload("res://glow.gdshader")
 ## The stone circle: where its middle is, its radius, and how many stones stand in it. The arc nearest the camera is left
 ## open so no stone ever blocks the view.
 const CIRCLE_RADIUS := 4.6
+## Heather clumps nearer the camera than this (further along +z) are not shown.
+const HEATHER_NEAR_LIMIT := 2.4
 const STONE_COUNT := 13
 const FIREFLY_COUNT := 64
 
@@ -29,12 +31,16 @@ const DARK_FILL := 0.1
 const DARK_RIM := 0.6
 const DARK_FOG := 0.25
 const DARK_TRAINEE_GLOW := 0.5
+## The trainees' own light when `dark` is 1: a soft key from the camera's side that only the trainees' render layer receives,
+## so their shields, eyes and peeking faces read while the sky and the ground stay dark.
+const DARK_TRAINEE_KEY := 1.1
 
 var rng := RandomNumberGenerator.new()
 var environment := Environment.new()
 var sun := DirectionalLight3D.new()
 var rim := DirectionalLight3D.new()
 var fill := DirectionalLight3D.new()
+var trainee_key := DirectionalLight3D.new()
 ## The brightness each one has when `dark` is 0.
 var base_sky := 1.0
 var base_ambient := 0.7
@@ -126,6 +132,13 @@ func _lights() -> void:
 	fill.shadow_enabled = false
 	add_child(fill)
 	fill.look_at_from_position(Vector3.ZERO, Vector3(-0.7, -0.2, -0.4), Vector3.UP)
+	trainee_key.light_color = Color(1.0, 0.86, 0.78)
+	trainee_key.light_energy = 0.0
+	trainee_key.light_specular = 0.3
+	trainee_key.shadow_enabled = false
+	trainee_key.light_cull_mask = 1 << (Plush.LAYER_TRAINEE - 1)
+	add_child(trainee_key)
+	trainee_key.look_at_from_position(Vector3.ZERO, Vector3(0.3, -0.35, -0.9), Vector3.UP)
 
 
 ## Step two in one place: every light and the sky go down together as `dark` goes up. The ambient light, the sky and the fog
@@ -137,6 +150,7 @@ func _apply_dark() -> void:
 	sun.light_energy = lerpf(base_sun, base_sun * DARK_SUN, dark)
 	fill.light_energy = lerpf(base_fill, base_fill * DARK_FILL, dark)
 	rim.light_energy = lerpf(base_rim, base_rim * DARK_RIM, dark)
+	trainee_key.light_energy = DARK_TRAINEE_KEY * dark
 	for material in dimmed:
 		material.set_shader_parameter(&"fabric_glow", lerpf(1.0, DARK_TRAINEE_GLOW, dark))
 
@@ -235,6 +249,10 @@ func _heather() -> void:
 			continue
 		var size := rng.randf_range(0.7, 2.0) * (1.0 + r * 0.03)
 		var basis := Basis.from_euler(Vector3(0.0, rng.randf_range(0.0, TAU), 0.0)).scaled(Vector3(size, size * rng.randf_range(0.8, 1.4), size))
+		# A clump right in front of the lens would sit blurred on the edge of the frame, so those are scaled away (the random
+		# sequence is untouched, so every other prop stays where it was).
+		if at.y > HEATHER_NEAR_LIMIT:
+			basis = basis.scaled(Vector3.ZERO)
 		multi.set_instance_transform(placed, Transform3D(basis, Vector3(at.x, 0.04, at.y)))
 		multi.set_instance_color(placed, palette[rng.randi() % palette.size()] * rng.randf_range(0.75, 1.15))
 		placed += 1

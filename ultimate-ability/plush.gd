@@ -10,6 +10,8 @@ const NORMAL := preload("res://plush/godot_plush_normal.png")
 const MOUTH_AT := Vector3(0.0, 0.64, 0.415)
 ## The render layer only the caster's own light reaches (layer 1 is everything else).
 const LAYER_CASTER := 2
+## The render layer only the trainees' own soft light reaches, so they stay readable in the dark while the moor does not.
+const LAYER_TRAINEE := 3
 
 @onready var skeleton: Skeleton3D = $Model/Rig/Skeleton3D
 @onready var mesh: MeshInstance3D = $Model/Rig/Skeleton3D/GodotPlushMesh
