@@ -49,9 +49,11 @@ const BAR_TOP := 0.2
 const BANNER_AT := 0.7
 const STATS_AT := 0.27
 ## On the wide screen the UI keeps to the left, and the gardener stands to the right.
-const WIDE_BAR_AT := Vector2(16.0, 78.0)
-const WIDE_BANNER_AT := Vector2(125.0, 36.0)
-const WIDE_STATS_AT := Vector2(8.0, 134.0)
+const WIDE_BAR_AT := Vector2(16.0, 100.0)
+const WIDE_BANNER_AT := Vector2(122.0, 64.0)
+const WIDE_STATS_AT := Vector2(8.0, 146.0)
+## The stats panel is drawn smaller on the wide screen, so the heading, bar, banner and stats stack above the captions.
+const WIDE_STATS_SCALE := 0.58
 const BANNER_START_SCALE_WIDE := 1.3
 const ORB_SECONDS := 0.5
 const TOP_UP_SECONDS := 0.3
@@ -274,8 +276,8 @@ func _build_stats() -> void:
 func place(size: Vector2) -> void:
 	layout_size = size
 	var tall := size.y > size.x
-	var badge_size := 48.0
-	var bar_height := 26.0
+	var badge_size := 48.0 if tall else 40.0
+	var bar_height := 26.0 if tall else 22.0
 	var left := 12.0 if tall else WIDE_BAR_AT.x
 	var top := size.y * BAR_TOP if tall else WIDE_BAR_AT.y
 	var bar_width := size.x - (left * 2.0 + badge_size + 8.0) if tall else 196.0
@@ -284,16 +286,17 @@ func place(size: Vector2) -> void:
 	bar.position = Vector2(left + badge_size + 8.0, top + (badge_size - bar_height) * 0.5)
 	bar.size = Vector2(bar_width, bar_height)
 	xp_tag.position = bar.position + Vector2(10.0, 4.0)
-	banner_bounds = Vector2(340.0, 100.0) if tall else Vector2(215.0, 64.0)
+	banner_bounds = Vector2(340.0, 100.0) if tall else Vector2(200.0, 58.0)
 	banner.size = banner_bounds
 	banner.pivot_offset = banner_bounds * 0.5
 	banner_title.size = banner_bounds
-	banner_title.add_theme_font_size_override(&"font_size", 86 if tall else 58)
-	banner_title.add_theme_constant_override(&"outline_size", 20 if tall else 14)
+	banner_title.add_theme_font_size_override(&"font_size", 86 if tall else 50)
+	banner_title.add_theme_constant_override(&"outline_size", 20 if tall else 12)
 	var centre := Vector2(size.x * 0.5, size.y * BANNER_AT) if tall else Vector2(WIDE_BANNER_AT)
 	banner.position = centre - banner_bounds * 0.5
 	banner_start = BANNER_START_SCALE if tall else BANNER_START_SCALE_WIDE
 	stats_panel.position = Vector2(8.0, size.y * STATS_AT) if tall else Vector2(WIDE_STATS_AT)
+	stats_panel.scale = Vector2.ONE if tall else Vector2.ONE * WIDE_STATS_SCALE
 	ring_material.set_shader_parameter(&"rect_size", size)
 	ring_material.set_shader_parameter(&"centre", bar.position + bar.size * 0.5)
 
