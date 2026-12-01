@@ -5,7 +5,9 @@ extends Node3D
 ## runs the camera, and answers the pad's launch with the finishing touches (dust, a ripple, sounds).
 
 const SOUND_NAMES := [&"twang", &"thump", &"puff", &"land"]
-const START_AT := Vector3(-4.8, Circus.LOW_LEDGE_TOP, 0.0)
+## Where the pad stands. The plush runs off the low ledge and falls onto the middle of it.
+const PAD_X := -0.8
+const START_AT := Vector3(-4.1, Circus.LOW_LEDGE_TOP, 0.0)
 const STAGE_LABELS := ["Plain pad", "1 Load the spring", "2 Fire it", "3 Shape the player", "4 One launch velocity", "5 Dust, ripple, twang"]
 ## The scripted run (Enter): [tick, action, pressed]. The same run every time.
 const AUTOPLAY := [[30, &"move_right", true], [100, &"move_right", false]]
@@ -28,10 +30,14 @@ var tick := 0
 var autoplay := false
 var autoplay_tick := 0
 var holding := false
-## The camera looks at a point that follows the plush from a fixed offset.
-var cam_offset := Vector3(0.0, 1.8, 17.0)
-var cam_bias := Vector3(0.5, 0.2, 0.0)
-var cam_follow := Vector2(5.0, 2.6)
+## The camera looks at a point and sits a fixed offset from it. The point is `cam_fixed`, and it is drawn towards the plush (plus
+## `cam_bias`) by `cam_gain` on each axis: 0 holds it still, 1 follows the plush all the way. `cam_follow` is how fast it
+## catches up, so the camera glides.
+var cam_offset := Vector3(0.0, 3.4, 16.5)
+var cam_fixed := Vector3(0.2, 2.0, 0.0)
+var cam_bias := Vector3(0.0, 0.0, 0.0)
+var cam_gain := Vector2(0.25, 0.0)
+var cam_follow := Vector2(4.0, 4.0)
 var rig := Vector3.ZERO
 
 
@@ -41,6 +47,7 @@ func _ready() -> void:
 	circus = Circus.new()
 	circus.build(self)
 	camera = circus.camera
+	camera.fov = 24.0
 	_make_pad()
 	jumper = Jumper.new()
 	jumper.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -83,6 +90,7 @@ func _make_pad() -> void:
 	pad.process_mode = Node.PROCESS_MODE_PAUSABLE
 	pad.collision_layer = 0
 	pad.collision_mask = Jumper.LAYER_JUMPER
+	pad.position.x = PAD_X
 	var slab := CollisionShape3D.new()
 	var cylinder := CylinderShape3D.new()
 	cylinder.radius = Drum.SKIN_RADIUS - 0.02
@@ -94,6 +102,7 @@ func _make_pad() -> void:
 	drum = Drum.new()
 	drum.process_mode = Node.PROCESS_MODE_PAUSABLE
 	drum.pad = pad
+	drum.position.x = PAD_X
 	add_child(drum)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
@@ -104,6 +113,7 @@ func _make_pad() -> void:
 	shape.position.y = Drum.REST_TOP * 0.5
 	body.add_child(shape)
 	body.set_meta(&"pad", true)
+	body.position.x = PAD_X
 	add_child(body)
 
 
@@ -112,7 +122,8 @@ func _blob_shadow() -> void:
 	var gradient := Gradient.new()
 	gradient.set_color(0, Color(0, 0, 0, 1))
 	gradient.set_color(1, Color(0, 0, 0, 0))
-	gradient.add_point(0.4, Color(0, 0, 0, 0.7))
+	gradient.add_point(0.3, Color(0, 0, 0, 0.65))
+	gradient.add_point(0.65, Color(0, 0, 0, 0.2))
 	var texture := GradientTexture2D.new()
 	texture.gradient = gradient
 	texture.fill = GradientTexture2D.FILL_RADIAL
@@ -237,11 +248,20 @@ func _physics_process(delta: float) -> void:
 					Input.action_press(row[1])
 				else:
 					Input.action_release(row[1])
+	_track_skin()
 	_update_camera(delta)
 
 
+## Tell the plush where the skin is while it is over the pad and near it.
+func _track_skin() -> void:
+	var skin := Drum.REST_TOP + pad.top
+	var over := absf(jumper.global_position.x - PAD_X) < Drum.SKIN_RADIUS and jumper.global_position.y - skin < 0.8
+	jumper.skin_surface = skin if over else -INF
+
+
 func _focus() -> Vector3:
-	return jumper.global_position + cam_bias
+	var plush := jumper.global_position + cam_bias
+	return Vector3(lerpf(cam_fixed.x, plush.x, cam_gain.x), lerpf(cam_fixed.y, plush.y, cam_gain.y), 0.0)
 
 
 func _update_camera(delta: float) -> void:
@@ -267,7 +287,7 @@ func _on_fired(_rider: Jumper) -> void:
 	if steps.jiggle and steps.finish:
 		drum.ripple()
 	if steps.finish:
-		Effects.puff(effects, Vector3(0.0, 0.14, 0.45), 1.0)
+		Effects.puff(effects, Vector3(PAD_X, 0.14, 0.4), Drum.SKIN_RADIUS + 0.1, 1.0)
 		_play(&"twang", 0.0)
 		_play(&"puff", -9.0)
 

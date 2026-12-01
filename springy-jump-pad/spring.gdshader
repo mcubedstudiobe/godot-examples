@@ -5,7 +5,7 @@ shader_type spatial;
 
 uniform float squeeze = 1.0; // 1 at rest, below 1 squeezed, above 1 stretched
 uniform float rest_height = 0.46;
-uniform vec3 steel : source_color = vec3(0.5, 0.54, 0.62);
+uniform vec3 steel : source_color = vec3(0.86, 0.88, 0.94);
 
 void vertex() {
 	VERTEX.y += (squeeze - 1.0) * COLOR.r * rest_height;
@@ -13,9 +13,10 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = steel;
-	METALLIC = 0.85;
-	ROUGHNESS = 0.28;
-	SPECULAR = 0.6;
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-	EMISSION = vec3(1.0, 0.82, 0.6) * rim * 0.18;
+	METALLIC = 0.55;
+	ROUGHNESS = 0.25;
+	SPECULAR = 0.8;
+	// Dark between the turns, bright on the crest of each wire: a coil of metal, not a tube of plastic.
+	float crest = pow(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+	ALBEDO = steel * (0.7 + 0.3 * crest);
 }

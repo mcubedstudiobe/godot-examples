@@ -10,7 +10,7 @@ signal loaded(rider: Jumper)
 signal fired(rider: Jumper)
 
 ## The one launch velocity, in metres a second. The plain pad and every other stage use exactly this.
-const LAUNCH_SPEED := 6.4
+const LAUNCH_SPEED := 5.6
 const LAUNCH_SIDE := 3.6
 ## Step 1: how far the skin sinks and how long that takes.
 const SINK_DEPTH := 0.3

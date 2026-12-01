@@ -23,8 +23,9 @@ static func soft_dot() -> GradientTexture2D:
 	return dot_texture
 
 
-## A puff of sawdust rolling out sideways from where the pad fired: round puffs that swell and thin out, no edges.
-static func puff(parent: Node3D, at: Vector3, power: float) -> void:
+## A puff of sawdust rolling out to each side of the pad as it fires, along the floor, so it never hides the spring: round puffs
+## that swell and thin out, no edges. `at` is the pad's middle on the floor and `reach` how far each puff starts from it.
+static func puff(parent: Node3D, at: Vector3, reach: float, power: float) -> void:
 	for side in [-1.0, 1.0]:
 		var particles := GPUParticles3D.new()
 		particles.amount = 8
@@ -40,8 +41,8 @@ static func puff(parent: Node3D, at: Vector3, power: float) -> void:
 		var process := ParticleProcessMaterial.new()
 		process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 		process.emission_sphere_radius = 0.2
-		process.direction = Vector3(side, 0.35, 0.05)
-		process.spread = 20.0
+		process.direction = Vector3(side, 0.18, 0.12)
+		process.spread = 14.0
 		process.initial_velocity_min = 1.4 + 0.8 * power
 		process.initial_velocity_max = 2.2 + 1.2 * power
 		process.gravity = Vector3(0.0, 0.5, 0.0)
@@ -78,6 +79,6 @@ static func puff(parent: Node3D, at: Vector3, power: float) -> void:
 		quad.material = material
 		particles.draw_pass_1 = quad
 		parent.add_child(particles)
-		particles.global_position = at
+		particles.global_position = at + Vector3(side * reach, 0.0, 0.0)
 		particles.emitting = true
 		particles.finished.connect(particles.queue_free)

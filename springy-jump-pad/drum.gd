@@ -19,7 +19,7 @@ const COILS := 4.0
 const WIRE := 0.062
 const COIL_RADIUS := 0.44
 ## How hard the ripple is, in metres of skin movement, and how long a launch's ripple is allowed to run.
-const RIPPLE_AMPLITUDE := 0.1
+const RIPPLE_AMPLITUDE := 0.16
 const RIPPLE_SECONDS := 1.6
 
 var pad: JumpPad
@@ -118,7 +118,7 @@ func _apply() -> void:
 	var dent := clampf(-top / JumpPad.SINK_DEPTH, -1.0, 1.0)
 	skin_material.set_shader_parameter(&"dent", dent if steps.sink else 0.0)
 	skin_material.set_shader_parameter(&"age", ripple_age)
-	ripple_envelope = RIPPLE_AMPLITUDE * exp(-ripple_age * 2.2) * smoothstep(0.0, 0.03, ripple_age)
+	ripple_envelope = RIPPLE_AMPLITUDE * exp(-ripple_age * 3.0) * smoothstep(0.0, 0.03, ripple_age)
 
 
 func _physics_process(_delta: float) -> void:

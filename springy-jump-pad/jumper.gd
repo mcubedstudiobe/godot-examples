@@ -52,6 +52,9 @@ var squash := 0.0
 ## Set when the plush leaves the ground this tick (a hop or the pad's launch): the rest of the tick steers it as airborne, so the
 ## ground's steering never takes a bite out of the launch velocity.
 var left_ground := false
+## The height of the pad's skin under the plush's feet (or -INF when it is not over the pad). The model's feet never sink below it,
+## so a skin that snaps up faster than the plush leaves carries the feet along instead of passing through them.
+var skin_surface := -INF
 var give := 0.0
 var give_from := 0.0
 var give_time := 0.0
@@ -112,6 +115,7 @@ func respawn(at: Vector3) -> void:
 	give = 0.0
 	give_from = 0.0
 	give_time = 0.0
+	skin_surface = -INF
 	locked = false
 	riding = false
 	jumps = 0
@@ -200,7 +204,7 @@ func _shape_visual(delta: float) -> void:
 		give = give_from * (1.0 - smoothstep(0.0, 1.0, give_time / GIVE_RETURN_SECONDS))
 		if give_time >= GIVE_RETURN_SECONDS:
 			give = 0.0
-	visual.position.y = give
+	visual.position.y = minf(maxf(give, skin_surface - global_position.y), 0.0)
 
 
 ## The idle and the ta-da: the paws, the head, the eyes and the hat, all on top of the clips.

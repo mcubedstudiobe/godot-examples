@@ -11,10 +11,10 @@ const CONE := preload("res://cone.gdshader")
 
 const LOW_LEDGE_X0 := -8.5
 const LOW_LEDGE_X1 := -1.55
-const LOW_LEDGE_TOP := 1.15
-const HIGH_LEDGE_X0 := 1.25
-const HIGH_LEDGE_X1 := 6.0
-const HIGH_LEDGE_TOP := 2.17
+const LOW_LEDGE_TOP := 1.1
+const HIGH_LEDGE_X0 := 0.75
+const HIGH_LEDGE_X1 := 2.45
+const HIGH_LEDGE_TOP := 1.9
 const LEDGE_HALF_DEPTH := 1.2
 const WALL_Z := -12.0
 
