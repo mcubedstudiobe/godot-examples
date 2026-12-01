@@ -21,6 +21,12 @@ const BAR_WIDTH := 60.0
 const BAR_HEIGHT := 9.0
 ## The tallest tag, in design units, counting the pointer.
 const TAG_HEIGHT := 46.0
+## Where a tag may sit when it would lie over another: home, then to either side, then up (in tag widths and heights).
+## Spare room a tag needs before it goes back home, and the gaps between slots, in design units.
+const RETURN_MARGIN := 8.0
+const SLOT_GAP := 12.0
+const SLOT_RISE := 3.0
+const SLOTS: Array[Vector2] = [Vector2.ZERO, Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(2.0, 0.0), Vector2(-2.0, 0.0), Vector2(0.0, -1.0)]
 ## A bar's full scale on each side, as a fraction of pace.
 const BAR_FULL := 0.08
 ## The smallest and largest width, in base-canvas pixels, a tag is scaled to.
@@ -38,6 +44,8 @@ var strip_width := 300.0
 var labels_below := true
 var label_size := 12
 var guide := Label.new()
+## The slot each racer's tag had last frame (see SLOTS).
+var slot_of: Dictionary[Racer, int] = {}
 
 
 func _ready() -> void:
@@ -52,6 +60,7 @@ func _ready() -> void:
 
 
 func reset() -> void:
+	slot_of.clear()
 	queue_redraw()
 
 
@@ -75,23 +84,49 @@ func _draw() -> void:
 		if spot.is_empty():
 			continue
 		spot["home"] = spot["at"]
-		var tries := [Vector2.ZERO, Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(2.0, 0.0), Vector2(-2.0, 0.0), Vector2(0.0, -1.0)]
 		var home: Vector2 = spot["home"]
 		var k: float = spot["k"]
-		for t: Vector2 in tries:
-			spot["at"] = home + Vector2(t.x * (BAR_WIDTH + 12.0) * k, t.y * (TAG_HEIGHT + 3.0) * k)
-			var clear := true
-			for other in placed:
-				if _tag_rect(spot).intersects(_tag_rect(other)):
-					clear = false
-					break
-			if clear and Rect2(Vector2.ZERO, get_viewport_rect().size).encloses(_tag_rect(spot)):
+		# A tag sits at home when home is clear, and goes back there only with room to spare, so it never flips between two slots
+		# frame to frame. Blocked, it keeps the slot it had while that is still clear, else takes the first clear one.
+		var last: int = slot_of.get(racer, 0)
+		var chosen := -1
+		var order_of_tries: Array = range(SLOTS.size())
+		if last != 0:
+			order_of_tries.erase(last)
+			order_of_tries.insert(1, last)
+		for i: int in order_of_tries:
+			var margin := RETURN_MARGIN * k if (i == 0 and last != 0) else 0.0
+			if _slot_is_clear(spot, home, k, i, margin, placed):
+				chosen = i
 				break
+		if chosen < 0:
+			chosen = 0
+		spot["at"] = home + _slot_offset(chosen, k)
+		slot_of[racer] = chosen
 		placed.append(spot)
 	placed.reverse()
 	for spot in placed:
 		_draw_tag(spot)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## The offset of a tag slot from home, scaled with the tag.
+func _slot_offset(i: int, k: float) -> Vector2:
+	var t: Vector2 = SLOTS[i]
+	return Vector2(t.x * (BAR_WIDTH + SLOT_GAP) * k, t.y * (TAG_HEIGHT + SLOT_RISE) * k)
+
+
+## True when a tag at slot `i` lies inside the picture and clear of every tag already placed (grown by `margin`).
+func _slot_is_clear(spot: Dictionary, home: Vector2, k: float, i: int, margin: float, placed: Array[Dictionary]) -> bool:
+	var probe := spot.duplicate()
+	probe["at"] = home + _slot_offset(i, k)
+	var rect := _tag_rect(probe)
+	if not Rect2(Vector2.ZERO, get_viewport_rect().size).encloses(rect):
+		return false
+	for other in placed:
+		if rect.grow(margin).intersects(_tag_rect(other)):
+			return false
+	return true
 
 
 # ---------- the strip ----------
@@ -194,10 +229,10 @@ func _progress_tag(r: Racer) -> void:
 	_pointer(r.colour)
 	var along := fposmod(r.distance, race.track.lap)
 	_text("%d m" % int(along), Vector2(0.0, -23.0), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	_text("%+.1f m" % _ahead_seconds_metres(r), Vector2(0.0, -9.0), 13, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_text("%+.1f m" % _ahead_metres(r), Vector2(0.0, -9.0), 13, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 
 
-func _ahead_seconds_metres(r: Racer) -> float:
+func _ahead_metres(r: Racer) -> float:
 	return -r.gap
 
 

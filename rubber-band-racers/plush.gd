@@ -1,7 +1,7 @@
 class_name Plush
 extends Node3D
 ## One Godot Plush Character (Tibo, MIT). The clips give it its feet; PlushMotion adds the breathing, the blinking, the
-## eyes, the head and the arms on top. Archer and Peeker extend this and add what each one wears and does.
+## eyes, the head and the arms on top. The cart driver extends this and adds the cart and what it wears.
 
 const SHADER := preload("res://plush.gdshader")
 const ALBEDO := preload("res://plush/godot_plush_albedo.png")

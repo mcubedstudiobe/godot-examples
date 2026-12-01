@@ -19,6 +19,8 @@ const BONUS_CAP := 0.05
 const SMOOTH_SECONDS := 2.0
 ## Inside this many metres of the finish line the rope is let go.
 const FINISH_ZONE_METRES := 15.0
+## A blend closes about 95 % of its distance after this many time constants, so SMOOTH_SECONDS is divided by it.
+const SETTLE_TIME_CONSTANTS := 3.0
 
 
 ## How far a rival is behind the player along the path, in metres (negative when it is ahead). The path is a loop, so a
@@ -43,4 +45,4 @@ static func target_bonus(gap: float, step: Step, metres_left: float) -> float:
 static func blend(current: float, target: float, delta: float, step: Step) -> float:
 	if step < Step.SMOOTH:
 		return target
-	return lerpf(current, target, 1.0 - exp(-delta * 3.0 / SMOOTH_SECONDS))
+	return lerpf(current, target, 1.0 - exp(-delta * SETTLE_TIME_CONSTANTS / SMOOTH_SECONDS))

@@ -1,9 +1,9 @@
 class_name PlushMotion
 extends SkeletonModifier3D
 ## Keeps the plush alive on top of its clip: it breathes and blinks all the time, and it puts each hand where the
-## range's work wants it. A SkeletonModifier3D only adds to the pose for this frame, so nothing drifts.
+## the driver's pose wants it. A SkeletonModifier3D only adds to the pose for this frame, so nothing drifts.
 ##
-## The archer and peeker code set numbers and hand targets; this node turns them into bones every frame. Targets are in the plush's own space: +Y up, +Z in front of it, +X to its left, in metres.
+## The driver code sets numbers and hand targets; this node turns them into bones every frame. Targets are in the plush's own space: +Y up, +Z in front of it, +X to its left, in metres.
 ##
 ##   look_yaw, pitch, tilt   the head turns toward the camera, nods and tips, in degrees
 ##   lean                    the body leans forward (positive) from the hips, in degrees
@@ -14,8 +14,7 @@ extends SkeletonModifier3D
 ##   strain                  0 to 1: how hard the plush is working. The body wobbles and the hands tremble on this
 ##                           node's own clock, so the strain keeps going when the game is held
 ##   ignores_time_scale      while Engine.time_scale slows the world, this node divides it back out of its delta, so only
-##                           the world slows and the plush keeps moving at full speed (the archer does not use it: the
-##                           hit-stop holds everyone)
+##                           the world slows and the plush keeps moving at full speed
 
 const BEAT := 104.0 ## breaths' tempo, beats per minute
 ## The strain wobble: how many times a second the body rocks side to side, how many degrees, and the faster tremble.
@@ -33,7 +32,7 @@ var time := 0.0
 var ignores_time_scale := false
 ## Engine.time_scale as this frame began.
 var frame_scale := 1.0
-## How many seconds of its own clock this node advanced on the last frame (logged by the capture driver).
+## How many seconds of its own clock this node advanced on the last frame.
 var last_step := 0.0
 var next_blink := 1.9
 var blink := 0.0
@@ -127,7 +126,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var beat := time * BEAT / 60.0 * TAU
 	var breath := sin(beat * 0.25) * breath_depth
 	var rock := _wobble()
-	# The body: a slow breath at rest, and the range's own shifts on top.
+	# The body: a slow breath at rest, and the driver's own shifts on top.
 	_lift(skeleton, Vector3(shift.x + rock.x * 0.004, (breath * 0.5 + 0.5) * 0.016 * (0.5 + breath_depth) + shift.y + absf(rock.x) * 0.004, shift.z))
 	_turn(skeleton, &"DEF-hips", Vector3(lean + rock.y * 0.5, twist + rock.x * 0.6, rock.x * 0.8))
 	var i := skeleton.find_bone(&"DEF-head")

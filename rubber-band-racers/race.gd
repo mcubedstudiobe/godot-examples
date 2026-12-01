@@ -1,6 +1,6 @@
 class_name Race
 extends Node3D
-## A beach race on one looped path. You drive the yellow cart with the throttle (W, Up, Space or a gamepad trigger); three plush
+## A beach race on one looped path. You drive the blue cart with the throttle (W, Up, Space or a gamepad trigger); three plush
 ## rivals follow the same path at their own paces. Press 0 for the plain race, where nothing holds the field together, then
 ## 1 to 4 to add each step of rubber_band.gd on top of the one before.
 ##
@@ -8,7 +8,7 @@ extends Node3D
 ##
 ##   0 to 4   pick a step and start the race again       R   start again       H   show or hide this guide
 ##   K, J     skip 10 s, or 1 s, of the race clock (the race plays out at its fixed step, no frames are drawn)
-##   E        skip to the last stretch before the line   C   camera: follow you, or watch the finish line
+##   E        skip to the last stretch before the line   C   camera: follow you, the whole field from above, or the finish line
 
 const SEED := 20261201
 const KEY_STEPS := {KEY_0: 0, KEY_1: 1, KEY_2: 2, KEY_3: 3, KEY_4: 4}
@@ -36,17 +36,17 @@ const LAST_STRETCH_METRES := 54.0
 ## Each rival's pace as a fraction of your top speed, nudged a little by the seed.
 const PACE := {Racer.Role.LEADER: 1.05, Racer.Role.MID: 1.012, Racer.Role.TAIL: 0.952}
 const PACE_JITTER := 0.002
-## One set of camera rigs for a tall window (the Short) and one for a wide one (X). `keep_width` is true for the tall one.
+## One set of camera rigs for a tall window and one for a wide one. `keep_width` is true for the tall one.
 ##  - follow: across, ahead and up from your cart, where it looks, and the field of view
 ##  - overview: for the plain race, a high camera behind the field, looking down the straight, so the gap shows in the world
-##  - track: for the finish, a camera on the centre line a little ahead of the pack, looking back, so the four carts come at
-##    the lens side by side
+##  - track: for the finish, a camera a little ahead of the pack, looking back, so the four carts come at the lens. `side` moves
+##    it across the track (0 is the centre line, negative the infield side), so the carts line up in depth
 const RIGS := {
 	"tall": {
 		"keep_width": true, "fov": 50.0,
 		"follow": {"side": 8.0, "ahead": 2.2, "up": 3.4, "look_ahead": 0.8, "look_side": -0.6, "look_y": -0.2},
-		"overview": {"back": 76.0, "side": 16.0, "up": 8.0, "look_ahead": -40.0, "look_y": 0.0, "fov": 42.0},
-		"track": {"ahead": 8.6, "up": 2.0, "look_y": 0.9, "hold_beyond": 22.0, "fov": 68.0},
+		"overview": {"back": 70.0, "side": 12.0, "up": 5.0, "look_ahead": -34.0, "look_y": 0.0, "fov": 44.0},
+		"track": {"ahead": 5.8, "side": -3.8, "up": 1.7, "look_y": 0.9, "hold_beyond": 22.0, "fov": 74.0},
 		"strip": Vector2(290.0, 546.0), "strip_width": 250.0, "labels_below": false, "label_size": 12,
 	},
 	"wide": {
@@ -171,6 +171,8 @@ func _ready() -> void:
 
 
 func _input_map() -> void:
+	if InputMap.has_action(&"throttle"):
+		return
 	InputMap.add_action(&"throttle", 0.02)
 	for key in [KEY_W, KEY_UP, KEY_SPACE]:
 		var e := InputEventKey.new()
@@ -218,7 +220,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif key.keycode == KEY_E:
 		skip_to_last_stretch()
 	elif key.keycode == KEY_C:
-		set_view((view + 1) % 3 as View)
+		set_view(((view + 1) % 3) as View)
 
 
 func _physics_process(_delta: float) -> void:
@@ -276,11 +278,11 @@ func _step_you(dt: float, throttle: float) -> void:
 
 
 func _step_rival(rival: Racer, dt: float) -> void:
+	rival.gap = RubberBand.progress_gap(you.progress, rival.progress, track.lap)
 	if rival.finished:
 		rival.speed = move_toward(rival.speed, 0.0, BRAKE_AFTER_LINE * dt)
 		return
-	# The rope: how far this rival is behind you along the path, the bonus that gap asks for, and the bonus it drives with.
-	rival.gap = RubberBand.progress_gap(you.progress, rival.progress, track.lap)
+	# The rope: the gap above (how far this rival is behind you along the path), the bonus that gap asks for, and the bonus it drives with.
 	rival.bonus_target = RubberBand.target_bonus(rival.gap, step, race_metres - rival.distance) if step >= RubberBand.Step.STRETCH else 0.0
 	rival.bonus = RubberBand.blend(rival.bonus, rival.bonus_target, dt, step)
 	rival.speed_target = rival.base_pace * (1.0 + rival.bonus_target)
@@ -389,7 +391,7 @@ func _camera_goal() -> Array:
 				centre += r.distance
 			centre /= float(racers.size())
 			var along := minf(centre + t["ahead"], race_metres + t["hold_beyond"])
-			var f := track.frame_at(along, 0.0)
+			var f := track.frame_at(along, t.get("side", 0.0))
 			var target := track.frame_at(centre, 0.0)
 			return [f.origin + Vector3.UP * t["up"], target.origin + Vector3.UP * t["look_y"]]
 	var r: Dictionary = rig["follow"]
@@ -424,7 +426,7 @@ func _aim_camera() -> void:
 	camera.look_at(cam_look, Vector3.UP)
 
 
-## One CSV row for the capture driver's frame log.
+## One CSV row per frame: every racer's progress, gap, bonus and speed, for logging.
 func frame_row() -> Array:
 	var row: Array = [ticks, step, snappedf(clock, 0.0001)]
 	for r in racers:

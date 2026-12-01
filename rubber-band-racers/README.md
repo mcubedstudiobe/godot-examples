@@ -57,5 +57,14 @@ Each stage keeps everything below it.
 - [track.gd](track.gd), [scenery.gd](scenery.gd), [cart.gd](cart.gd), [driver.gd](driver.gd), [hud.gd](hud.gd): the track and
   the beach, the carts, the plush drivers and the interface.
 
-Every number that tunes the feel is a named constant at the top of its file, and all randomness is seeded, so a race plays out
-the same way every time.
+The numbers that tune the lesson are named constants at the top of `rubber_band.gd` and `race.gd`, and all randomness is seeded,
+so a race plays out the same way every time.
+
+The gap is measured along the path and wraps at one lap, so a racer a whole lap ahead reads as level. The tags in step 1 show a
+rival's gap as metres ahead of you (positive) or behind you (negative).
+
+## Credits
+
+The plush character is Godot Plush Character by Tibo (MIT), kept with its licence in [plush/](plush/license.md). The interface
+font is Lilita One (SIL Open Font Licence, [fonts/OFL.txt](fonts/OFL.txt)). The sounds are CC0 recordings, credited in
+[sounds/CREDITS.md](sounds/CREDITS.md).
