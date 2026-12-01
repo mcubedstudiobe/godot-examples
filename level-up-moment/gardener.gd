@@ -1,6 +1,6 @@
 class_name Gardener
 extends Plush
-## The gardener: a plush in a straw hat and red overalls who pulls turnips out of the bed. A pull is a reach, a strain, a
+## The gardener: a plush in red overalls who pulls turnips out of the bed with both paws. A pull is a reach, a strain, a
 ## yank that pops the turnip out of the soil, and a toss into the crate. The biggest turnip is stubborn: the gardener stays
 ## mid-strain on it (breathing, rocking, trembling) until the level-up lets go, then yanks it free and hoists it overhead in
 ## a proud pose. It breathes and blinks the whole time and never dances.
@@ -27,21 +27,29 @@ const CARRY_SECONDS := 0.28
 const THROW_SECONDS := 0.16
 const FLIGHT_SECONDS := 0.5
 const WIPE_SECONDS := 1.0
-const HOIST_RISE_SECONDS := 0.7
+const HOIST_RISE_SECONDS := 0.55
 const LOWER_SECONDS := 0.45
 ## How high the turnip jumps out of the soil, for a small one and for the giant one, in metres.
 const POP_HEIGHT := 0.26
 const BIG_POP_HEIGHT := 0.34
 const FLIGHT_ARC := 0.45
-## The straining hand's reach: the plush leans this many degrees toward the turnip and then pulls back this far.
-const REACH_LEAN := 15.0
-const STRAIN_LEAN := -9.0
-const YANK_LEAN := -20.0
+## The two-handed tug: the plush bends this many degrees toward the turnip to grip it, leans back this far to pull, and
+## this far when it yanks it free. Its paws stay close to its body: it is the body that moves.
+const REACH_LEAN := 24.0
+const STRAIN_LEAN := -7.0
+const YANK_LEAN := -16.0
+## How far apart the two paws grip the leaves (metres, each side of the stalk), and how far the stalk leans in while pulled.
+const GRIP_SPREAD := 0.13
+const STALK_LEAN := 0.3
+## The plush's head top, in its own space: a hoisted turnip clears it by this much.
+const HEAD_TOP := 1.3
+const HOIST_CLEARANCE := 0.07
+## How far behind its own back the turnip swings on the way overhead, in metres.
+const ARC_BEHIND := 0.55
 ## The arms are stubs: they stretch this much along their length to put a paw overhead.
 const HOIST_STRETCH := 3.8
-## Where the two paws take the turnip overhead (the plush's own space, metres) and how high the plush rises on its toes.
-const HOIST_POINT := Vector3(0.0, 1.7, 0.0)
-const HOIST_RISE := 0.1
+## How high the plush rises on its toes with the turnip overhead.
+const HOIST_RISE := 0.16
 ## Where the turnip sits in the right hand's own frame while it is held overhead, as a share of its radius to the side.
 const HOLD_SIDE := 0.96
 const HOLD_UP := 0.04
@@ -61,6 +69,9 @@ var held: Turnip
 var holder: BoneAttachment3D
 var stubborn := false
 var hoisting := false
+## Where each paw was when the turnip came out, so the hoist starts from there.
+var hoist_from_l := REST_L
+var hoist_from_r := REST_R
 var side := 1.0
 var drop_point := Vector3.ZERO
 var lift := 0.0
@@ -76,7 +87,6 @@ var fly_from := Vector3.ZERO
 var fly_spin := 0.0
 var flying: Turnip
 var fly_time := 0.0
-var hat: Node3D
 var mouth_node := Node3D.new()
 var mouth_hole := MeshInstance3D.new()
 var mouth_teeth := MeshInstance3D.new()
@@ -99,9 +109,6 @@ var mouth_now := Vector3.ZERO
 
 func _dress() -> void:
 	tint.set_shader_parameter(&"outfit", 1)
-	hat = Hat.build()
-	add_child(hat)
-	motion.follow(&"DEF-head", hat)
 	_make_mouth()
 	motion.thumb_l = Vector3.UP
 	motion.thumb_r = Vector3.UP
@@ -256,28 +263,30 @@ func _pose_wipe() -> void:
 func _pose_reach() -> void:
 	var along := ease(clampf(timer / REACH_SECONDS, 0.0, 1.0), -2.0)
 	goal_lean = REACH_LEAN * along
-	goal_twist = side * 16.0 * along
-	goal_shift = Vector3(side * 0.06 * along, -0.05 * along, 0.0)
-	goal_pitch = 6.0 * along
-	goal_strain = 0.15 * along
-	goal_lid = 0.1 + 0.3 * along
-	_hands_on_leaves()
+	goal_twist = 0.0
+	goal_shift = Vector3(0.0, -0.1 * along, 0.04 * along)
+	goal_pitch = 4.0 * along
+	goal_strain = 0.2 * along
+	goal_lid = 0.1 + 0.6 * along
+	goal_mouth = Vector3(0.1, 0.03, 0.0) * along
+	_hands_on_leaves(along)
 
 
+## The tug: both paws on the leaves, the body leaning back, eyes squeezed shut and the teeth gritted, trembling.
 func _pose_strain() -> void:
 	var along := clampf(timer / (STRAIN_SECONDS if not stubborn else 1.2), 0.0, 1.0)
 	var hold := ease(along, -1.6)
 	goal_lean = lerpf(REACH_LEAN, STRAIN_LEAN, hold)
-	goal_twist = side * 16.0
-	goal_shift = Vector3(-side * 0.04 * hold + side * 0.06 * (1.0 - hold), -0.07 * hold, -0.04 * hold)
-	goal_pitch = lerpf(6.0, -2.0, hold)
+	goal_twist = 0.0
+	goal_shift = Vector3(0.0, -0.1 + 0.03 * hold, 0.04 - 0.1 * hold)
+	goal_pitch = lerpf(4.0, -3.0, hold)
 	goal_strain = 1.0
-	goal_lid = 0.62
-	goal_mouth = Vector3(0.13, 0.034, 1.0)
+	goal_lid = 1.0
+	goal_mouth = Vector3(0.15, 0.034, 1.0)
 	# The turnip gives a little: it rises a hair and rocks in the soil with the gardener's own wobble.
 	lift = (0.025 if not stubborn else 0.04) * hold + sin(clock * TAU * 2.4) * 0.006
 	_rock(target, 1.0 + 0.5 * hold)
-	_hands_on_leaves()
+	_hands_on_leaves(1.0)
 
 
 func _pose_yank() -> void:
@@ -285,20 +294,22 @@ func _pose_yank() -> void:
 	var out := 1.0 - pow(1.0 - along, 3.0)
 	lift = lerpf(lift_from, pop_height, out)
 	goal_lean = lerpf(STRAIN_LEAN, YANK_LEAN, out)
-	goal_twist = side * 12.0
-	goal_shift = Vector3(-side * 0.08 * out, 0.04 * out, -0.12 * out)
-	goal_pitch = lerpf(-2.0, -10.0, out)
+	goal_twist = 0.0
+	goal_shift = Vector3(0.0, 0.04 * out, -0.14 * out)
+	goal_pitch = lerpf(-3.0, -8.0, out)
 	goal_strain = 1.0 - 0.5 * out
-	goal_lid = 0.2
+	goal_lid = lerpf(1.0, 0.1, out)
 	goal_wide = 0.4 * out
-	goal_mouth = Vector3(0.1, 0.08, 0.0).lerp(Vector3(0.13, 0.034, 1.0), 1.0 - out)
+	goal_mouth = Vector3(0.1, 0.08, 0.0).lerp(Vector3(0.15, 0.034, 1.0), 1.0 - out)
 	_rock(target, 1.0 - out)
-	_hands_on_leaves()
+	_hands_on_leaves(1.0)
 
 
 ## The turnip is out. Catch it in the paw that has hold of its leaves: it becomes a child of the hand bone.
 func _catch() -> void:
 	held = target
+	hoist_from_l = motion.hand_l
+	hoist_from_r = motion.hand_r
 	holder = paw_l if side > 0.0 else paw_r
 	catch_offset = held.global_position - holder.global_position
 	catch_basis = held.global_basis.orthonormalized()
@@ -371,21 +382,23 @@ func _fly(delta: float) -> void:
 		landed.emit(done)
 
 
-## Both paws take the turnip overhead (`along` 0 is at the chest, 1 is overhead), and the gardener rises on its toes and
-## stands proud.
+## Both paws take the turnip overhead (`along` 0 is where it was caught, 1 is overhead), and the gardener rises on its toes
+## and stands proud.
 func _pose_hoist(along: float) -> void:
 	var out := ease(along, -2.0)
 	var radius := held.radius if held != null else 0.28
 	var bob := sin(clock * 2.1) * 0.012 * out
-	var middle := HOIST_POINT + Vector3(0.0, bob, 0.0)
-	goal_hand_r = Vector3(-0.34, 0.62, 0.34).lerp(middle + Vector3(-(radius * 0.97 + 0.02), -0.02, 0.0), out)
-	goal_hand_l = REST_L.lerp(middle + Vector3(radius * 0.97 + 0.02, -0.02, 0.0), out)
+	var middle := Vector3(0.0, HEAD_TOP + radius + HOIST_CLEARANCE + bob, 0.0)
+	# The turnip swings up behind the gardener's head, so it never passes in front of the face on the way.
+	var behind := Vector3(0.0, 0.0, -ARC_BEHIND * sin(out * PI))
+	goal_hand_r = hoist_from_r.lerp(middle + Vector3(-(radius * 0.97 + 0.02), -0.02, 0.0), out) + behind
+	goal_hand_l = hoist_from_l.lerp(middle + Vector3(radius * 0.97 + 0.02, -0.02, 0.0), out) + behind
 	goal_stretch = lerpf(PlushMotion.REACH_STRETCH, HOIST_STRETCH, out)
-	goal_lean = lerpf(-6.0, -10.0, out)
-	goal_twist = lerpf(0.0, 0.0, out)
+	goal_lean = lerpf(YANK_LEAN, -4.0, out)
+	goal_twist = 0.0
 	goal_shift = Vector3(0.0, HOIST_RISE * out, -0.05 * out)
-	goal_pitch = -8.0 * out
-	goal_lid = 0.0
+	goal_pitch = -6.0 * out
+	goal_lid = lerpf(0.1, 0.0, out)
 	goal_wide = 0.35 * out
 	goal_strain = 0.35 * (1.0 - out) + 0.1
 	goal_mouth = Vector3(0.1, 0.085, 0.0) * out
@@ -394,23 +407,17 @@ func _pose_hoist(along: float) -> void:
 	attach_blend = out
 
 
-func _hands_on_leaves() -> void:
+## Both paws take hold of the leaves, one each side of the stalk. `along` brings them in from where they rest.
+func _hands_on_leaves(along: float) -> void:
 	if target == null:
 		return
 	var grip := to_local(target.grip_point())
-	var active := goal_hand_l if side > 0.0 else goal_hand_r
-	active = grip
-	if side > 0.0:
-		goal_hand_l = active
-		goal_hand_r = REST_R + Vector3(0.0, -0.04, 0.0)
-	else:
-		goal_hand_r = active
-		goal_hand_l = REST_L + Vector3(0.0, -0.04, 0.0)
-	# The paw takes hold of the leaves, so the target is the grip itself rather than a smoothed goal.
-	if side > 0.0:
-		motion.hand_l = grip
-	else:
-		motion.hand_r = grip
+	var spread := Vector3(GRIP_SPREAD, 0.0, 0.0)
+	goal_hand_l = REST_L.lerp(grip + spread, along)
+	goal_hand_r = REST_R.lerp(grip - spread, along)
+	# The paws take hold of the leaves, so the targets are the grip itself rather than a smoothed goal.
+	motion.hand_l = goal_hand_l
+	motion.hand_r = goal_hand_r
 
 
 ## The turnip rocks in its soil as the gardener strains: a tilt that follows the gardener's own wobble.
@@ -418,7 +425,8 @@ func _rock(turnip: Turnip, amount: float) -> void:
 	if turnip == null:
 		return
 	turnip.position = turnip.home + Vector3(0.0, lift, 0.0)
-	turnip.rotation = Vector3(sin(clock * TAU * 2.4 + 1.0) * 0.05 * amount, turnip.rotation.y, sin(clock * TAU * 2.4) * 0.07 * amount)
+	# The stalk leans in toward the gardener (the gardener is behind the turnip, so toward -z) and rocks with the wobble.
+	turnip.rotation = Vector3(-STALK_LEAN * minf(amount, 1.0) + sin(clock * TAU * 2.4 + 1.0) * 0.05 * amount, turnip.rotation.y, sin(clock * TAU * 2.4) * 0.07 * amount)
 	turnip.set_shake(1.0 if state == State.STRAIN else 0.4)
 
 
@@ -453,16 +461,10 @@ func _apply(delta: float) -> void:
 	motion.lid = lerpf(motion.lid, goal_lid, f)
 	motion.wide = lerpf(motion.wide, goal_wide, f)
 	motion.breath_depth = 1.0 + 0.8 * motion.strain
-	var chasing := state != State.REACH and state != State.STRAIN and state != State.YANK
-	if chasing:
+	# While gripping, both paws are already on the leaves; at every other time they chase their goals.
+	if state != State.REACH and state != State.STRAIN and state != State.YANK:
 		motion.hand_l = motion.hand_l.lerp(goal_hand_l, k)
 		motion.hand_r = motion.hand_r.lerp(goal_hand_r, k)
-	else:
-		# While gripping, the free hand settles by its side and the gripping hand is already on the leaves.
-		if side > 0.0:
-			motion.hand_r = motion.hand_r.lerp(goal_hand_r, k)
-		else:
-			motion.hand_l = motion.hand_l.lerp(goal_hand_l, k)
 	mouth_now = mouth_now.lerp(goal_mouth, f)
 	_update_mouth()
 

@@ -3,8 +3,8 @@ shader_type sky;
 // A sunny blue sky with soft, round cumulus: a gradient from a pale haze at the horizon to a clear blue overhead, and a
 // few clouds that are lit white on top and a pale blue-grey underneath.
 
-uniform vec3 top : source_color = vec3(0.22, 0.52, 0.92);
-uniform vec3 horizon : source_color = vec3(0.7, 0.88, 0.98);
+uniform vec3 top : source_color = vec3(0.1, 0.36, 0.88);
+uniform vec3 horizon : source_color = vec3(0.42, 0.72, 0.95);
 uniform vec3 ground : source_color = vec3(0.45, 0.62, 0.35);
 
 void sky() {

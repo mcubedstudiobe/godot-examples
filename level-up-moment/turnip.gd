@@ -22,6 +22,7 @@ var radius := 0.15
 ## Where the turnip stands in the bed, in the world: its root's tip, below the soil line.
 var home := Vector3.ZERO
 var leaf_count := 5
+var leaf_size := 1.0
 var seed_value := 1
 var bulb := MeshInstance3D.new()
 var leaves := MeshInstance3D.new()
@@ -29,8 +30,10 @@ var leaf_material := ShaderMaterial.new()
 var rng := RandomNumberGenerator.new()
 
 
-func setup(bulb_radius: float, leaves_total: int, seed_in: int) -> Turnip:
+## `leaf_scale` shortens or lengthens the leaves against the bulb: a giant turnip has a giant bulb and ordinary-sized leaves.
+func setup(bulb_radius: float, leaves_total: int, seed_in: int, leaf_scale := 1.0) -> Turnip:
 	radius = bulb_radius
+	leaf_size = leaf_scale
 	leaf_count = leaves_total
 	seed_value = seed_in
 	rng.seed = seed_in
@@ -80,7 +83,7 @@ func _build_bulb() -> void:
 func _build_leaves() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var length := 2.35 * radius
+	var length := 2.35 * radius * leaf_size
 	var base := Vector3(0.0, (CROWN_HEIGHT - 0.12) * radius, 0.0)
 	var index := 0
 	for i in leaf_count:

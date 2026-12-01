@@ -43,15 +43,16 @@ const GOLD := Color("#ffe45e")
 const CREAM := Color("#fff4d6")
 const GREEN := Color("#8be04a")
 ## A small pull: the orb flies to the bar in ORB_SECONDS, and the bar tops up over TOP_UP_SECONDS.
-## Where things sit on the tall screen, as fractions of its height: the bar on the front of the bed under the gardener's feet, the
-## banner across its feet (never its face) and the stats on the left.
-const BAR_TOP := 0.74
-const BANNER_AT := 0.668
-const STATS_AT := 0.46
+## Where things sit on the tall screen, as fractions of its height: the bar high under the heading, the stats under it on the
+## left, and the banner across the gardener's feet (never its face).
+const BAR_TOP := 0.2
+const BANNER_AT := 0.7
+const STATS_AT := 0.27
 ## On the wide screen the UI keeps to the left, and the gardener stands to the right.
-const WIDE_BANNER_AT := Vector2(150.0, 70.0)
-const WIDE_STATS_AT := Vector2(14.0, 118.0)
-const BANNER_START_SCALE_WIDE := 1.8
+const WIDE_BAR_AT := Vector2(16.0, 84.0)
+const WIDE_BANNER_AT := Vector2(118.0, 40.0)
+const WIDE_STATS_AT := Vector2(8.0, 128.0)
+const BANNER_START_SCALE_WIDE := 1.7
 const ORB_SECONDS := 0.5
 const TOP_UP_SECONDS := 0.3
 ## Step one: the last pull fills the bar to the top over FILL_SECONDS. In the plain version the fill is linear. With the
@@ -71,21 +72,21 @@ const HOLD_SECONDS := 0.25
 ## Step three: the ring grows from RING_START_RADIUS to RING_END_RADIUS (UI pixels) in RING_SECONDS, from a thin line to a
 ## wider soft band, fading as it goes.
 const RING_SECONDS := 0.8
-const RING_END_RADIUS := 330.0
-const RING_THICKNESS_FROM := 7.0
-const RING_THICKNESS_TO := 20.0
-const RING_PEAK_ALPHA := 0.7
+const RING_END_RADIUS := 190.0
+const RING_THICKNESS_FROM := 10.0
+const RING_THICKNESS_TO := 24.0
+const RING_PEAK_ALPHA := 0.95
 const RING_VOLUME_DB := -4.0
 ## Step four: the banner starts at BANNER_START_SCALE times its size and comes down to 1.0 in BANNER_SECONDS with a back
 ## transition, which overshoots (dips under 1.0) and settles. It starts BANNER_DELAY after the level-up.
-const BANNER_START_SCALE := 2.4
+const BANNER_START_SCALE := 1.45
 const BANNER_SECONDS := 0.7
 const BANNER_DELAY := 0.12
 const BANNER_FADE_IN := 0.12
 const FANFARE_VOLUME_DB := -6.0
 ## Step five: each stat counts up one step every STAT_STEP_SECONDS and ticks on each, one stat after the other.
 const STATS := [["POWER", 41, 7], ["GRIP", 23, 6], ["LUCK", 12, 4]]
-const STAT_ROW := 30.0
+const STAT_ROW := 40.0
 const STAT_STEP_SECONDS := 0.1
 const STAT_GAP_SECONDS := 0.18
 const STATS_PANEL_DELAY := 0.55
@@ -132,7 +133,7 @@ var ring_radius := 0.0
 var ring_alpha := 0.0
 var stat_now: Array[int] = [0, 0, 0]
 var ticks := 0
-var banner_bounds := Vector2(200.0, 56.0)
+var banner_bounds := Vector2(340.0, 100.0)
 var banner_start := BANNER_START_SCALE
 
 
@@ -230,10 +231,10 @@ func _build_banner() -> void:
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner.size = banner_bounds
 	banner.pivot_offset = banner_bounds * 0.5
-	_build_label(banner_title, 42, GOLD, 10)
+	_build_label(banner_title, 94, GOLD, 20)
 	banner_title.text = "LEVEL UP!"
 	banner_title.add_theme_color_override(&"font_shadow_color", Color(0.0, 0.0, 0.0, 0.5))
-	banner_title.add_theme_constant_override(&"shadow_offset_y", 4)
+	banner_title.add_theme_constant_override(&"shadow_offset_y", 7)
 	banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	banner_title.size = banner_bounds
@@ -255,34 +256,40 @@ func _build_stats() -> void:
 	for i in STATS.size():
 		var name_label := Label.new()
 		var value_label := Label.new()
-		_build_label(name_label, 13, CREAM, 4)
-		_build_label(value_label, 24, GOLD, 6)
+		_build_label(name_label, 17, CREAM, 6)
+		_build_label(value_label, 34, GOLD, 8)
 		name_label.text = STATS[i][0]
-		name_label.position = Vector2(10.0, 6.0 + STAT_ROW * i + 8.0)
-		value_label.position = Vector2(64.0, 6.0 + STAT_ROW * i)
-		value_label.size = Vector2(34.0, 30.0)
+		name_label.position = Vector2(10.0, 6.0 + STAT_ROW * i + 11.0)
+		value_label.position = Vector2(86.0, 6.0 + STAT_ROW * i)
+		value_label.size = Vector2(52.0, 40.0)
 		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		stats_panel.add_child(name_label)
 		stats_panel.add_child(value_label)
 		stat_names.append(name_label)
 		stat_values.append(value_label)
-	stats_panel.size = Vector2(108.0, 12.0 + STAT_ROW * STATS.size())
+	stats_panel.size = Vector2(148.0, 12.0 + STAT_ROW * STATS.size())
 
 
 ## Lay the bar, the level number, the banner and the stats out for this screen: tall (the Short) or wide (the X cut).
 func place(size: Vector2) -> void:
 	layout_size = size
 	var tall := size.y > size.x
-	var badge_size := 46.0
-	var bar_height := 24.0
-	var left := 12.0 if tall else 18.0
-	var top := size.y * BAR_TOP if tall else size.y - 52.0
-	var bar_width := size.x - (left * 2.0 + badge_size + 8.0) if tall else 250.0
+	var badge_size := 48.0
+	var bar_height := 26.0
+	var left := 12.0 if tall else WIDE_BAR_AT.x
+	var top := size.y * BAR_TOP if tall else WIDE_BAR_AT.y
+	var bar_width := size.x - (left * 2.0 + badge_size + 8.0) if tall else 196.0
 	badge.position = Vector2(left, top)
 	badge.size = Vector2(badge_size, badge_size)
 	bar.position = Vector2(left + badge_size + 8.0, top + (badge_size - bar_height) * 0.5)
 	bar.size = Vector2(bar_width, bar_height)
-	xp_tag.position = bar.position + Vector2(10.0, 3.0)
+	xp_tag.position = bar.position + Vector2(10.0, 4.0)
+	banner_bounds = Vector2(340.0, 100.0) if tall else Vector2(215.0, 64.0)
+	banner.size = banner_bounds
+	banner.pivot_offset = banner_bounds * 0.5
+	banner_title.size = banner_bounds
+	banner_title.add_theme_font_size_override(&"font_size", 94 if tall else 58)
+	banner_title.add_theme_constant_override(&"outline_size", 20 if tall else 14)
 	var centre := Vector2(size.x * 0.5, size.y * BANNER_AT) if tall else Vector2(WIDE_BANNER_AT)
 	banner.position = centre - banner_bounds * 0.5
 	banner_start = BANNER_START_SCALE if tall else BANNER_START_SCALE_WIDE
@@ -342,7 +349,7 @@ func add_xp(amount: int, from: Vector2) -> void:
 	gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
 	glow.gradient = gradient
 	orb.texture = glow
-	orb.size = Vector2(34.0, 34.0)
+	orb.size = Vector2(46.0, 46.0)
 	orb.pivot_offset = orb.size * 0.5
 	orb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	orb.material = CanvasItemMaterial.new()
@@ -351,9 +358,9 @@ func add_xp(amount: int, from: Vector2) -> void:
 	orb.position = from - orb.size * 0.5
 	orbs.append(orb)
 	var label := Label.new()
-	_build_label(label, 22, GOLD, 6)
+	_build_label(label, 32, GOLD, 9)
 	label.text = "+%d" % amount
-	label.position = from + Vector2(-16.0, -34.0)
+	label.position = from + Vector2(-26.0, -48.0)
 	add_child(label)
 	floaters.append(label)
 	var end := bar.position + Vector2(bar.size.x * minf((bar.value + amount) / float(XP_PER_LEVEL), 1.0), bar.size.y * 0.5) - orb.size * 0.5
@@ -369,7 +376,7 @@ func add_xp(amount: int, from: Vector2) -> void:
 		orbs.erase(orb)
 		_top_up(amount))
 	var rise := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_parallel(true)
-	rise.tween_property(label, "position:y", label.position.y - 30.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	rise.tween_property(label, "position:y", label.position.y - 40.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	rise.tween_property(label, "modulate:a", 0.0, 0.8).set_delay(0.35)
 	rise.chain().tween_callback(func() -> void:
 		if is_instance_valid(label):

@@ -19,15 +19,15 @@ const STAGE_NAMES := [
 	"step 5: each stat counts up with a soft tick",
 ]
 ## The turnips in the order they are pulled: where each one stands on the bed (x and z), its bulb radius in metres, how many
-## leaves it has and how much XP it is worth. The third is the giant, and it is worth more than the bar needs.
+## leaves it has and how much XP it is worth. The fourth is the giant, and it is worth more than the bar needs.
 const PLAN := [
-	{"at": Vector2(0.66, 0.02), "radius": 0.15, "leaves": 6, "xp": 90},
-	{"at": Vector2(-0.66, 0.05), "radius": 0.16, "leaves": 6, "xp": 110},
-	{"at": Vector2(0.7, -0.38), "radius": 0.15, "leaves": 5, "xp": 120},
-	{"at": Vector2(-0.64, 0.02), "radius": 0.23, "leaves": 8, "xp": 380, "giant": true},
-	{"at": Vector2(0.62, 0.12), "radius": 0.15, "leaves": 6, "xp": 100},
-	{"at": Vector2(-0.64, -0.42), "radius": 0.16, "leaves": 6, "xp": 100},
-	{"at": Vector2(0.88, 0.36), "radius": 0.14, "leaves": 5, "xp": 100},
+	{"at": Vector2(0.3, 0.6), "radius": 0.15, "leaves": 6, "xp": 90},
+	{"at": Vector2(-0.32, 0.6), "radius": 0.16, "leaves": 6, "xp": 110},
+	{"at": Vector2(0.04, 0.58), "radius": 0.15, "leaves": 5, "xp": 120},
+	{"at": Vector2(-0.02, 0.46), "radius": 0.4, "leaves": 8, "xp": 380, "giant": true, "leaf_scale": 0.32},
+	{"at": Vector2(0.5, 0.62), "radius": 0.15, "leaves": 6, "xp": 100},
+	{"at": Vector2(-0.5, 0.62), "radius": 0.16, "leaves": 6, "xp": 100},
+	{"at": Vector2(0.8, 0.5), "radius": 0.14, "leaves": 5, "xp": 100},
 ]
 ## Turnips that only stand in the bed, to fill it: x, z and radius.
 const BACKDROP := [
@@ -56,8 +56,8 @@ var pop_player := AudioStreamPlayer.new()
 var next_pull := 0
 var ticks := 0
 var rng := RandomNumberGenerator.new()
-var cam_position := Vector3(-0.6, 1.3, 4.6)
-var cam_look := Vector3(-0.65, 1.12, 0.0)
+var cam_position := Vector3(-1.05, 1.4, 4.6)
+var cam_look := Vector3(-1.1, 1.27, 0.0)
 var plush_yaw := 0.0
 var hole_material := StandardMaterial3D.new()
 
@@ -74,7 +74,7 @@ func _ready() -> void:
 	_plant()
 	add_child(camera)
 	camera.current = true
-	camera.fov = 29.0
+	camera.fov = 31.0
 	var attributes := CameraAttributesPractical.new()
 	attributes.dof_blur_far_enabled = true
 	attributes.dof_blur_far_distance = 5.2
@@ -100,7 +100,7 @@ func _ready() -> void:
 func _plant() -> void:
 	for i in PLAN.size():
 		var plan: Dictionary = PLAN[i]
-		var turnip := Turnip.new().setup(float(plan["radius"]), int(plan["leaves"]), 100 + i)
+		var turnip := Turnip.new().setup(float(plan["radius"]), int(plan["leaves"]), 100 + i, float(plan.get("leaf_scale", 1.0)))
 		add_child(turnip)
 		turnips.append(turnip)
 	for i in BACKDROP.size():

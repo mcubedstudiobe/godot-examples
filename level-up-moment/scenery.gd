@@ -16,8 +16,8 @@ const WING_SHADER := preload("res://wing.gdshader")
 const MOTE_SHADER := preload("res://motes.gdshader")
 
 ## The raised bed: half its width and depth, where its middle is, and how high its soil stands above the lawn.
-const BED_HALF := Vector2(2.5, 1.25)
-const BED_Z := -0.25
+const BED_HALF := Vector2(2.5, 1.75)
+const BED_Z := 0.25
 const SOIL_Y := 0.26
 const FENCE_Z := -2.4
 const CRATE_AT := Vector3(1.38, SOIL_Y, -0.55)
@@ -73,13 +73,13 @@ func _environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.9
-	env.ambient_light_energy = 0.9
+	env.ambient_light_sky_contribution = 0.8
+	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.0
+	env.tonemap_exposure = 0.62
 	env.tonemap_white = 6.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.7
+	env.glow_intensity = 0.35
 	env.glow_strength = 1.0
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 1.2
@@ -87,7 +87,7 @@ func _environment() -> void:
 	# A light morning haze that thickens with distance, so the hedge and the shed fall back into blue.
 	env.fog_enabled = true
 	env.fog_light_color = Color("#bfe0f2")
-	env.fog_density = 0.012
+	env.fog_density = 0.004
 	env.fog_sky_affect = 0.2
 	env.fog_sun_scatter = 0.25
 	env.fog_aerial_perspective = 0.5
@@ -95,8 +95,8 @@ func _environment() -> void:
 	env.ssao_radius = 0.6
 	env.ssao_intensity = 1.2
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.04
-	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.18
+	env.adjustment_saturation = 1.3
 	var holder := WorldEnvironment.new()
 	holder.environment = env
 	add_child(holder)
@@ -107,7 +107,7 @@ func _environment() -> void:
 func _lights() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color(1.0, 0.93, 0.8)
-	sun.light_energy = 2.3
+	sun.light_energy = 2.0
 	sun.light_specular = 1.0
 	sun.shadow_enabled = true
 	sun.shadow_blur = 1.6
@@ -232,9 +232,9 @@ func _bed() -> void:
 
 
 func _fence() -> void:
-	var picket := _standard(Color("#f6f0e0"), 0.7)
+	var picket := _standard(Color("#d9d2c0"), 0.7)
 	picket.rim_enabled = true
-	picket.rim = 0.3
+	picket.rim = 0.15
 	picket.rim_tint = 0.4
 	var shape := ArrayMesh.new()
 	var width := 0.11
@@ -316,7 +316,7 @@ func _shed() -> void:
 	prism.position = Vector3(0.0, 2.7, 0.0)
 	prism.material_override = roof
 	shed.add_child(prism)
-	_box(Vector3(0.8, 1.6, 0.05), Vector3(-0.7, 0.8, 1.22), _standard(Color("#f6f0e0"), 0.7), Vector3.ZERO, shed)
+	_box(Vector3(0.8, 1.6, 0.05), Vector3(-0.7, 0.8, 1.22), _standard(Color("#d9d2c0"), 0.7), Vector3.ZERO, shed)
 	var glass := _standard(Color("#9fd3ec"), 0.2)
 	glass.emission_enabled = true
 	glass.emission = Color("#9fd3ec")
