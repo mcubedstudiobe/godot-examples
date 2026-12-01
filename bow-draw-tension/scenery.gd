@@ -34,8 +34,8 @@ const BALE_SIZE := Vector3(0.46, 0.46, 0.9)
 ## The bale stack's half width along z, which is where the nervous plush stands just past.
 const STACK_HALF_Z := 0.91
 ## Where the peeker's hay-bale wall stands, on the camera's side of the lane.
-const PEEK_WALL_X := 4.4
-const PEEK_WALL_Z := 1.9
+const PEEK_WALL_X := 4.8
+const PEEK_WALL_Z := 1.67
 
 var rng := RandomNumberGenerator.new()
 var clock := 0.0

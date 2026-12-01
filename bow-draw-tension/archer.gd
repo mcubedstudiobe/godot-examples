@@ -15,13 +15,13 @@ signal nock_ready
 enum State { READY, DRAWING, LOOSE, RESET, NOCK }
 
 ## How far the archer's body is turned about the vertical, in degrees, to open its chest toward the camera.
-const STANCE_YAW := -28.0
+const STANCE_YAW := 6.0
 ## The bow hand (left): where the wrist is, in the stance frame.
-const GRIP := Vector3(0.84, 0.8, 0.1)
+const GRIP := Vector3(0.84, 0.64, 0.55)
 ## How far behind the grip the string rests, and where the string paw holds it at rest and at full draw.
 const BRACE := 0.17
-const NOCK_REST := Vector3(0.67, 0.78, 0.16)
-const ANCHOR := Vector3(-0.34, 0.62, 0.4)
+const NOCK_REST := Vector3(0.67, 0.62, 0.58)
+const ANCHOR := Vector3(-0.42, 0.55, 0.58)
 ## Where the string paw waits for the next arrow, down at the hip.
 const HIP_R := Vector3(-0.2, 0.34, 0.22)
 ## The bow's size: its half length, how far its grip bulges forward of the string, and how far the tips are pulled back at full draw.

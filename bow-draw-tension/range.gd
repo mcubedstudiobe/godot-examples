@@ -18,8 +18,11 @@ const STAGE_NAMES := [
 	"step 3: a wooden groan loops while you hold, and its pitch and volume follow the draw",
 	"step 4: a hit-stop and a camera kick on release, and the arrow leaves faster the longer you held",
 ]
-## Where the archer stands on the range: a toy range, a couple of metres from the target, so the whole shot reads in one frame.
-const ARCHER_X := 2.8
+## Where the archer stands: at the shooting line, with the target several metres down the range.
+const ARCHER_X := 0.0
+## A small trim on the aim point, so a full draw lands in the middle of the yellow (the arrow's own length and the board's depth
+## shift where it stops).
+const AIM_TRIM := Vector3(0.0, 0.07, 0.08)
 const SEED := 20261201
 ## How many arrows there are to shoot, and how many may stay stuck in the target before the oldest one shrinks away.
 const POOL := 8
@@ -32,10 +35,10 @@ const THUNK_DB := -5.0
 ## The cameras: one for a tall window (the Short) and one for a wide one (X). `fov` is the horizontal field of view when
 ## the window is tall (the camera keeps the width) and the vertical one when it is wide.
 const RIGS := {
-	"tall": {"position": Vector3(0.9, 1.3, 3.8), "look": Vector3(3.9, 0.7, 0.0), "fov": 48.0, "keep_width": true,
-		"meter": Vector2(250.0, 170.0)},
-	"wide": {"position": Vector3(0.8, 1.25, 5.5), "look": Vector3(3.3, 0.65, 0.0), "fov": 34.0, "keep_width": false,
-		"meter": Vector2(85.0, 175.0)},
+	"tall": {"position": Vector3(-2.5, 1.1, 1.8), "look": Vector3(1.4, 0.7, 0.0), "fov": 56.0, "keep_width": true,
+		"meter": Vector2(250.0, 182.0)},
+	"wide": {"position": Vector3(-4.2, 1.3, 3.7), "look": Vector3(1.5, 0.7, 0.0), "fov": 36.0, "keep_width": false,
+		"meter": Vector2(375.0, 190.0)},
 }
 
 @export var stage: Draw.Step = Draw.Step.RELEASE
@@ -113,11 +116,14 @@ func rig_camera(at: Vector3, look: Vector3, fov: float, keep_width: bool) -> voi
 	_face_camera()
 
 
-## Every arrow leaves along one aim, the elevation that sends a full-speed arrow to the middle of the target: a slower arrow
-## drops further on the way, so it lands lower.
+## The aim from `from`: the elevation that sends a full-speed arrow to the middle of the target. A slower arrow is aimed the same
+## way and drops further on the way, so it lands lower.
 func _aim() -> void:
-	var from := archer.to_global(archer.local_of(Archer.GRIP + Vector3(0.1, 0.0, 0.0)))
-	var to := Vector3(Scenery.TARGET_X, Scenery.TARGET_Y, 0.0)
+	aim = _aim_from(archer.to_global(archer.local_of(Archer.GRIP + Vector3(0.1, 0.0, 0.0))))
+
+
+func _aim_from(from: Vector3) -> Vector3:
+	var to := Vector3(Scenery.TARGET_X, Scenery.TARGET_Y, 0.0) + AIM_TRIM
 	var gravity := 9.8 * Arrow.GRAVITY_SCALE
 	var run := Vector2(to.x - from.x, to.z - from.z).length()
 	var rise := to.y - from.y
@@ -125,7 +131,7 @@ func _aim() -> void:
 	var root := sqrt(maxf(v * v * v * v - gravity * (gravity * run * run + 2.0 * rise * v * v), 0.0))
 	var angle := atan((v * v - root) / (gravity * run))
 	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z).normalized()
-	aim = (flat * cos(angle) + Vector3.UP * sin(angle)).normalized()
+	return (flat * cos(angle) + Vector3.UP * sin(angle)).normalized()
 
 
 ## The plushes' faces turn toward the camera, the archer's head over a body that is turned a little toward it already.
@@ -209,6 +215,7 @@ func _process(delta: float) -> void:
 ## The string was let go and the hit-stop (if any) is over: the arrow leaves the string along the aim, at the lesson's speed.
 func _on_loosed(draw_at_release: float, speed: float) -> void:
 	var tip := archer.nocked.global_position
+	aim = _aim_from(tip)
 	archer.loose()
 	var arrow := arrows[shots % POOL]
 	arrow.launch(tip, aim, speed, shots)

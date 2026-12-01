@@ -40,9 +40,9 @@ const KICK_DEGREES := 1.6
 const KICK_PEAK_SECONDS := 0.05
 const KICK_SECONDS := 0.5
 ## The arrow's launch speed, in metres a second: one fixed speed without step four, and from a slack string to a full draw with it.
-const ARROW_SPEED_FIXED := 8.0
-const ARROW_SPEED_SLACK := 5.0
-const ARROW_SPEED_FULL := 12.0
+const ARROW_SPEED_FIXED := 11.0
+const ARROW_SPEED_SLACK := 6.0
+const ARROW_SPEED_FULL := 14.0
 const THWIP_DB := -6.0
 
 @export var step: Step = Step.RELEASE

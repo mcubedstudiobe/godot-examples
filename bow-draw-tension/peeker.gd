@@ -8,8 +8,8 @@ enum State { PEEKING, DUCKING, HIDDEN, EMERGING }
 
 ## Where it stands: out past the end of the bales (z), tucked in behind them, and how far it sinks when it crouches. The plush
 ## stands a little way behind the stack (x), on the lawn.
-const PEEK_AT := Vector3(4.4, 0.0, 1.38)
-const HIDE_AT := Vector3(4.4, -0.8, 1.38)
+const PEEK_AT := Vector3(4.8, 0.0, 1.15)
+const HIDE_AT := Vector3(4.8, -0.8, 1.15)
 const DUCK_SECONDS := 0.3
 const EMERGE_SECONDS := 1.0
 const POSE_RATE := 10.0

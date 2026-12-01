@@ -14,7 +14,7 @@ const TIP_RADIUS := 0.026
 ## How far the tip is pushed into what it hit when it sticks, so it looks embedded and not resting on the surface.
 const EMBED := 0.07
 ## A gentle gravity, so a slow arrow drops further than a fast one without tumbling out of the sky.
-const GRAVITY_SCALE := 2.4
+const GRAVITY_SCALE := 1.0
 
 var flying := false
 var landed_at := Vector3.ZERO

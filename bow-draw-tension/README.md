@@ -1,6 +1,6 @@
 # Bow draw tension
 
-A plush archer stands on a summer-camp range by a lake, a couple of metres from a painted target. A nervous plush in a bucket hat
+A plush archer stands on a summer-camp range by a lake, several metres up the range from a painted target. A nervous plush in a bucket hat
 peeks over a hay-bale wall nearby. A plain click fires an arrow, and every arrow feels the same. Four steps make each shot a
 decision:
 
