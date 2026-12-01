@@ -49,10 +49,10 @@ const BAR_TOP := 0.2
 const BANNER_AT := 0.7
 const STATS_AT := 0.27
 ## On the wide screen the UI keeps to the left, and the gardener stands to the right.
-const WIDE_BAR_AT := Vector2(16.0, 84.0)
-const WIDE_BANNER_AT := Vector2(118.0, 40.0)
-const WIDE_STATS_AT := Vector2(8.0, 128.0)
-const BANNER_START_SCALE_WIDE := 1.7
+const WIDE_BAR_AT := Vector2(16.0, 78.0)
+const WIDE_BANNER_AT := Vector2(125.0, 36.0)
+const WIDE_STATS_AT := Vector2(8.0, 134.0)
+const BANNER_START_SCALE_WIDE := 1.3
 const ORB_SECONDS := 0.5
 const TOP_UP_SECONDS := 0.3
 ## Step one: the last pull fills the bar to the top over FILL_SECONDS. In the plain version the fill is linear. With the
@@ -79,7 +79,7 @@ const RING_PEAK_ALPHA := 0.95
 const RING_VOLUME_DB := -4.0
 ## Step four: the banner starts at BANNER_START_SCALE times its size and comes down to 1.0 in BANNER_SECONDS with a back
 ## transition, which overshoots (dips under 1.0) and settles. It starts BANNER_DELAY after the level-up.
-const BANNER_START_SCALE := 1.45
+const BANNER_START_SCALE := 1.55
 const BANNER_SECONDS := 0.7
 const BANNER_DELAY := 0.12
 const BANNER_FADE_IN := 0.12
@@ -288,7 +288,7 @@ func place(size: Vector2) -> void:
 	banner.size = banner_bounds
 	banner.pivot_offset = banner_bounds * 0.5
 	banner_title.size = banner_bounds
-	banner_title.add_theme_font_size_override(&"font_size", 94 if tall else 58)
+	banner_title.add_theme_font_size_override(&"font_size", 86 if tall else 58)
 	banner_title.add_theme_constant_override(&"outline_size", 20 if tall else 14)
 	var centre := Vector2(size.x * 0.5, size.y * BANNER_AT) if tall else Vector2(WIDE_BANNER_AT)
 	banner.position = centre - banner_bounds * 0.5
