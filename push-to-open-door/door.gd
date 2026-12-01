@@ -33,15 +33,15 @@ const MOUSE_PIXELS_MAX := 30.0
 const STIFF_DAMP := 9.0
 ## Step two: how lit the far room is while the door is shut (0 to 1), and the door angles over which it rises to full.
 const FAR_ROOM_DARK := 0.045
-const LIGHT_RISES_FROM_DEGREES := 24.0
-const LIGHT_RISES_TO_DEGREES := 80.0
+const LIGHT_RISES_FROM_DEGREES := 34.0
+const LIGHT_RISES_TO_DEGREES := 84.0
 ## Step three: the groan's pitch and volume at the slowest and the fastest turn, in radians a second. It is silent below the first.
 const GROAN_SILENT_BELOW := 0.03
-const GROAN_FULL_SPEED := 0.45
-const GROAN_PITCH_SLOW := 0.78
-const GROAN_PITCH_FAST := 1.28
-const GROAN_DB_SLOW := -20.0
-const GROAN_DB_FAST := 3.0
+const FULL_SPEED := 0.45
+const PITCH_SLOW := 0.78
+const PITCH_FAST := 1.28
+const DB_SLOW := -20.0
+const DB_FAST := 3.0
 const GROAN_SMOOTH_RATE := 18.0
 ## How fast the volume sinks to silence when the door is still, so the groan fades out and never cuts off.
 const GROAN_FADE_RATE := 7.0
@@ -124,7 +124,7 @@ func reset() -> void:
 	heard_speed = 0.0
 	_turn_to(0.0)
 	body.angular_damp = DRIFT_DAMP if step >= Step.MOMENTUM else STIFF_DAMP
-	groan.pitch_scale = GROAN_PITCH_SLOW
+	groan.pitch_scale = PITCH_SLOW
 	groan.volume_db = -80.0
 	if not groan.playing and is_inside_tree():
 		groan.play()
@@ -183,8 +183,8 @@ func _physics_process(delta: float) -> void:
 	# Step three: the groan follows how fast the door is turning.
 	heard_speed = lerpf(heard_speed, speed(), 1.0 - exp(-GROAN_SMOOTH_RATE * delta))
 	if step >= Step.GROAN and heard_speed > GROAN_SILENT_BELOW:
-		var t := clampf(heard_speed / GROAN_FULL_SPEED, 0.0, 1.0)
-		groan.pitch_scale = lerpf(GROAN_PITCH_SLOW, GROAN_PITCH_FAST, t)
-		groan.volume_db = lerpf(GROAN_DB_SLOW, GROAN_DB_FAST, t)
+		var t := clampf(heard_speed / FULL_SPEED, 0.0, 1.0)
+		groan.pitch_scale = lerpf(PITCH_SLOW, PITCH_FAST, t)
+		groan.volume_db = lerpf(DB_SLOW, DB_FAST, t)
 	else:
 		groan.volume_db = lerpf(groan.volume_db, GROAN_SILENT_DB, 1.0 - exp(-GROAN_FADE_RATE * delta))

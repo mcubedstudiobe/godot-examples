@@ -1,6 +1,6 @@
 class_name Snacker
 extends Plush
-## The plush behind the door: in pyjamas and a nightcap, sitting on a crate with a cookie and a torch, having a midnight snack. It
+## The plush behind the door: in pyjamas and a nightcap, sitting on a crate with a cookie and a candle, having a midnight snack. It
 ## chews on its own, glad of the quiet. When the door has opened far enough it freezes mid-bite and stares into the light, and after
 ## a moment it gives a tiny sheepish wave. It never dances: it breathes, blinks and reacts to what happens to it, and its face
 ## stays toward the camera.
@@ -186,15 +186,18 @@ func _make_cap() -> void:
 ## A cookie with chips, held in the right paw: it follows the paw's place and keeps facing the camera.
 func _make_cookie() -> void:
 	var dough := StandardMaterial3D.new()
-	dough.albedo_color = Color("#c98d45")
+	dough.albedo_color = Color("#d99a4a")
 	dough.roughness = 0.9
+	dough.emission_enabled = true
+	dough.emission = Color("#c98030")
+	dough.emission_energy_multiplier = 0.35
 	var chip := StandardMaterial3D.new()
 	chip.albedo_color = Color("#3a2014")
 	chip.roughness = 0.6
 	var disc := CylinderMesh.new()
-	disc.top_radius = 0.1
-	disc.bottom_radius = 0.095
-	disc.height = 0.04
+	disc.top_radius = 0.15
+	disc.bottom_radius = 0.143
+	disc.height = 0.05
 	disc.radial_segments = 32
 	disc.rings = 1
 	var base := MeshInstance3D.new()
@@ -203,18 +206,18 @@ func _make_cookie() -> void:
 	cookie.add_child(base)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	for i in 7:
+	for i in 9:
 		var bit := MeshInstance3D.new()
 		var sphere := SphereMesh.new()
-		sphere.radius = 0.017
-		sphere.height = 0.022
+		sphere.radius = 0.026
+		sphere.height = 0.034
 		bit.mesh = sphere
 		bit.material_override = chip
 		var angle := rng.randf() * TAU
-		var radius := rng.randf_range(0.0, 0.07)
-		bit.position = Vector3(cos(angle) * radius, 0.02, sin(angle) * radius)
+		var radius := rng.randf_range(0.0, 0.1)
+		bit.position = Vector3(cos(angle) * radius, 0.025, sin(angle) * radius)
 		cookie.add_child(bit)
 	add_child(cookie)
 	cookie.position = Vector3(-0.604, 0.515, 0.0)
 	motion.follow(&"DEF-hand.R", cookie)
-	motion.keep_upright(cookie, Basis.from_euler(Vector3(deg_to_rad(80.0), 0.0, deg_to_rad(-10.0))), Vector3(-0.02, 0.0, 0.07))
+	motion.keep_upright(cookie, Basis.from_euler(Vector3(deg_to_rad(80.0), 0.0, deg_to_rad(-10.0))), Vector3(-0.02, 0.04, 0.17))

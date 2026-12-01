@@ -5,6 +5,12 @@ extends Node3D
 ## the wood, the dust motes in the moonbeam and the plush's own. This file is the set, not the lesson: the door's physics are in door.gd.
 
 const SEED := 20261201
+## Visual layers, so the lights of the attic and the lights of the storage room each keep to their own place: layer 1 is the attic, layer 2 the
+## door casing (which the moon does not rake, so it cannot glow like a pillar), layer 3 the storage room and the plush.
+const LAYER_ATTIC := 1
+const LAYER_CASING := 2
+const CASING_ENERGY := 0.7
+const LAYER_FAR := 4
 ## The attic: half its width, the height of the knee walls, the ridge, and how far it runs from the door wall.
 const HALF := 2.3
 const KNEE := 1.1
@@ -16,7 +22,7 @@ const OPENING_WIDTH := 0.98
 const OPENING_HEIGHT := 2.0
 const HINGE_AT := Vector3(-0.47, 0.01, 0.0)
 ## The round window beside the door.
-const WINDOW_AT := Vector3(-1.2, 1.6, 0.0)
+const WINDOW_AT := Vector3(-2.4, 1.6, 0.0)
 const WINDOW_RADIUS := 0.3
 ## The storage room behind the wall: half its width, how deep it goes and how high it is.
 const FAR_HALF := 1.7
@@ -29,13 +35,22 @@ const CRATE_SIZE := Vector3(0.84, 0.52, 0.64)
 var rng := RandomNumberGenerator.new()
 ## What the lights need from the set.
 var moon := SpotLight3D.new()
-var torch_light := OmniLight3D.new()
+var candle_light := OmniLight3D.new()
 var far_fill := OmniLight3D.new()
 var face_fill := SpotLight3D.new()
 var attic_fill := OmniLight3D.new()
-var lens_material := StandardMaterial3D.new()
+var flame_material := StandardMaterial3D.new()
 var door_leaf: Node3D
 var knob_at := Vector3.ZERO
+
+
+## Everything under this node is seen, and lit, as part of the storage room.
+func put_on_far_layer(node: Node) -> void:
+	var visual := node as GeometryInstance3D
+	if visual != null:
+		visual.layers = LAYER_FAR
+	for child in node.get_children():
+		put_on_far_layer(child)
 
 
 func wood(tint: Color, along: Vector3, across: Vector3, plank: float, grain := 0.45, dust := 0.35, edge := 0.0) -> ShaderMaterial:
@@ -81,6 +96,9 @@ func build() -> void:
 	_far_room()
 	_moon()
 	_motes()
+	for child in get_children():
+		if child is Node3D and child.position.z < -0.2:
+			put_on_far_layer(child)
 
 
 ## The floor, the knee walls and the two roof slopes.
@@ -122,11 +140,16 @@ func _gable_wall() -> void:
 	round_hole.position = WINDOW_AT
 	combiner.add_child(round_hole)
 	# The casing round the doorway, on the attic side: two uprights and a head, a little proud of the wall.
-	var trim := wood(Color("#4a3320"), Vector3(0, 1, 0), Vector3(1, 0, 0), 0.0, 0.35, 0.3, 0.35)
+	var trim := wood(Color("#4a3a2c"), Vector3(0, 1, 0), Vector3(1, 0, 0), 0.0, 0.35, 0.3, 0.05)
 	var z := WALL_THICK * 0.5 + 0.02
 	for side in [-1.0, 1.0]:
-		box(self, Vector3(side * (OPENING_WIDTH * 0.5 + 0.06), OPENING_HEIGHT * 0.5 + 0.04, z), Vector3(0.12, OPENING_HEIGHT + 0.08, 0.04), trim)
-	box(self, Vector3(0, OPENING_HEIGHT + 0.1, z), Vector3(OPENING_WIDTH + 0.36, 0.12, 0.05), trim)
+		box(self, Vector3(side * (OPENING_WIDTH * 0.5 + 0.06), OPENING_HEIGHT * 0.5 + 0.04, z), Vector3(0.12, OPENING_HEIGHT + 0.08, 0.04), trim).layers = LAYER_CASING
+	box(self, Vector3(0, OPENING_HEIGHT + 0.1, z), Vector3(OPENING_WIDTH + 0.36, 0.12, 0.05), trim).layers = LAYER_CASING
+	# A thin lining on each side of the opening and under its head, so the faces the open door shows are lit like the casing: a dim,
+	# nearly neutral light, not the cool fill that lights the wall (which made them glow like a pillar).
+	for side in [-1.0, 1.0]:
+		box(self, Vector3(side * (OPENING_WIDTH * 0.5 - 0.006), OPENING_HEIGHT * 0.5, 0.0), Vector3(0.012, OPENING_HEIGHT, WALL_THICK), trim).layers = LAYER_CASING
+	box(self, Vector3(0, OPENING_HEIGHT - 0.006, 0.0), Vector3(OPENING_WIDTH, 0.012, WALL_THICK), trim).layers = LAYER_CASING
 	# The sill: a worn step in the doorway.
 	box(self, Vector3(0, 0.02, 0.0), Vector3(OPENING_WIDTH, 0.04, WALL_THICK + 0.02), wood(Color("#2c1d12"), Vector3(1, 0, 0), Vector3(0, 0, 1), 0.0, 0.3, 0.5))
 
@@ -160,10 +183,10 @@ func _window() -> void:
 	pane.position = Vector3(0, 0, -0.05)
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(0.46, 0.6, 0.95)
+	glow.albedo_color = Color(0.2, 0.27, 0.45)
 	glow.emission_enabled = true
-	glow.emission = Color(0.42, 0.56, 0.95)
-	glow.emission_energy_multiplier = 0.9
+	glow.emission = Color(0.3, 0.4, 0.66)
+	glow.emission_energy_multiplier = 0.5
 	pane.material_override = glow
 	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(pane)
@@ -290,66 +313,64 @@ func _far_room() -> void:
 	_torch()
 
 
-## A flashlight lying on the crate, its lens glowing warm, with the lights of the storage room.
+## A candle in a brass dish at the back corner of the crate, beside the plush and not on it, with the lights of the storage room.
 func _torch() -> void:
 	var holder := Node3D.new()
-	holder.position = CRATE_AT + Vector3(-0.2, CRATE_SIZE.y + 0.045, 0.1)
-	holder.rotation_degrees = Vector3(0, -20, 0)
+	holder.position = CRATE_AT + Vector3(0.36, CRATE_SIZE.y, -0.12)
 	add_child(holder)
-	var body := CylinderMesh.new()
-	body.top_radius = 0.04
-	body.bottom_radius = 0.035
-	body.height = 0.22
-	var body_node := MeshInstance3D.new()
-	body_node.mesh = body
-	body_node.material_override = plain(Color("#c84a32"), 0.45, 0.5)
-	body_node.rotation_degrees = Vector3(90, 0, 0)
-	holder.add_child(body_node)
-	var head := CylinderMesh.new()
-	head.top_radius = 0.062
-	head.bottom_radius = 0.042
-	head.height = 0.07
-	var head_node := MeshInstance3D.new()
-	head_node.mesh = head
-	head_node.material_override = plain(Color("#2a2a2e"), 0.4, 0.8)
-	head_node.position = Vector3(0, 0, 0.14)
-	head_node.rotation_degrees = Vector3(90, 0, 0)
-	holder.add_child(head_node)
-	var lens := CylinderMesh.new()
-	lens.top_radius = 0.052
-	lens.bottom_radius = 0.052
-	lens.height = 0.01
-	var lens_node := MeshInstance3D.new()
-	lens_node.mesh = lens
-	lens_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lens_material.albedo_color = Color(1.0, 0.82, 0.55)
-	lens_material.emission_enabled = true
-	lens_material.emission = Color(1.0, 0.76, 0.45)
-	lens_material.emission_energy_multiplier = 1.5
-	lens_node.material_override = lens_material
-	lens_node.position = Vector3(0, 0, 0.178)
-	lens_node.rotation_degrees = Vector3(90, 0, 0)
-	lens_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	holder.add_child(lens_node)
-	# Its light: warm, close and short, so it lights the plush and the crate and not the whole room.
-	torch_light.light_color = Color(1.0, 0.74, 0.44)
-	torch_light.omni_range = 3.4
-	torch_light.omni_attenuation = 1.8
-	torch_light.shadow_enabled = true
-	torch_light.position = CRATE_AT + Vector3(-0.2, CRATE_SIZE.y + 0.26, 0.3)
-	add_child(torch_light)
+	var dish := CylinderMesh.new()
+	dish.top_radius = 0.075
+	dish.bottom_radius = 0.055
+	dish.height = 0.02
+	var dish_node := MeshInstance3D.new()
+	dish_node.mesh = dish
+	dish_node.material_override = plain(Color("#b8923f"), 0.3, 0.95)
+	dish_node.position = Vector3(0, 0.01, 0)
+	holder.add_child(dish_node)
+	var wax := CylinderMesh.new()
+	wax.top_radius = 0.026
+	wax.bottom_radius = 0.03
+	wax.height = 0.13
+	var wax_node := MeshInstance3D.new()
+	wax_node.mesh = wax
+	wax_node.material_override = plain(Color("#d8c9a4"), 0.7)
+	wax_node.position = Vector3(0, 0.085, 0)
+	holder.add_child(wax_node)
+	var flame := SphereMesh.new()
+	flame.radius = 0.016
+	flame.height = 0.05
+	var flame_node := MeshInstance3D.new()
+	flame_node.mesh = flame
+	flame_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flame_material.albedo_color = Color(1.0, 0.8, 0.5)
+	flame_material.emission_enabled = true
+	flame_material.emission = Color(1.0, 0.7, 0.35)
+	flame_material.emission_energy_multiplier = 1.4
+	flame_node.material_override = flame_material
+	flame_node.position = Vector3(0, 0.178, 0)
+	flame_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(flame_node)
+	# Its light: warm, small and soft, from beside and behind the plush, so it lights the wall and the crate and the plush's edge, and
+	# never the plush's eyes head on.
+	candle_light.light_color = Color(1.0, 0.7, 0.4)
+	candle_light.omni_range = 3.0
+	candle_light.omni_attenuation = 1.6
+	candle_light.shadow_enabled = true
+	candle_light.position = holder.position + Vector3(0, 0.22, 0)
+	add_child(candle_light)
 	# A weak cool fill, so the room has a shape when it is lit at all.
 	far_fill.light_color = Color(0.62, 0.7, 0.95)
 	far_fill.omni_range = 4.2
+	far_fill.light_cull_mask = LAYER_ATTIC | LAYER_FAR
 	far_fill.position = Vector3(0.0, 2.1, -1.3)
 	add_child(far_fill)
-	# A soft warm light on the plush's face, from the doorway side, so its face reads when it is lit.
+	# A soft warm light on the plush's face, from the doorway side and well above its eyes, so its face reads when it is lit.
 	face_fill.light_color = Color(1.0, 0.84, 0.66)
-	face_fill.spot_angle = 24.0
+	face_fill.spot_angle = 30.0
 	face_fill.spot_range = 5.0
-	face_fill.position = Vector3(-0.15, 1.5, -0.35)
+	face_fill.position = Vector3(-0.35, 1.9, -0.2)
 	add_child(face_fill)
-	face_fill.look_at_from_position(face_fill.position, CRATE_AT + Vector3(0.0, 1.0, 0.0), Vector3.UP)
+	face_fill.look_at_from_position(face_fill.position, CRATE_AT + Vector3(0.0, 0.9, 0.0), Vector3.UP)
 
 
 ## The moon, behind the round window: a spot light whose shadow the wall cuts to the window's shape. It shines in and down onto the floor.
@@ -363,6 +384,7 @@ func _moon() -> void:
 	moon.spot_range = 9.0
 	moon.spot_attenuation = 0.6
 	moon.shadow_enabled = true
+	moon.light_cull_mask = LAYER_ATTIC
 	moon.light_volumetric_fog_energy = 1.0
 	var dir := (MOON_TARGET - WINDOW_AT).normalized()
 	moon.position = WINDOW_AT - dir * 2.2
@@ -371,9 +393,27 @@ func _moon() -> void:
 	# A soft cool fill from above the camera, so the wall, the door and the floor read: the moonlight that gets in through the roof.
 	attic_fill.light_color = Color(0.56, 0.66, 1.0)
 	attic_fill.omni_range = 10.0
-	attic_fill.light_energy = 0.6
+	attic_fill.light_energy = 1.7
+	attic_fill.light_cull_mask = LAYER_ATTIC
 	attic_fill.position = Vector3(0.3, 2.7, 2.2)
 	add_child(attic_fill)
+	# And one low from the camera's end, so the wall and the door face it. Neither fill reaches the storage room, which is lit only by
+	# its own lights: with the door shut and those lights off, it is black.
+	var low_fill := OmniLight3D.new()
+	low_fill.light_color = Color(0.6, 0.68, 0.95)
+	low_fill.omni_range = 9.0
+	low_fill.light_energy = 0.9
+	low_fill.light_cull_mask = LAYER_ATTIC
+	low_fill.position = Vector3(0.0, 1.1, 5.2)
+	add_child(low_fill)
+	# The casing gets its own faint, nearly neutral light: enough that the door's edge reads against the wall, nothing like a glowing pillar.
+	var casing_fill := OmniLight3D.new()
+	casing_fill.light_color = Color(0.72, 0.74, 0.82)
+	casing_fill.omni_range = 10.0
+	casing_fill.light_energy = CASING_ENERGY
+	casing_fill.light_cull_mask = LAYER_CASING
+	casing_fill.position = Vector3(0.3, 2.7, 2.2)
+	add_child(casing_fill)
 
 
 ## Dust motes in the moonbeam: a few hundred small quads that the shader moves, so they keep drifting while the game is held.
@@ -414,7 +454,7 @@ func dress_door(body: Node3D) -> void:
 	var w := Door.DOOR_WIDTH
 	var h := Door.DOOR_HEIGHT
 	var t := Door.DOOR_THICKNESS
-	var leaf_mat := wood(Color("#4a321f"), Vector3(0, 1, 0), Vector3(1, 0, 0), 0.157, 0.5, 0.4, 0.5)
+	var leaf_mat := wood(Color("#5e4028"), Vector3(0, 1, 0), Vector3(1, 0, 0), 0.157, 0.5, 0.4, 0.2)
 	door_leaf = Node3D.new()
 	body.add_child(door_leaf)
 	box(door_leaf, Vector3(w * 0.5, h * 0.5, 0), Vector3(w, h, t), leaf_mat)

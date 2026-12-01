@@ -1,7 +1,7 @@
 # A door you push open
 
 An old attic at night, seen from the player's eyes. A wooden door with a brass knob stands shut, and a small round window lets in
-the moon. Behind the door is a storage room where a plush in pyjamas is having a midnight snack by a torch. Pressing **E** swings the door
+the moon. Behind the door is a storage room where a plush in pyjamas is having a midnight snack by a candle. Pressing **E** swings the door
 open at once, and nothing in that version can scare anyone. Four steps give the door back to the player:
 
 1. **The mouse on the hinge.** The door is a `RigidBody3D` on a `HingeJoint3D`. Moving the mouse sideways applies torque to it, so
@@ -41,7 +41,7 @@ Each stage keeps everything below it.
 | 0 | **E** turns the door to `SNAP_OPEN_DEGREES` in one tick. The far room is lit. The mouse does nothing. |
 | 1 | Each tick, the sideways mouse pixels times `MOUSE_TORQUE` are applied to the door as torque about the hinge. A stiff `STIFF_DAMP` stops the door almost as soon as the mouse stops. |
 | 2 | `far_room_light()` is `FAR_ROOM_DARK` while the door is shut, and rises to full between `LIGHT_RISES_FROM_DEGREES` and `LIGHT_RISES_TO_DEGREES`. |
-| 3 | The groan's `pitch_scale` goes from `GROAN_PITCH_SLOW` to `GROAN_PITCH_FAST` and its volume from `GROAN_DB_SLOW` to `GROAN_DB_FAST` as the angular speed rises to `GROAN_FULL_SPEED`. Below `GROAN_SILENT_BELOW` it sinks to silence. |
+| 3 | The groan's `pitch_scale` goes from `PITCH_SLOW` to `PITCH_FAST` and its volume from `DB_SLOW` to `DB_FAST` as the angular speed rises to `FULL_SPEED`. Below `GROAN_SILENT_BELOW` it sinks to silence. |
 | 4 | The damping drops to `DRIFT_DAMP`, so the door carries on after the mouse stops. |
 
 ## How it is built
@@ -51,7 +51,7 @@ Each stage keeps everything below it.
 | The lesson | [door.gd](door.gd) is the whole lesson. `_physics_process()` turns the mouse into torque and the speed into the groan, and every number is a `const` at the top. |
 | The hinge | A `HingeJoint3D` joins a static frame to the door body. The joint is turned so its axis stands upright, and its limits are zero and `OPEN_LIMIT_DEGREES`. |
 | The mouse | [attic.gd](attic.gd) captures the mouse and adds the unscaled sideways motion in `_input()`. The door counts it in the next physics tick, so a run repeats exactly. |
-| The dark room | `far_room_light()` in [door.gd](door.gd) drives the torch, a fill light and the plush's glow in [attic.gd](attic.gd). |
+| The dark room | `far_room_light()` in [door.gd](door.gd) drives the candle, a fill light and the plush's glow in [attic.gd](attic.gd). |
 | The plush | [snacker.gd](snacker.gd): the plush sits on a crate and holds a cookie in a `keep_upright` rider on its hand bone. It freezes when the door reaches `REVEAL_DEGREES`. |
 | The attic | [scenery.gd](scenery.gd) builds the shell, the window, the beams, the boxes, the far room and the moonlight with its drifting dust. |
 | The camera | `RIGS` in [attic.gd](attic.gd): a tall set-up for a portrait window and a wide one for a landscape window. The player leans in as the door opens. |

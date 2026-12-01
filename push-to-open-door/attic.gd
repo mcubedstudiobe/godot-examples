@@ -22,15 +22,15 @@ const REVEAL_DEGREES := 78.0
 const EYE := Vector3(0.0, 1.35, 2.8)
 const LEAN_METRES := 1.4
 const LEAN_FULL_DEGREES := 70.0
-const LEAN_RATE := 3.0
+const LEAN_RATE := 4.0
 ## A slow sway of the head, as a person's, so a held breath is not a still picture.
 const SWAY_METRES := 0.012
 const SWAY_HZ := 0.23
-## The torch: its light at full, and a faint flicker (a tired battery).
-const TORCH_ENERGY := 1.3
-const LENS_ENERGY := 1.6
+## The candle: its light at full, and a faint flicker.
+const CANDLE_ENERGY := 1.0
+const FLAME_ENERGY := 1.4
 const FILL_ENERGY := 0.4
-const FACE_ENERGY := 2.2
+const FACE_ENERGY := 0.8
 const FLICKER := 0.06
 ## The cameras: one for a tall window (the Short) and one for a wide one (X). `fov` is the horizontal field of view when the window is
 ## tall (the camera keeps the width) and the vertical one when it is wide. `look` is where the camera points. As the player leans in,
@@ -38,7 +38,7 @@ const FLICKER := 0.06
 ## ends near the middle of the frame.
 const RIGS := {
 	"tall": {"fov": 46.0, "look": Vector3(0.0, 0.95, 0.0), "keep_width": true, "narrow": 0.24, "turn": Vector3(0.22, 0.2, 0.0)},
-	"wide": {"fov": 52.0, "look": Vector3(0.0, 1.05, 0.0), "keep_width": false, "narrow": 0.3, "turn": Vector3(0.1, 0.1, 0.0)},
+	"wide": {"fov": 52.0, "look": Vector3(0.0, 1.05, 0.0), "keep_width": false, "narrow": 0.26, "turn": Vector3(0.1, 0.19, 0.0)},
 }
 
 @export var stage: Door.Step = Door.Step.MOMENTUM
@@ -72,6 +72,7 @@ func _ready() -> void:
 	scenery.dress_door(lesson.body)
 	snacker = SNACKER_SCENE.instantiate()
 	add_child(snacker)
+	scenery.put_on_far_layer(snacker)
 	snacker.position = Scenery.CRATE_AT + Vector3(0.0, Scenery.CRATE_SIZE.y + 0.03, 0.05)
 	_environment()
 	add_child(camera)
@@ -91,7 +92,7 @@ func _environment() -> void:
 	environment.background_color = Color(0.008, 0.01, 0.018)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.34, 0.44, 0.78)
-	environment.ambient_light_energy = 0.85
+	environment.ambient_light_energy = 0.06
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.tonemap_exposure = 1.05
 	environment.glow_enabled = true
@@ -220,8 +221,8 @@ func _place_camera(amount: float) -> void:
 ## The storage room's lights follow the door: faint while it is shut and the lesson says keep it dark, then rising with the angle.
 func _lights(level: float) -> void:
 	var flicker := 1.0 + FLICKER * sin(clock * 23.0) * sin(clock * 7.3 + 1.0)
-	scenery.torch_light.light_energy = TORCH_ENERGY * level * flicker
+	scenery.candle_light.light_energy = CANDLE_ENERGY * level * flicker
 	scenery.far_fill.light_energy = FILL_ENERGY * level
 	scenery.face_fill.light_energy = FACE_ENERGY * level
-	scenery.lens_material.emission_energy_multiplier = lerpf(0.25, LENS_ENERGY, level) * flicker
+	scenery.flame_material.emission_energy_multiplier = lerpf(0.2, FLAME_ENERGY, level) * flicker
 	snacker.tint.set_shader_parameter(&"glow_scale", lerpf(0.03, 0.4, level))
