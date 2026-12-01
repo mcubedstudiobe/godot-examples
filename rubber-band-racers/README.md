@@ -9,10 +9,11 @@ you along the path. Four steps build the rope:
    rival and you is `progress_gap`: the difference in `progress` along the path, taken the short way round the loop. Metres, not
    screen space.
 2. **Stretch.** A rival behind you gets a bonus to its top speed, a rival ahead loses some, in proportion to the gap
-   (`BONUS_PER_METRE`). A bar above each rival shows its bonus.
+   (`BONUS_PER_METRE`, 5 % of top speed per metre of gap). A bar above each rival shows its bonus. That is steep on purpose: a
+   rival one metre off already reaches the cap, so a close field shows the cap most of the time.
 3. **A cap.** The bonus is clamped to `BONUS_CAP`, so a rival never gets more than a few percent. The cap is marked on each bar.
 4. **Smooth it, and let go at the line.** Speed changes blend over `SMOOTH_SECONDS`, so nothing jumps. Inside
-   `FINISH_ZONE_METRES` of the finish the rope is let go, so the finish is decided by driving.
+   `FINISH_ZONE_METRES` (15 m) of the finish the rope is let go, so the finish is decided by driving.
 
 Without the rope, the field spreads out lap after lap. With it, the rivals stay close to you.
 
