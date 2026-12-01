@@ -64,6 +64,6 @@ the fight does is stepped on the physics tick with a fixed seed, so it plays the
 
 ## Credits
 
-- The plush character is [Godot Plush Character](https://github.com/Tibo/godot-plush-character) by Tibo, under the
+- The plush character is [Godot Plush Character](https://github.com/gtibo/Godot-Plush-Character) by Tibo, under the
   MIT licence. The notices are in [plush/](plush/).
 - The sounds are CC0 recordings from Freesound, listed in [sounds/CREDITS.md](sounds/CREDITS.md).
