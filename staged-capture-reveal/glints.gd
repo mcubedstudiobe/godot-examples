@@ -64,19 +64,23 @@ func burst(at: Vector3, count: int, speed: float, size: float) -> void:
 		next_slot = (next_slot + 1) % MAX
 		var around := rng.randf() * TAU
 		var spread := rng.randf_range(0.25, 1.0)
-		var out := Vector3(cos(around) * spread, 1.0 - 0.35 * spread, sin(around) * spread * 0.6)
-		position_of[i] = at + out * 0.02
+		# The fan leans away from the chance panel, which is on the right.
+		var out := Vector3(cos(around) * spread - 0.3, 0.8 - 0.3 * spread, sin(around) * spread * 0.6)
+		position_of[i] = at + out * 0.12
 		velocity_of[i] = out.normalized() * speed * rng.randf_range(0.45, 1.0)
 		size_of[i] = size * rng.randf_range(0.5, 1.15)
 		mix_of[i] = rng.randf()
 		phase_of[i] = rng.randf()
 		life_of[i] = LIFE * rng.randf_range(0.7, 1.05)
-		age_of[i] = 0.0
+		# Each glint is born a little after the click, so the spray opens out instead of flashing all at once.
+		age_of[i] = -rng.randf_range(0.0, 0.3)
 
 
 func step(delta: float) -> void:
 	for i in MAX:
-		if age_of[i] <= life_of[i]:
+		if age_of[i] < 0.0:
+			age_of[i] += delta
+		elif age_of[i] <= life_of[i]:
 			age_of[i] += delta
 			velocity_of[i] = velocity_of[i] * (1.0 - 1.8 * delta) + Vector3(0.0, -GRAVITY * delta, 0.0)
 			position_of[i] += velocity_of[i] * delta

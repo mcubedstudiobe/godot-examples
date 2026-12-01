@@ -38,7 +38,7 @@ Each stage keeps everything below it.
 
 | Stage | What it adds |
 | --- | --- |
-| 0 | The result shows the frame the capsule settles. The cork drops in or falls out at once, and a pill reads CAUGHT or ESCAPED. |
+| 0 | The result shows the frame the capsule settles. The cork seats or pops out on that same frame, and a pill reads CAUGHT or ESCAPED. |
 | 1 | The roll is drawn on the settle frame from a generator seeded when the throw starts, and a pin on the chance bar shows where it landed. |
 | 2 | `wobbles_for()` turns the margin (the distance from the roll to `CATCH_CHANCE`) into 0 to 3 wobbles, each after a pause of `GAP_SECONDS`. |
 | 3 | `gap_seconds()` adds `GAP_GROWTH` for every wobble so far, and the plush's pose follows the pause. |

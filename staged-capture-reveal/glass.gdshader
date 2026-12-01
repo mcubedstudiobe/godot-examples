@@ -24,7 +24,10 @@ void vertex() {
 void fragment() {
 	vec3 n = normalize(NORMAL);
 	float facing = clamp(dot(n, normalize(VIEW)), 0.0, 1.0);
-	float edge = pow(1.0 - facing, 2.6);
+	float edge = pow(1.0 - facing, 2.2);
+	// A thin dark line right at the silhouette, with a bright rim just inside it, draws the shape against pale mist.
+	float outline = smoothstep(0.5, 0.92, 1.0 - facing);
+	float inner_rim = smoothstep(0.3, 0.42, 1.0 - facing) * (1.0 - smoothstep(0.42, 0.55, 1.0 - facing));
 	// A thick rounded wall bends the view toward the middle of the shape.
 	vec2 pull = n.xy * bend * (0.35 + 0.65 * edge);
 	vec3 bent = textureLod(behind, SCREEN_UV - pull, 0.0).rgb;
@@ -36,9 +39,9 @@ void fragment() {
 	vec3 shine_col = vec3(1.0, 0.98, 0.94) * window * shine * 0.9 + vec3(0.7, 0.88, 1.0) * cool * shine * 0.5;
 	ALBEDO = vec3(0.0);
 	// Thick glass turns darker and bluer toward its edge, which is what draws the shape against a pale background.
-	vec3 wall = vec3(0.3, 0.55, 0.66);
-	EMISSION = mix(glass * 0.9, wall, clamp(edge * 0.7, 0.0, 0.7)) + tint * edge * 0.12 + shine_col * mix(0.6, 1.0, top);
-	ALPHA = clamp(clear_alpha + rim_alpha * edge + (window + cool) * 0.28, 0.0, 0.94);
+	vec3 wall = vec3(0.2, 0.44, 0.56);
+	EMISSION = mix(glass * 0.9, wall, clamp(edge * 0.85 + outline * 0.3, 0.0, 0.92)) + tint * edge * 0.12 + vec3(0.62, 0.8, 0.86) * inner_rim * 0.3 + shine_col * mix(0.6, 1.0, top);
+	ALPHA = clamp(clear_alpha + rim_alpha * edge + outline * 0.25 + inner_rim * 0.12 + (window + cool) * 0.28, 0.0, 0.96);
 	ROUGHNESS = 0.04;
 	SPECULAR = 0.8;
 	METALLIC = 0.0;

@@ -63,7 +63,7 @@ const POP_SPEED := Vector3(0.5, 2.7, -0.3)
 ## The wobble: how far the capsule rocks, in degrees.
 const ROCK_DEGREES := 11.0
 ## Over the head: where a freed cloud settles, above the plush's head, and how big it is there.
-const PERCH_ABOVE := Vector3(0.0, 0.34, 0.5)
+const PERCH_ABOVE := Vector3(0.0, 0.2, 0.5)
 const PERCH_SCALE := 0.8
 const PLUSH_TURN := 12.0
 
@@ -234,8 +234,8 @@ func _place_camera() -> void:
 			camera.fov = 38.0
 			camera.keep_aspect = Camera3D.KEEP_WIDTH
 		else:
-			cam_position = Vector3(-0.06, 0.8, 4.6)
-			cam_look = Vector3(-0.06, 0.8, 0.0)
+			cam_position = Vector3(-0.06, 0.71, 4.35)
+			cam_look = Vector3(-0.06, 0.71, 0.0)
 			camera.fov = 30.0
 			camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	camera.global_position = cam_position
@@ -532,7 +532,7 @@ func _end_catch() -> void:
 		snap_time = 0.0
 		click_player.play()
 		shimmer_player.play()
-		glints.burst(capsule.cork_world() + Vector3(0.0, 0.05, 0.0), 56, 1.7, 0.17)
+		glints.burst(capsule.cork_world() + Vector3(0.0, 0.05, 0.0), 56, 1.5, 0.24)
 		catcher.enter(Catcher.Pose.CHEER)
 	else:
 		capsule.cork_lift = 0.0
@@ -564,7 +564,10 @@ func _end_escape() -> void:
 		cloud_path_seconds = 0.8
 		catcher.enter(Catcher.Pose.RAINED)
 	else:
-		cork_velocity = Vector3(0.55, 0.7, 0.14)
+		# The plain escape is instant: the cork leaves the neck on the settle frame, with a kick that shows in the next frame.
+		pop_player.play()
+		cork_position += Vector3(0.03, 0.06, 0.01)
+		cork_velocity = Vector3(0.9, 1.5, 0.2)
 		cloud_mode = CloudMode.FREE
 		cloud_from = cloud.global_position
 		cloud_to = HOVER_AT

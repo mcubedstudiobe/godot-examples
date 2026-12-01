@@ -19,10 +19,14 @@ const PUFFS: Array[Vector4] = [
 ]
 const EYE_SPACING := 0.088
 const EYE_HEIGHT := 0.035
-const DROPS := 22
+const DROPS := 40
+const SPLASHES := 14
+const SPLASH_SIZE := 0.026
+const SPLASH_HOP := 0.08
+const SPLASH_COLOUR := Color(0.86, 0.94, 1.0)
 const DROP_SPEED := 1.5
-const DROP_LENGTH := 0.13
-const DROP_WIDTH := 0.017
+const DROP_LENGTH := 0.17
+const DROP_WIDTH := 0.022
 
 ## The part that bobs: the puff and its face.
 var visual := Node3D.new()
@@ -34,6 +38,7 @@ var brow_l := MeshInstance3D.new()
 var brow_r := MeshInstance3D.new()
 var mouth := MeshInstance3D.new()
 var rain := MultiMeshInstance3D.new()
+var splash := MultiMeshInstance3D.new()
 var cloud_material := ShaderMaterial.new()
 var dark := StandardMaterial3D.new()
 var white := StandardMaterial3D.new()
@@ -125,6 +130,23 @@ func _drops() -> void:
 	rain.top_level = true
 	add_child(rain)
 	rain.global_transform = Transform3D.IDENTITY
+	# The splash: a few small bright droplets that hop up off whatever the rain lands on and fall back.
+	var spray := MultiMesh.new()
+	spray.transform_format = MultiMesh.TRANSFORM_3D
+	var dot := QuadMesh.new()
+	dot.size = Vector2.ONE
+	spray.mesh = dot
+	spray.instance_count = SPLASHES
+	splash.multimesh = spray
+	var spray_material := ShaderMaterial.new()
+	spray_material.shader = STREAK_SHADER
+	spray_material.set_shader_parameter("colour", SPLASH_COLOUR)
+	spray_material.set_shader_parameter("strength", 1.0)
+	splash.material_override = spray_material
+	splash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	splash.top_level = true
+	add_child(splash)
+	splash.global_transform = Transform3D.IDENTITY
 
 
 func _process(delta: float) -> void:
@@ -203,3 +225,16 @@ func _fall() -> void:
 		var length := DROP_LENGTH * clampf(shown * on, 0.0, 1.0) * (0.8 + 0.4 * fmod(float(i) * 0.37, 1.0))
 		var b := Basis(Vector3.RIGHT * DROP_WIDTH, Vector3.UP * maxf(length, 0.0001), Vector3.BACK)
 		multi.set_instance_transform(i, Transform3D(b, at))
+	_splash(centre)
+
+
+## Splash droplets at the rain's floor: each hops up and out on its own phase and drops back, only while the drizzle is falling.
+func _splash(centre: Vector3) -> void:
+	var spray := splash.multimesh
+	for j in SPLASHES:
+		var phase := fmod(clock * 1.7 + float(j) * 0.6180339, 1.0)
+		var across := (fmod(float(j) * 0.7548777 + 0.2, 1.0) - 0.5) * 2.0
+		var side := -1.0 if j % 2 == 0 else 1.0
+		var at := Vector3(centre.x + across * rain_radius + side * phase * 0.07, rain_floor + 4.0 * phase * (1.0 - phase) * SPLASH_HOP, centre.z + 0.02 + across * 0.02)
+		var size := SPLASH_SIZE * (1.0 - 0.5 * phase) * (1.0 if drizzle > 0.5 else 0.0)
+		spray.set_instance_transform(j, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * maxf(size, 0.0001)), at))

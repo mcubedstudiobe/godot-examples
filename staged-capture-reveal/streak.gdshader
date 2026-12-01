@@ -3,8 +3,8 @@ render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled, blend_m
 // One raindrop: a soft, thin streak that stays upright and turns to face the camera. Its length is the instance's own height
 // and its width the instance's own width, so a drizzle is a field of these.
 
-uniform vec3 colour : source_color = vec3(0.42, 0.62, 0.86);
-uniform float strength = 0.95;
+uniform vec3 colour : source_color = vec3(0.2, 0.33, 0.52);
+uniform float strength = 1.0;
 
 void vertex() {
 	vec3 centre = MODEL_MATRIX[3].xyz;

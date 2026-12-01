@@ -31,6 +31,6 @@ void fragment() {
 	vec3 cool = vec3(0.62, 0.86, 1.0);
 	vec3 col = mix(warm, cool, data.z);
 	float light = (core * 0.95 + (spike_a + spike_b) * 0.4) * edge;
-	ALBEDO = col * light * fade * twinkle * 1.15;
+	ALBEDO = col * light * fade * twinkle * 1.3;
 	ALPHA = 1.0;
 }
