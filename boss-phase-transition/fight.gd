@@ -30,9 +30,15 @@ const START_DISTANCE := 3.4
 ## How far each fighter turns from facing the other toward the camera: this share of the way, and at most this many degrees.
 const TURN_SHARE := 0.45
 const TURN_MOST := 50.0
+## The boss turns further toward the camera than the knight does, so both of its eyes read under the helmet.
+const BOSS_TURN_SHARE := 0.95
+const BOSS_TURN_MOST := 105.0
 ## How much of the pair's sideways drift the camera follows, and how quickly (per second).
 const FOLLOW_SHARE := 1.0
 const FOLLOW_RATE := 2.5
+## Where on the line from the boss to the knight the camera aims, as a share of the way: nearer the boss, so a knight
+## pushed back does not drag the boss out of a narrow frame.
+const PAIR_WEIGHT := 0.46
 
 @export var stage: int = 5
 
@@ -44,7 +50,7 @@ var bar := BossBar.new()
 var camera := Camera3D.new()
 var guide := Label.new()
 var cam_position := Vector3(0.6, 2.6, 15.0)
-var cam_look := Vector3(0.5, 1.7, -0.5)
+var cam_look := Vector3(0.5, 2.05, -0.5)
 var bar_centre := Vector2.ZERO
 var bar_width := 0.0
 var ticks := 0
@@ -81,9 +87,9 @@ func _ready() -> void:
 	var portrait := get_viewport().get_visible_rect().size.aspect() < 1.0
 	if portrait:
 		camera.keep_aspect = Camera3D.KEEP_WIDTH
-		cam_position = Vector3(10.45, 3.2, 9.57)
-		cam_look = Vector3(0.9, 2.0, -0.4)
-		camera.fov = 30.0
+		cam_position = Vector3(10.86, 3.2, 9.2)
+		cam_look = Vector3(1.31, 2.0, -0.77)
+		camera.fov = 34.0
 	reset()
 
 
@@ -107,27 +113,27 @@ func _place_camera() -> void:
 	camera.global_position = cam_position
 	camera.look_at(cam_look, Vector3.UP)
 	follow = 0.0
-	pair_centre = BOSS_AT + AWAY * START_DISTANCE * 0.5
+	pair_centre = BOSS_AT + AWAY * START_DISTANCE * PAIR_WEIGHT
 
 
 func _pair_centre() -> Vector3:
-	return (boss.position + knight.position) * 0.5
+	return boss.position.lerp(knight.position, PAIR_WEIGHT)
 
 
 ## Each fighter faces the other, turned part of the way toward the camera, so both faces show.
 func _turn_fighters() -> void:
 	var boss_facing := _facing(AWAY)
 	var knight_facing := _facing(-AWAY)
-	var turn_boss := _toward_camera(boss_facing, boss.position)
-	var turn_knight := _toward_camera(knight_facing, boss.position + AWAY * START_DISTANCE)
+	var turn_boss := _toward_camera(boss_facing, boss.position, BOSS_TURN_SHARE, BOSS_TURN_MOST)
+	var turn_knight := _toward_camera(knight_facing, boss.position + AWAY * START_DISTANCE, TURN_SHARE, TURN_MOST)
 	boss.home_yaw = boss_facing + turn_boss
 	knight.heading_offset = rad_to_deg(turn_knight)
 
 
-func _toward_camera(facing: float, from: Vector3) -> float:
+func _toward_camera(facing: float, from: Vector3, share: float, most: float) -> float:
 	var to_camera := cam_position - from
 	var diff := wrapf(_facing(to_camera) - facing, -PI, PI)
-	return clampf(diff * TURN_SHARE, -deg_to_rad(TURN_MOST), deg_to_rad(TURN_MOST))
+	return clampf(diff * share, -deg_to_rad(most), deg_to_rad(most))
 
 
 ## The bar sits at the top of the frame, below whatever the video lays over it: on a tall screen under the headings,
@@ -135,7 +141,7 @@ func _toward_camera(facing: float, from: Vector3) -> float:
 func _place_bar() -> void:
 	var size := get_viewport().get_visible_rect().size
 	var portrait := size.aspect() < 1.0
-	var centre := bar_centre if bar_centre != Vector2.ZERO else (Vector2(size.x * 0.5, 118.0) if portrait else Vector2(120.0, 52.0))
+	var centre := bar_centre if bar_centre != Vector2.ZERO else (Vector2(size.x * 0.5, 104.0) if portrait else Vector2(120.0, 62.0))
 	var width := bar_width if bar_width > 0.0 else (size.x * 0.56 if portrait else 160.0)
 	bar.place(centre, width, PhaseDirector.MAX_HEALTH, PhaseDirector.PHASE_TWO_AT)
 

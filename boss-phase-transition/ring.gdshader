@@ -8,6 +8,7 @@ uniform float radius = 0.5;
 uniform float width = 0.35;
 uniform float fade = 1.0;
 uniform float half_size = 6.0;
+uniform int bands = 1;
 uniform vec3 colour : source_color = vec3(1.0, 0.62, 0.28);
 
 varying vec2 plane;
@@ -20,6 +21,12 @@ void fragment() {
 	float d = length(plane);
 	float edge = smoothstep(radius - width, radius, d) * (1.0 - smoothstep(radius, radius + width * 1.6, d));
 	float trailing = smoothstep(radius - width * 3.0, radius - width, d) * (1.0 - smoothstep(radius - width, radius, d)) * 0.25;
+	// A second, thinner band trails the first by a fixed gap: the jump slam lands a double ring.
+	if (bands > 1) {
+		float second_radius = radius - 1.3;
+		float second = smoothstep(second_radius - width * 0.6, second_radius, d) * (1.0 - smoothstep(second_radius, second_radius + width, d));
+		edge += second * 0.85 * step(0.0, second_radius);
+	}
 	float soft = 1.0 - smoothstep(half_size * 0.7, half_size * 0.98, d);
 	float strength = (edge + trailing) * soft * fade;
 	ALBEDO = colour * strength * 1.6;

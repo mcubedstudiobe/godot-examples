@@ -15,22 +15,25 @@ const SIZE := 1.8
 ## from the boss's middle.
 const WALK_SPEED := 2.2
 const MIN_DISTANCE := 2.9
-const MAX_DISTANCE := 8.4
+const MAX_DISTANCE := 5.6
 ## Seconds of a swing: the wind-up, the cut (the hit lands at its end), the hold on the boss and the return.
 const WIND_SECONDS := 0.2
 const CUT_SECONDS := 0.1
 const HOLD_SECONDS := 0.05
 const RETURN_SECONDS := 0.3
-## How far the sword's hand is drawn back overhead in the wind-up, and how far short of the aim point the wrist stops
+## How far the sword's hand is drawn back, low and to the side, in the wind-up, and how far short of the aim point the wrist stops
 ## (the sword is long, so this is where its tip ends up).
-const WIND_TARGET := Vector3(-0.46, 0.98, -0.04)
-const SWORD_REACH := 0.64
+const WIND_TARGET := Vector3(-0.72, 0.36, -0.3)
+const SWORD_REACH := 0.56
+## How far to the sword side of the aim line the hand stays in the cut, in the knight's own space.
+const CUT_SIDE := 0.3
 ## The guard and the raised shield, in the knight's own space.
-const GUARD_SWORD := Vector3(-0.42, 0.62, 0.3)
+const GUARD_SWORD := Vector3(-0.62, 0.14, 0.2)
 ## Where the blade points, in the knight's own space: held up in the guard, drawn back in the wind-up. In the cut it
 ## points at the aim. The hilt stays in the hand; the blade's direction and length are set in the world each tick.
-const GUARD_BLADE := Vector3(-0.3, 0.95, 0.3)
-const WIND_BLADE := Vector3(-0.2, 1.0, -0.5)
+## In the guard the blade lies low, pointing at the boss and rising this much: below the knight's face, out to the side of it.
+const GUARD_BLADE_RISE := 0.14
+const WIND_BLADE := Vector3(-0.7, 0.3, -0.65)
 ## How long the sword is, hilt to tip, in metres.
 const SWORD_LENGTH := 1.25
 const GUARD_SHIELD := Vector3(0.4, 0.56, 0.3)
@@ -39,10 +42,16 @@ const ELBOW_R := Vector3(-0.6, -1.0, -0.4)
 const ELBOW_L := Vector3(0.6, -1.0, -0.4)
 ## The gulp: how long the swallow takes, and how deep the head dips.
 const GULP_SECONDS := 0.9
-const GULP_DIP := 16.0
+const GULP_DIP := 24.0
+## The swallow squashes the body: it widens and shortens by this share at the bottom of each gulp, and the knight leans
+## away from the boss by LEAN_AWAY degrees from the gulp until its step back is done.
+const GULP_SQUASH := 0.12
+const LEAN_AWAY := 14.0
 ## The sweat drop's run down the face, in seconds, and how far it runs.
 const SWEAT_SECONDS := 0.85
 const SWEAT_RUN := 0.5
+## The drop is a sprite this big, in metres, when it has grown.
+const SWEAT_SIZE := 1.3
 const SPRING := 90.0
 const DAMPING := 12.0
 
@@ -67,6 +76,7 @@ var step_goal := 0.0
 var step_seconds := 0.6
 var step_time := -1.0
 var gulp_time := -1.0
+var afraid := 0.0
 var sweat_time := -1.0
 var stagger := 0.0
 var stagger_velocity := 0.0
@@ -76,7 +86,7 @@ var shield_up := 0.0
 var clock := 0.0
 var walking := false
 var sword: Node3D
-var sword_dir := GUARD_BLADE
+var sword_dir := Vector3(0.0, GUARD_BLADE_RISE, 1.0)
 var shield: Node3D
 var helmet: Node3D
 var drop: Sprite3D
@@ -108,7 +118,7 @@ func _dress() -> void:
 	drop.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	drop.shaded = false
 	drop.no_depth_test = true
-	drop.pixel_size = 0.003
+	drop.pixel_size = SWEAT_SIZE / 96.0
 	drop.visible = false
 	drop.top_level = true
 	add_child(drop)
@@ -125,6 +135,7 @@ func reset() -> void:
 	step_time = -1.0
 	gulp_time = -1.0
 	sweat_time = -1.0
+	afraid = 0.0
 	stagger = 0.0
 	stagger_velocity = 0.0
 	snap = 0.0
@@ -236,17 +247,20 @@ func _pose(delta: float) -> void:
 	shield_up = move_toward(shield_up, 1.0 if guarding else 0.0, delta * 8.0)
 	var sword_hand := GUARD_SWORD + Vector3(sin(clock * 3.1) * 0.012, sin(clock * 2.3) * 0.014, 0.0)
 	var cut := 0.0
-	var blade := GUARD_BLADE
+	var guard_blade := _guard_blade()
+	var blade := guard_blade
 	if swing_time >= 0.0:
 		swing_time += delta
 		var contact := WIND_SECONDS + CUT_SECONDS
 		var end := contact + HOLD_SECONDS + RETURN_SECONDS
 		var target := to_local(aim)
 		target -= (target - Vector3(-0.41, 0.65, 0.0)).normalized() * SWORD_REACH
+		# The cut comes from the knight's far side, so the hand and blade stay clear of its face.
+		target.x -= CUT_SIDE
 		if swing_time < WIND_SECONDS:
 			var u := ease(swing_time / WIND_SECONDS, -2.0)
 			sword_hand = sword_hand.lerp(WIND_TARGET, u)
-			blade = GUARD_BLADE.lerp(WIND_BLADE, u)
+			blade = guard_blade.lerp(WIND_BLADE, u)
 		elif swing_time < contact:
 			cut = (swing_time - WIND_SECONDS) / CUT_SECONDS
 			var u := ease(cut, 0.45)
@@ -260,7 +274,7 @@ func _pose(delta: float) -> void:
 			cut = 1.0 - (swing_time - contact - HOLD_SECONDS) / RETURN_SECONDS
 			var u := ease(1.0 - cut, -1.6)
 			sword_hand = target.lerp(sword_hand, u)
-			blade = _blade_at_aim(target).lerp(GUARD_BLADE, u)
+			blade = _blade_at_aim(target).lerp(guard_blade, u)
 		if swing_time - delta < contact and swing_time >= contact:
 			landed.emit(aim)
 		if swing_time >= end:
@@ -271,7 +285,8 @@ func _pose(delta: float) -> void:
 	motion.elbow_r = ELBOW_R
 	motion.hand_l = shield_hand
 	motion.elbow_l = ELBOW_L
-	motion.lean = 5.0 * cut - stagger * 8.0 + 4.0 * shield_up
+	afraid = move_toward(afraid, 1.0 if (gulp_time >= 0.0 or step_time >= 0.0) else 0.0, delta * 5.0)
+	motion.lean = 5.0 * cut - stagger * 8.0 + 4.0 * shield_up - LEAN_AWAY * afraid
 	motion.twist = -12.0 * cut
 	var away_local := to_local(global_position + away)
 	away_local.y = 0.0
@@ -287,9 +302,15 @@ func _pose(delta: float) -> void:
 			gulp_time = -1.0
 			motion.wide = 0.0
 			gulp = 0.0
+	scale = Vector3(1.0 + GULP_SQUASH * 0.6 * gulp, 1.0 - GULP_SQUASH * gulp, 1.0 + GULP_SQUASH * 0.6 * gulp) * SIZE
 	motion.pitch = GULP_DIP * gulp - snap * 0.1 + 2.0 * sin(clock * 1.7)
 	motion.tilt = sin(clock * 1.3) * 1.5
 	motion.look_yaw = sin(clock * 0.8) * 2.0
+
+
+## The blade's direction in the guard: along the floor toward the boss, rising a little.
+func _guard_blade() -> Vector3:
+	return (boss_direction() + Vector3.UP * GUARD_BLADE_RISE).normalized()
 
 
 ## The blade's direction when it points at the aim from a hand at `hand`, in the knight's own space.

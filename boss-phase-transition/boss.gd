@@ -18,17 +18,17 @@ signal finished(kind: StringName)
 
 ## The plush's own scale: 1.7 times the knight's, and the knight is scaled up to a metre.
 const SIZE := 3.06
-## How far from its middle the boss's body reaches, in its own space, and the height of the club's tip when it rests.
-const BODY_RADIUS := 0.52
 ## How long the club is in the world, grip to head, in metres. Its direction is part of every pose (`club`, in the boss's
 ## own space): the grip stays in the hand and the head swings where the pose says, so the slam really goes up and down.
 const CLUB_LENGTH := 2.4
 ## The eyelids hang this far down when the boss is lazy and when it is angry (0 open, 1 shut).
 const LID_LAZY := 0.3
 const LID_ANGRY := 0.55
-const JUMP_HEIGHT := 0.7
-## The heights on the boss's body that the knight's cuts aim at, in turn, in metres.
-const HIT_HEIGHTS := [1.7, 1.4, 1.9]
+## How high the jump carries the boss, in metres: a clear leap off the floor, so it reads as a different attack.
+const JUMP_HEIGHT := 1.25
+## Where on the boss's body the knight's cuts aim, in turn: a height above the floor and a distance out from its middle,
+## in metres. They are low, at the boss's belt and thighs, so the knight's sword stays below its own face.
+const HIT_POINTS := [Vector2(1.0, 1.05), Vector2(0.75, 0.8), Vector2(0.9, 0.95)]
 
 const REST := {
 	&"hr": Vector3(-0.42, 0.4, 0.3), &"er": Vector3(-0.6, -1.0, -0.2),
@@ -62,13 +62,13 @@ const STRETCH := {
 }
 const STOP := {
 	&"hr": Vector3(-0.38, 0.34, 0.36), &"er": Vector3(-0.6, -1.0, -0.2),
-	&"hl": Vector3(0.22, 0.92, 0.34), &"el": Vector3(0.5, -0.4, -1.0),
+	&"hl": Vector3(0.62, 0.95, 0.3), &"el": Vector3(0.7, -0.4, -1.0),
 	&"lean": 3.0, &"pitch": -3.0, &"tilt": 3.0, &"look": 0.0, &"shift": Vector3(0.0, -0.01, 0.0), &"lid": 0.35, &"wide": 0.0,
 	&"club": Vector3(-0.5, 0.85, 0.2),
 }
 const ROAR := {
-	&"hr": Vector3(-0.54, 0.86, 0.1), &"er": Vector3(-1.0, -0.4, -0.2),
-	&"hl": Vector3(0.54, 0.86, 0.1), &"el": Vector3(1.0, -0.4, -0.2),
+	&"hr": Vector3(-0.85, 0.95, 0.05), &"er": Vector3(-1.0, -0.4, -0.2),
+	&"hl": Vector3(0.85, 0.95, 0.05), &"el": Vector3(1.0, -0.4, -0.2),
 	&"lean": -12.0, &"pitch": -16.0, &"tilt": 0.0, &"look": 0.0, &"shift": Vector3(0.0, 0.05, -0.05), &"lid": 0.6, &"wide": 0.0,
 	&"club": Vector3(-0.6, 0.8, 0.0),
 }
@@ -92,16 +92,16 @@ const ACTIONS := {
 	&"stop": [[0.0, REST, 1.0], [0.3, STOP, -1.8], [600.0, STOP, 1.0]],
 	&"roar": [[0.0, STOP, 1.0], [0.25, ROAR, -2.0], [1.05, ROAR, 1.0], [1.5, READY, -1.4]],
 	&"sweep": [[0.0, READY, 1.0], [0.4, SWEEP_OUT, -1.6], [1.4, SWEEP_OUT, 1.0], [1.9, READY, -1.4]],
-	&"jump_slam": [[0.0, READY, 1.0], [0.35, CROUCH, -1.6], [0.6, RAISED, -1.2], [1.0, RAISED, 1.0], [1.15, SMASHED, 2.6], [1.5, SMASHED, 1.0], [2.2, READY, -1.5]],
+	&"jump_slam": [[0.0, READY, 1.0], [0.35, CROUCH, -1.6], [0.6, RAISED, -1.2], [1.3, RAISED, 1.0], [1.5, SMASHED, 2.6], [1.9, SMASHED, 1.0], [2.6, READY, -1.5]],
 }
 ## Where in each action the club lands (seconds), for the actions that land it.
-const CONTACT := {&"slam": 1.4, &"jump_slam": 1.15}
+const CONTACT := {&"slam": 1.4, &"jump_slam": 1.5}
 ## The sweep's body turns once about the vertical between these two seconds.
 const SWEEP_SPIN_FROM := 0.4
 const SWEEP_SPIN_TO := 1.4
 ## The jump leaves the floor and comes back to it between these two seconds.
-const JUMP_FROM := 0.6
-const JUMP_TO := 1.15
+const JUMP_FROM := 0.55
+const JUMP_TO := 1.5
 
 ## What the boss is doing now, and for how many seconds.
 var action: StringName = &""
@@ -119,6 +119,7 @@ var recoil_velocity := 0.0
 var snap := 0.0
 var snap_velocity := 0.0
 var club: Node3D
+var trail: Trail
 var helmet: Node3D
 var hits_taken := 0
 
@@ -157,6 +158,8 @@ func _dress() -> void:
 	# along their length and the hand bone inherits that, so the club is given its direction and size in the world.
 	club = Gear.make_club()
 	mount_r.add_child(club)
+	trail = Trail.new()
+	add_child(trail)
 	reset()
 
 
@@ -171,6 +174,7 @@ func reset() -> void:
 	snap = 0.0
 	snap_velocity = 0.0
 	struck_already = false
+	trail.clear()
 	hits_taken = 0
 	anger = 0.0
 	glow = 0.0
@@ -201,13 +205,13 @@ func perform(kind: StringName) -> void:
 	struck_already = false
 
 
-## Where a cut from `from` lands on the boss's body, in the world: the surface point toward the cutter, at the next
-## of the heights a cut aims at.
+## Where a cut from `from` lands on the boss's body, in the world: the point toward the cutter, at the next of the
+## places a cut aims at.
 func hit_point(from: Vector3) -> Vector3:
 	var flat := from - global_position
 	flat.y = 0.0
-	var height: float = HIT_HEIGHTS[hits_taken % HIT_HEIGHTS.size()]
-	return global_position + Vector3(0.0, height, 0.0) + flat.normalized() * BODY_RADIUS * SIZE
+	var point: Vector2 = HIT_POINTS[hits_taken % HIT_POINTS.size()]
+	return global_position + Vector3(0.0, point.x, 0.0) + flat.normalized() * point.y
 
 
 ## The tip of the club in the world, for the landing and the logs.
@@ -247,6 +251,8 @@ func step(delta: float) -> void:
 	_apply(target, delta)
 	_move_body(delta)
 	_aim_club()
+	var swinging := action == &"sweep" and action_time >= SWEEP_SPIN_FROM and action_time <= SWEEP_SPIN_TO + 0.05
+	trail.record(club_tip(), swinging, delta)
 
 
 ## The pose at `t` seconds along a list of keys.

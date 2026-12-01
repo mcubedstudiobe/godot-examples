@@ -64,7 +64,7 @@ const ROAR_SECONDS := 1.4
 const SHAKE_SECONDS := 0.75
 const SHAKE_METRES := 0.1
 const FLASH_SECONDS := 0.3
-const FLASH_PEAK := 0.5
+const FLASH_PEAK := 0.7
 const DEBRIS_COUNT := 16
 const DEBRIS_UP_SPEED := Vector2(6.0, 9.5)
 const DEBRIS_OUT_SPEED := Vector2(1.5, 4.5)
@@ -83,7 +83,7 @@ const IDLE_SPEED_ONE := 0.5
 const IDLE_SPEED_TWO := 1.8
 ## The knight sees phase two this far into the anger, gulps, and then steps back STEP_BACK metres.
 const GULP_AT := 0.5
-const STEP_BACK := 0.7
+const STEP_BACK := 0.8
 const STEP_BACK_SECONDS := 0.8
 ## The boss's attacks. A pause between them: after an attack, after a yawn, and before the first attack of phase two.
 const ATTACK_PAUSE := 0.45
@@ -94,7 +94,12 @@ const SWEEP_REACH := 4.4
 const SWEEP_HIT_AT := 0.9
 const RING_SPEED := 8.0
 const RING_RADIUS := 8.6
-const RING_PUSH := 1.3
+const RING_PUSH := 0.9
+## The jump slam lands its own ring: a pale double band, unlike the orange single band of the timeout. The leap's
+## takeoff is the sweep's whoosh again, higher.
+const JUMP_RING_COLOUR := Color(1.0, 0.92, 0.6)
+const LEAP_PITCH := 1.5
+const LEAP_VOLUME_DB := -8.0
 const HIT_VOLUME_DB := -3.0
 const BLOCK_PUSH := 0.55
 
@@ -152,6 +157,8 @@ var clatters := 0
 var attack_timer := 0.0
 var attack: StringName = &""
 var last_attack: StringName = &""
+## The attacks still to come in this round of the list.
+var bag: Array = []
 var phase_two := false
 var shockwave_done := false
 var gulped := false
@@ -184,6 +191,7 @@ func reset(new_stage: int) -> void:
 	sound_rng.seed = SEED + 1
 	attack = &""
 	last_attack = &""
+	bag.clear()
 	attack_timer = OPENING_PAUSE
 	shockwave_done = false
 	gulped = false
@@ -519,11 +527,28 @@ func _fight(delta: float) -> void:
 		attack_chosen.emit(&"yawn", list)
 		attack_timer = ATTACK_PAUSE
 		return
-	attack = list[rng.randi() % list.size()]
+	attack = _draw(list)
 	last_attack = attack
 	boss.perform(attack)
 	attack_chosen.emit(attack, list)
 	attack_timer = ATTACK_PAUSE
+
+
+## The next attack from `list`: every attack on it comes up once, in a seeded random order, before any comes up twice,
+## and the same attack never comes twice in a row. So the new set is on show within its first two attacks.
+func _draw(list: Array) -> StringName:
+	if bag.is_empty():
+		bag = list.duplicate()
+		for i in range(bag.size() - 1, 0, -1):
+			var j := rng.randi() % (i + 1)
+			var swap: StringName = bag[i]
+			bag[i] = bag[j]
+			bag[j] = swap
+		if bag.size() > 1 and bag[-1] == last_attack:
+			var first: StringName = bag[0]
+			bag[0] = bag[-1]
+			bag[-1] = first
+	return bag.pop_back()
 
 
 ## The list the boss draws from now: the second only in the plain switch or with step five on, once phase two begins.
@@ -538,7 +563,7 @@ func on_boss_struck(kind: StringName, point: Vector3) -> void:
 	if kind == &"jump_slam":
 		_play(&"jump_slam")
 		var wave := waves[1]
-		wave.launch(boss.global_position, RING_SPEED, RING_RADIUS)
+		wave.launch(boss.global_position, RING_SPEED, RING_RADIUS, JUMP_RING_COLOUR, 2)
 		wave.pushed = false
 	else:
 		_play(&"slam")
@@ -550,6 +575,11 @@ func on_boss_struck(kind: StringName, point: Vector3) -> void:
 ## A sweep: the whoosh as the body starts to turn, and, at its midpoint, the club comes round: the knight is hit if it
 ## stands inside the club's reach.
 func on_boss_action_time() -> void:
+	if boss.action == &"jump_slam":
+		if not sweep_sound and boss.action_time >= Boss.JUMP_FROM:
+			sweep_sound = true
+			_play(&"sweep", LEAP_PITCH, LEAP_VOLUME_DB)
+		return
 	if boss.action != &"sweep":
 		sweep_sound = false
 		return
@@ -582,10 +612,10 @@ func _hit_knight(source: StringName, shove: float) -> void:
 
 # ---- sounds ----
 
-func _play(kind: StringName, pitch := 1.0) -> void:
+func _play(kind: StringName, pitch := 1.0, volume_db := NAN) -> void:
 	var player := AudioStreamPlayer.new()
 	player.stream = SOUNDS[kind]
-	player.volume_db = VOLUMES[kind]
+	player.volume_db = VOLUMES[kind] if is_nan(volume_db) else volume_db
 	player.pitch_scale = pitch
 	add_child(player)
 	player.play()

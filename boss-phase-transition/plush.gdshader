@@ -15,7 +15,7 @@ uniform float anger = 0.0;
 uniform vec3 anger_colour : source_color = vec3(1.0, 0.16, 0.06);
 uniform float glow = 0.0;
 uniform float flash = 0.0;
-uniform vec3 flash_colour : source_color = vec3(1.0, 0.7, 0.38);
+uniform vec3 flash_colour : source_color = vec3(1.0, 0.52, 0.22);
 uniform float ward = 0.0;
 uniform vec3 ward_colour : source_color = vec3(0.45, 0.78, 1.0);
 uniform float debug = 0.0;
@@ -42,9 +42,9 @@ void fragment() {
 	// Angry brows: a dark slanted bar over each eye that grows in with the rage. The eye's box is drawn once, so the
 	// slant runs the same way in both eyes' space and meets in a frown over the nose.
 	float frown = clamp(anger * 1.6, 0.0, 1.0);
-	float line_y = -0.5 + 0.55 * q.x;
-	float brow = in_eye_box * frown * smoothstep(0.2, 0.12, abs(q.y - line_y)) * smoothstep(1.0, 0.86, abs(q.x));
-	body = mix(body, vec3(0.1, 0.02, 0.02), brow);
+	float line_y = -0.45 + 0.75 * q.x;
+	float brow = in_eye_box * frown * smoothstep(0.3, 0.2, abs(q.y - line_y)) * smoothstep(1.0, 0.86, abs(q.x));
+	body = mix(body, vec3(0.05, 0.01, 0.01), brow);
 	if (outfit == 0) {
 		// The boss's loincloth: dark leather over the lower body with a stitched belt and a bronze buckle.
 		float lower = smoothstep(0.62, 0.58, rest.y) * smoothstep(0.26, 0.3, rest.y) * smoothstep(0.55, 0.49, abs(rest.x));
@@ -74,7 +74,9 @@ void fragment() {
 	float beat = 0.88 + 0.12 * sin(TIME * 7.0);
 	EMISSION += anger_colour * glow * beat * (0.25 + 0.75 * pow(fresnel(1.2, NORMAL, VIEW), 1.1)) * (0.4 + luma) * (1.0 - on_eye);
 	// The roar's flash: a warm tint added over the picture, so the fabric and the face are still there under it.
-	EMISSION += flash_colour * flash * (1.0 - 0.55 * on_eye);
+	// It is strongest at the silhouette and weak on the flat of the face, and the eyes get none of it, so the eyes, the
+	// brows and the mouth keep their contrast at the peak.
+	EMISSION += flash_colour * flash * (0.3 + 0.7 * pow(fresnel(1.2, NORMAL, VIEW), 1.1)) * (1.0 - on_eye);
 	// The ward shimmer while the boss cannot be hurt: a cool band along the silhouette that crawls upward.
 	float crawl = 0.5 + 0.5 * sin(rest.y * 16.0 - TIME * 6.0);
 	EMISSION += ward_colour * ward * (0.06 + 0.9 * smoothstep(0.55, 0.95, rim)) * (0.6 + 0.4 * crawl);

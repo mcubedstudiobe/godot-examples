@@ -106,6 +106,12 @@ static func tube(centres: Array[Vector3], radii: Array[float], sides := 14) -> A
 
 # ---- the boss ----
 
+## The boss helmet sits this far above the head and is tipped back this many degrees, so the brim clears both eyes and
+## the angry lids.
+const HELMET_LIFT := 0.04
+const HELMET_TILT := 12.0
+
+
 ## The boss's helmet: an iron dome with a bronze rim and a brass stud on the crown, and a horn on each side. In the
 ## plush's own space, sitting on the top of the head.
 static func make_horned_helmet() -> Node3D:
@@ -115,25 +121,25 @@ static func make_horned_helmet() -> Node3D:
 	var bronze := gloss(Color("#c58a35"), 0.3, 0.6, 0.75)
 	var bone := gloss(Color("#a8946c"), 0.6, 0.2)
 	var dome := _profile([[0.5, 0.0], [0.51, 0.06], [0.49, 0.14], [0.43, 0.22], [0.34, 0.29], [0.22, 0.34], [0.1, 0.365], [0.0, 0.37]])
-	part(helmet, Lathe.revolve(dome, 44), iron, Vector3(0.0, 0.93, 0.0), Vector3(-6.0, 0.0, 0.0))
+	part(helmet, Lathe.revolve(dome, 44), iron, Vector3(0.0, HELMET_LIFT + 0.93, -0.03), Vector3(-HELMET_TILT, 0.0, 0.0))
 	var rim := TorusMesh.new()
 	rim.inner_radius = 0.46
 	rim.outer_radius = 0.54
 	rim.rings = 48
 	rim.ring_segments = 18
-	var band := part(helmet, rim, bronze, Vector3(0.0, 0.95, 0.0), Vector3(-6.0, 0.0, 0.0), false)
+	var band := part(helmet, rim, bronze, Vector3(0.0, HELMET_LIFT + 0.95, -0.03), Vector3(-HELMET_TILT, 0.0, 0.0), false)
 	band.scale = Vector3(1.0, 0.7, 0.8)
-	part(helmet, sphere(0.045, 1.0), bronze, Vector3(0.0, 1.31, -0.025))
+	part(helmet, sphere(0.045, 1.0), bronze, Vector3(0.0, HELMET_LIFT + 1.31, -0.025))
 	for side in [-1.0, 1.0]:
 		var centres: Array[Vector3] = []
 		var radii: Array[float] = []
 		for i in 13:
 			var t := float(i) / 12.0
 			# Out from the side of the helmet, up and then in at the tip.
-			centres.append(Vector3(side * (0.46 + 0.3 * sin(t * 1.35)), 1.02 + 0.34 * t * t + 0.08 * t, -0.04 + 0.02 * t))
+			centres.append(Vector3(side * (0.46 + 0.3 * sin(t * 1.35)), HELMET_LIFT + 1.02 + 0.34 * t * t + 0.08 * t, -0.04 + 0.02 * t))
 			radii.append(0.065 * (1.0 - t) + 0.012)
 		part(helmet, tube(centres, radii), bone, Vector3.ZERO)
-		part(helmet, sphere(0.1, 1.0), bronze, Vector3(side * 0.46, 1.02, -0.04))
+		part(helmet, sphere(0.1, 1.0), bronze, Vector3(side * 0.46, HELMET_LIFT + 1.02, -0.04))
 	return helmet
 
 

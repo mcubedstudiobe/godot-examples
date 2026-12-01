@@ -28,13 +28,15 @@ func _init() -> void:
 	visible = false
 
 
-func launch(origin: Vector3, ring_speed: float, ring_max: float) -> void:
+func launch(origin: Vector3, ring_speed: float, ring_max: float, colour := Color(1.0, 0.62, 0.28), bands := 1) -> void:
 	global_position = Vector3(origin.x, 0.04, origin.z)
 	speed = ring_speed
 	max_radius = ring_max
 	radius = 0.0
 	alive = true
 	pushed = false
+	material.set_shader_parameter(&"colour", colour)
+	material.set_shader_parameter(&"bands", bands)
 	visible = true
 	_draw_ring()
 
