@@ -101,8 +101,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	var head_turn := Quaternion.from_euler(Vector3(pitch + breath * 1.2, twist - look_yaw, tilt) * PI / 180.0)
 	skeleton.set_bone_pose_rotation(i, skeleton.get_bone_pose_rotation(i) * head_turn)
 	_legs(skeleton)
-	var rest_l := LAP_L.lerp(knee_l + Vector3(-0.07, 0.1, 0.1), hug)
-	var rest_r := LAP_R.lerp(knee_r + Vector3(0.07, 0.1, 0.1), hug)
+	var rest_l := LAP_L.lerp(knee_l + Vector3(-0.03, 0.06, 0.07), hug)
+	var rest_r := LAP_R.lerp(knee_r + Vector3(0.03, 0.06, 0.07), hug)
 	_arm(skeleton, "L", hand_l if hug < 0.001 else hand_l.lerp(rest_l, hug), elbow_l, Vector3.UP)
 	_arm(skeleton, "R", hand_r if hug < 0.001 else hand_r.lerp(rest_r, hug), elbow_r, Vector3.UP)
 	var g := skeleton.global_transform

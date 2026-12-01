@@ -60,7 +60,7 @@ const DEAL_LIFT := 0.3
 const BURST_RISE_SECONDS := 0.12
 const BURST_FALL_SECONDS := 0.6
 const BURST_PEAK := 1.0
-const BURST_LIGHT := 5.0
+const BURST_LIGHT := 1.5
 const BURST_SPARKS := 90
 ## A card's glow flares to its tier's strength when it turns, then settles to this share of it.
 ## A reveal's light and glow come up over a few frames, never in one: a one-frame flash is a photosensitivity risk.
@@ -131,9 +131,9 @@ func _ready() -> void:
 	var portrait := get_viewport().get_visible_rect().size.aspect() < 1.0
 	if portrait:
 		camera.keep_aspect = Camera3D.KEEP_WIDTH
-		cam_fov = 39.0
-		cam_position = Vector3(0.3, 1.65, 3.3)
-		cam_look = Vector3(0.3, 0.8, 0.0)
+		cam_fov = 40.0
+		cam_position = Vector3(0.3, 1.18, 3.3)
+		cam_look = Vector3(0.3, 0.38, 0.0)
 	else:
 		cam_fov = 27.0
 		cam_position = Vector3(0.15, 1.05, 4.2)
@@ -433,7 +433,7 @@ func _on_card_swapped(card: Card, i: int) -> void:
 		card_sparks[i].burst(Tiers.COLOURS[tier] * 2.2, Tiers.SPARKS[tier], 100 + i)
 		reveal_light.light_color = Tiers.COLOURS[tier]
 		reveal_light.global_position = card.global_position + Vector3(0.0, 0.3, 0.45)
-		reveal_light_peak = 0.4 + 0.3 * float(tier)
+		reveal_light_peak = 0.1 + 0.1 * float(tier)
 		reveal_light_age = 0.0
 	if tier >= 2:
 		sounds.play(&"chime_big" if tier == Tiers.NAMES.size() - 1 else &"chime", 1.0 + 0.06 * float(tier))
@@ -455,7 +455,7 @@ func _step_burst(delta: float) -> void:
 	burst_level = level * BURST_PEAK
 	burst_halo.visible = level > 0.001
 	burst_halo.global_position = PACK_AT + Vector3(0.0, 0.0, -0.1)
-	burst_halo_material.set_shader_parameter(&"strength", burst_level * 0.9)
+	burst_halo_material.set_shader_parameter(&"strength", burst_level * 0.55)
 	burst_light.global_position = PACK_AT + Vector3(0.0, 0.1, 0.5)
 	burst_light.light_energy = burst_level * BURST_LIGHT
 	if reveal_light_age >= 0.0:

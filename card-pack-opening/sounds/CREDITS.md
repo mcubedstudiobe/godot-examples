@@ -14,8 +14,11 @@ short, with the low rumble and the harshest highs filtered off.
 | `rip.wav` | "cards-pack-open-2" from Casino Audio 1.1 by Kenney | 0.7 s: a tear in three small pulls (onsets at 0.10, 0.18 and 0.40 s), 87 percent of the energy between 1.5 and 5 kHz. |
 | `flick.wav` | "card-slide-5" from Casino Audio 1.1 by Kenney, the stroke only | 0.24 s, one onset, 60 ms attack, centred near 2.8 kHz: a card sliding over felt. One plays per dealt card, so it is short and quiet. |
 | `turn.wav` | "card-place-1" from Casino Audio 1.1 by Kenney, the pat only | 0.26 s, one onset, 55 ms attack, 74 percent of the energy between 120 Hz and 1.5 kHz: a card laid flat, with no ring. |
-| `chime.wav` | "Sparkle Burst" by Qvantor (freesound.org/people/Qvantor/sounds/880771/), the first 0.9 s, low-passed | One onset, 76 percent of the energy between 1.5 and 5 kHz after the filter, 0.7 s to fade 30 dB: a small bright ping. The demo shifts its pitch up a little for each tier. |
-| `chime_big.wav` | The same chime a quarter lower, mixed with the swell of "GLEAM-GLOW-SFX-CHIME" by newagesoup (freesound.org/people/newagesoup/sounds/351408/) | 1.8 s, one onset, a longer tail than the small chime: used only for the rarest card. |
+| `chime.wav` | "Sparkle Burst" by Qvantor (freesound.org/people/Qvantor/sounds/880771/), the first 0.9 s, low-passed; cut from the copy already shipped in the `forgiving-platformer-jump` demo | One onset, 76 percent of the energy between 1.5 and 5 kHz after the filter, 0.7 s to fade 30 dB: a small bright ping. The demo shifts its pitch up a little for each tier. |
+| `chime_big.wav` | The same chime layered three times: a quarter lower, as it was, and an octave lower and a little late, to make a longer, fuller ring | 1.8 s, one onset, centred near 1.8 kHz with 98 percent of the energy under 5 kHz and 1.2 s to fade 30 dB: a warmer, longer chime used only for the rarest card, and no shriller than the small one. |
+
+The chime was cut from the recording already shipped in the `forgiving-platformer-jump` example, whose licence page
+(CC0) was opened again for this demo.
 
 Sources: https://kenney.nl/assets/casino-audio (licence file: [KENNEY-LICENSE.txt](KENNEY-LICENSE.txt)) and
 https://freesound.org/.
