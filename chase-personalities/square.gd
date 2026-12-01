@@ -13,6 +13,10 @@ const CATCH_GAP := 200.0
 ## The camera looks at a point drawn toward the thief by `cam_gain` and sits `cam_offset` from it, high above and in front, so
 ## the faces still read and the paths still read as a map. `cam_glide` is how fast it catches up.
 const CAMERA_OFFSET := Vector3(0.0, 11.0, 9.5)
+## Where the camera stands, from the thief, for the hand-off: lower and closer, about 35 degrees down.
+const PAYOFF_OFFSET := Vector3(0.0, 6.0, 8.6)
+## How long it takes to get there, in seconds.
+const PAYOFF_SECONDS := 1.4
 const CAMERA_FOV := 34.0
 ## How far from the middle of the square the camera's look-at point may go, so the houses stay behind the action.
 const CAMERA_REACH := Vector2(8.4, 4.8)
@@ -60,6 +64,8 @@ var cam_fit := 2.2
 var cam_margin := 1.4
 var cam_zoom_max := 1.7
 var zoom := 1.0
+## 0 while the chase is on, 1 once the thief has given up: the camera comes lower and closer for the hand-off.
+var payoff := 0.0
 var rig := Vector3.ZERO
 
 
@@ -155,6 +161,7 @@ func reset() -> void:
 		Input.action_release(action)
 	tick = 0
 	caught_tick = -1
+	payoff = 0.0
 	thief.reset(Steps.thief_start(stage))
 	thief_look.reset()
 	var kinds := Steps.personalities(stage)
@@ -187,6 +194,7 @@ func _input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	tick += 1
 	_check_caught()
+	payoff = move_toward(payoff, 1.0 if thief.caught else 0.0, delta / PAYOFF_SECONDS)
 	lines.refresh()
 	var goal := _focus()
 	rig = rig.lerp(goal, 1.0 - exp(-cam_glide * delta))
@@ -194,9 +202,9 @@ func _physics_process(delta: float) -> void:
 	_place_camera()
 
 
-## Every chasing baker is close and they have the thief surrounded: it gives up and holds the loaf out.
+## The thief has stopped, every chasing baker is close and they have it surrounded: it gives up and holds the loaf out.
 func _check_caught() -> void:
-	if thief.caught:
+	if thief.caught or thief.get_real_velocity().length() > 1.0:
 		return
 	var bearings: Array[float] = []
 	for baker in bakers:
@@ -257,6 +265,9 @@ func _focus() -> Vector3:
 		point = point.lerp(chasing / count, cam_pack)
 	point += thief.get_real_velocity() * cam_ahead
 	point = point * cam_gain + cam_bias
+	# At the hand-off the camera looks at the thief's chest.
+	var eased := smoothstep(0.0, 1.0, payoff)
+	point = point.lerp(thief.position + Vector3(0.0, 0.7, 0.0), eased)
 	# Keep the lens off the houses at the edges.
 	return Vector3(clampf(point.x, -CAMERA_REACH.x, CAMERA_REACH.x), point.y, clampf(point.z, -CAMERA_REACH.y, CAMERA_REACH.y))
 
@@ -266,11 +277,13 @@ func _zoom_for(focus: Vector3) -> float:
 	var spread := 0.0
 	for who in _chasers():
 		spread = maxf(spread, Vector2(who.position.x - focus.x, who.position.z - focus.z).length())
-	return clampf((spread + cam_margin) / (cam_fit + cam_margin), 1.0, cam_zoom_max)
+	var wide := clampf((spread + cam_margin) / (cam_fit + cam_margin), 1.0, cam_zoom_max)
+	return lerpf(wide, 1.0, smoothstep(0.0, 1.0, payoff))
 
 
 func _place_camera() -> void:
-	camera.position = rig + cam_offset * zoom
+	var offset := cam_offset.lerp(PAYOFF_OFFSET, smoothstep(0.0, 1.0, payoff))
+	camera.position = rig + offset * zoom
 	camera.look_at(rig, Vector3.UP)
 
 

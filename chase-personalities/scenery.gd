@@ -17,8 +17,8 @@ const WALL_COLOURS: Array[Color] = [
 const SHUTTER_COLOURS: Array[Color] = [Color(0.2, 0.42, 0.55), Color(0.5, 0.2, 0.22), Color(0.24, 0.45, 0.3), Color(0.3, 0.3, 0.5)]
 const FRUIT: Array[Color] = [Color(0.85, 0.15, 0.12), Color(0.95, 0.75, 0.1), Color(0.35, 0.65, 0.2), Color(0.95, 0.45, 0.1)]
 const FLOWERS: Array[Color] = [Color(0.95, 0.35, 0.5), Color(1.0, 0.85, 0.25), Color(0.95, 0.95, 0.95), Color(0.65, 0.4, 0.9), Color(1.0, 0.5, 0.2)]
-const CANOPY_FRONT := 2.4
-const CANOPY_BACK := 1.75
+const CANOPY_FRONT := 2.2
+const CANOPY_BACK := 1.6
 const COUNTER_HEIGHT := 1.0
 
 var rng := RandomNumberGenerator.new()

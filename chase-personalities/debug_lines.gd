@@ -49,7 +49,11 @@ func refresh() -> void:
 	mesh.clear_surfaces()
 	for i in square.bakers.size():
 		var baker := square.bakers[i]
-		var live := visible and square.lines_on and square.stage >= 2 and baker.personality != Chaser.Personality.WAIT
+		# The lines and the ring fade out once the thief has been caught, so the hand-off is clean.
+		var strength := 1.0 - smoothstep(0.0, 0.5, square.payoff)
+		materials[i].set_shader_parameter(&"colour", Color(Square.BAKER_COLOURS[i], strength))
+		marker_materials[i].set_shader_parameter(&"colour", Color(Square.BAKER_COLOURS[i], strength))
+		var live := visible and square.lines_on and square.stage >= 2 and baker.personality != Chaser.Personality.WAIT and strength > 0.01
 		markers[i].visible = live
 		if not live:
 			continue

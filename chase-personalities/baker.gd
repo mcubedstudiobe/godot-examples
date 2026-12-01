@@ -25,8 +25,8 @@ var carrying := false
 var flinch := 0.0
 const FLINCH_SECONDS := 0.45
 ## The paws, in the plush's own space, held out to take the loaf, and how long they take to come up.
-const TAKE_L := Vector3(0.3, 0.5, 0.56)
-const TAKE_R := Vector3(-0.3, 0.5, 0.56)
+const TAKE_L := Vector3(0.3, 0.7, 0.62)
+const TAKE_R := Vector3(-0.3, 0.7, 0.62)
 const TAKE_SECONDS := 0.45
 
 
@@ -101,7 +101,7 @@ func _take(delta: float) -> void:
 	if carrying:
 		return
 	# Until the paws are up, the loaf slides from the thief's paws to the middle of this baker's.
-	var want := Transform3D(plush.global_transform.basis.orthonormalized(), plush.to_global(Vector3(0.0, 0.5, 0.56)))
+	var want := Transform3D(plush.global_transform.basis.orthonormalized(), plush.to_global(Vector3(0.0, 0.7, 0.62)))
 	want.basis = want.basis.scaled_local(prize_from.basis.get_scale())
 	var k := smoothstep(0.0, 1.0, reach)
 	prize.global_transform = prize_from.interpolate_with(want, k)

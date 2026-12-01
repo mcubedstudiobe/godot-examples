@@ -34,36 +34,40 @@ static func personalities(stage: int) -> Array[Chaser.Personality]:
 			return plain
 
 
-## Where the thief begins.
+## Where the thief begins. Every stage keeps the cast within a few metres, so the plushes stay large in the frame.
 static func thief_start(stage: int) -> Vector3:
 	match stage:
+		2:
+			return Vector3(2.0, 0.0, 3.4)
 		3:
-			return Vector3(-7.4, 0.0, 1.6)
+			return Vector3(-3.4, 0.0, 1.6)
 		4:
 			return Vector3(-1.5, 0.0, 1.8)
 		5:
-			return Vector3(-2.0, 0.0, 3.4)
+			return Vector3(-1.0, 0.0, 3.4)
 		_:
-			return Vector3(6.5, 0.0, 3.4)
+			return Vector3(1.4, 0.0, 3.4)
 
 
 ## Where the three bakers begin, hunter first.
 static func baker_starts(stage: int) -> Array[Vector3]:
 	match stage:
+		2:
+			return [Vector3(-2.6, 0.0, 2.8), Vector3(-6.9, 0.0, 3.2), Vector3(-6.2, 0.0, 3.6)]
 		3:
-			return [Vector3(-5.0, 0.0, -4.4), Vector3(-5.0, 0.0, -3.6), Vector3(-5.0, 0.0, -4.4)]
+			return [Vector3(-6.2, 0.0, 2.8), Vector3(1.4, 0.0, -3.2), Vector3(-6.2, 0.0, 3.6)]
 		4:
-			return [Vector3(-5.8, 0.0, 1.8), Vector3(-6.6, 0.0, 2.6), Vector3(-4.5, 0.0, 5.0)]
+			return [Vector3(-6.2, 0.0, 2.8), Vector3(-6.9, 0.0, 3.2), Vector3(-3.6, 0.0, 4.6)]
 		5:
-			return [Vector3(-7.0, 0.0, 3.6), Vector3(7.5, 0.0, -1.0), Vector3(0.5, 0.0, -3.6)]
+			return [Vector3(-2.9, 0.0, 4.0), Vector3(3.2, 0.0, 3.0), Vector3(1.2, 0.0, 1.0)]
 		_:
-			return [Vector3(-6.2, 0.0, 2.2), Vector3(-6.9, 0.0, 2.6), Vector3(-6.2, 0.0, 3.0)]
+			return [Vector3(-3.0, 0.0, 2.6), Vector3(-3.7, 0.0, 3.0), Vector3(-3.0, 0.0, 3.4)]
 
 
 ## Where each baker's ring point begins, in radians.
 static func ring_starts(stage: int) -> Array[float]:
 	match stage:
 		5:
-			return [0.0, 0.0, -3.4]
+			return [0.0, 0.0, -2.2]
 		_:
 			return [0.0, 2.1, 0.3]

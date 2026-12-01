@@ -17,7 +17,7 @@ const STALLS: Array[Vector4] = [
 const CRATES: Array[Vector4] = [
 	Vector4(3.0, 5.8, 1.4, 1.4),
 	Vector4(4.4, 6.1, 1.0, 1.0),
-	Vector4(-1.6, -5.9, 1.4, 1.4),
+	Vector4(7.6, -6.0, 1.4, 1.4),
 	Vector4(9.0, 1.8, 1.2, 1.2),
 ]
 ## The fountain and the barrels are cylinders: centre x, centre z, radius.

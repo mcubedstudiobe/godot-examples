@@ -11,8 +11,8 @@ const GINGER := Color(1.0, 0.62, 0.32)
 ## The paws, in the plush's own space: round the loaf in front of the chest, and held out to give it back.
 const HOLD_L := Vector3(0.3, 0.5, 0.56)
 const HOLD_R := Vector3(-0.3, 0.5, 0.56)
-const OFFER_L := Vector3(0.3, 0.42, 0.85)
-const OFFER_R := Vector3(-0.3, 0.42, 0.85)
+const OFFER_L := Vector3(0.3, 0.78, 0.82)
+const OFFER_R := Vector3(-0.3, 0.78, 0.82)
 ## The loaf lies across both paws: it is carried in the plush's own space, at the middle of the two paw targets, so the paws and
 ## the loaf move as one. Its size is in plush units.
 const LOAF_CENTRE := Vector3(0.0, 0.5, 0.56)
@@ -85,15 +85,18 @@ func _physics_process(delta: float) -> void:
 		offered.emit()
 	arms = move_toward(arms, 0.0 if gave else 1.0, delta / 0.4)
 	motion.arm_blend = arms
-	if speed > 0.4:
+	if offer > 0.0:
+		# Giving the loaf back, it turns to face the camera.
+		plush.face(Vector3(0.0, 0.0, 1.0), delta, 1.0, 6.0)
+	elif speed > 0.4:
 		plush.face(velocity, delta, FACE_BIAS)
 	var k := 1.0 - exp(-10.0 * delta)
 	if loaf.get_parent() == plush:
 		loaf.position = LOAF_CENTRE.lerp((OFFER_L + OFFER_R) * 0.5, offer)
 	motion.hand_l = HOLD_L.lerp(OFFER_L, offer)
 	motion.hand_r = HOLD_R.lerp(OFFER_R, offer)
-	motion.pitch = lerpf(motion.pitch, 18.0 * offer, k)
-	motion.lid = lerpf(motion.lid, 0.45 * offer, k)
+	motion.pitch = lerpf(motion.pitch, 8.0 * offer, k)
+	motion.lid = lerpf(motion.lid, 0.2 * offer, k)
 	motion.wide = lerpf(motion.wide, 0.0 if offer > 0.0 else 0.3, k)
 	motion.lean = lerpf(motion.lean, (7.0 if speed > 0.4 else 0.0) - 6.0 * offer, k)
 
