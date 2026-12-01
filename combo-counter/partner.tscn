@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://plush.tscn" id="1_plush"]
+[ext_resource type="Script" path="res://partner.gd" id="2_partner"]
+
+[node name="Partner" instance=ExtResource("1_plush")]
+script = ExtResource("2_partner")
