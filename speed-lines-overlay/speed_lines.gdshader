@@ -16,7 +16,7 @@ const float CLEAR_RADIUS = 0.62;
 const float CLEAR_SOFT = 0.2;
 const vec3 LINE_COLOUR = vec3(1.0, 0.97, 0.9);
 // The first step: the bare rectangle, a flat cool wash across the whole screen.
-const vec4 WASH = vec4(0.55, 0.85, 1.0, 0.24);
+const vec4 WASH = vec4(0.55, 0.85, 1.0, 0.45);
 
 // The character's place on the screen and its height there, in canvas pixels; the canvas's size.
 uniform vec2 centre = vec2(0.0);
