@@ -1,7 +1,9 @@
 class_name Course
 extends Node3D
-## The set: a toy-like clockwork garden at dusk. A cobbled path runs between two clipped hedges, past the hazards (hazards.gd), to a small round stone
-## landing with a lantern post: the checkpoint. Everything is built from primitives and a few shaders, from one seed, so every run is the same garden.
+## The set: a crumbling cliff path at sunset, toy-like and never frightening. A flagstone path runs along a sunlit ledge, past the hazards (hazards.gd), to a
+## round stone landing and the lantern shrine: a small stone shrine with the lantern in it, on a safe ledge. Past the edges of the ledge there is only warm haze and
+## the sun on a distant sea, with a few rock stacks standing out of it: no drop is shown, and nothing falls. Everything is built from primitives and a few
+## shaders, from one seed, so every run is the same cliff.
 ## This file is the place, not the lesson: the lesson is checkpoint.gd.
 
 const SEED := 20261202
@@ -9,19 +11,25 @@ const SEED := 20261202
 const LANDING_AT := Vector3.ZERO
 const LANDING_RADIUS := 1.8
 const LANDING_HEIGHT := 0.1
-## The path runs from here to the landing, this wide (half-width), between hedges.
+## The path runs from here to the landing, this wide (half-width).
 const PATH_START_Z := -10.5
 const PATH_HALF := 0.95
-const HEDGE_OFFSET := 1.6
-## The lantern post: where it stands and how tall, and where the lantern hangs on it.
-const POST_AT := Vector3(0.95, 0.0, -0.45)
-const POST_HEIGHT := 0.78
+## The ledge: how far it reaches either side of the middle, where it begins and where it ends.
+const LEDGE_HALF := 3.3
+const LEDGE_FROM_Z := 3.0
+const LEDGE_TO_Z := -19.0
+## The lantern shrine: where its base stands, and where the lantern hangs in it.
+const SHRINE_AT := Vector3(1.15, 0.0, -0.9)
 ## The lantern is drawn this much bigger than its natural size, so it reads on a phone.
 const LANTERN_SCALE := 1.4
-const LANTERN_AT := Vector3(0.95, 1.0, -0.45)
-## Where a plush sits on the landing's front step, and which way it faces (radians about Y).
+const LANTERN_AT := Vector3(1.15, 1.0, -0.9)
+## The height of the shrine's shelf, the lantern's floor.
+const SHELF_HEIGHT := 0.72
+## Where a plush sits on the landing, and which way it faces (radians about Y).
 const SEAT_AT := Vector3(0.0, 0.0, -0.1)
 const SEAT_YAW := 0.1
+## A few loose pebbles skitter at the edges of the path: how many, and how far each one jitters.
+const PEBBLES := 9
 
 var rng := RandomNumberGenerator.new()
 ## What the lesson drives: the lantern's glass, its flame and its halo.
@@ -29,18 +37,21 @@ var glass_material := StandardMaterial3D.new()
 var flame_material := StandardMaterial3D.new()
 var halo_material := StandardMaterial3D.new()
 var halo := MeshInstance3D.new()
-var clock_hand: Node3D
+var rock_material: ShaderMaterial
+var skitter: Array = []
 
 
 func build() -> void:
 	rng.seed = SEED
-	_ground()
+	rock_material = shader_material("res://rock.gdshader")
+	_ledge()
 	_path()
 	_landing()
-	_hedges()
-	_garden()
-	_tower()
-	_post()
+	_edge_rocks()
+	_verge()
+	_stacks()
+	_shrine()
+	_pebbles()
 
 
 func shader_material(path: String) -> ShaderMaterial:
@@ -56,48 +67,68 @@ func plain(colour: Color, rough := 0.7) -> StandardMaterial3D:
 	return m
 
 
-func _ground() -> void:
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(120.0, 120.0)
-	var ground := MeshInstance3D.new()
-	ground.mesh = plane
-	ground.material_override = shader_material("res://lawn.gdshader")
-	add_child(ground)
+## A rock material tinted a little differently each time it is asked for, so a heap of stones is not one grey.
+func rock(tint := 0.0) -> ShaderMaterial:
+	var m := shader_material("res://rock.gdshader")
+	m.set_shader_parameter(&"base", Color(0.66, 0.55, 0.49).lerp(Color(0.78, 0.6, 0.48), tint))
+	return m
+
+
+func _ledge() -> void:
+	# One slab of earth and turf; its sides show the rock face, which disappears into the haze below.
+	var length := LEDGE_FROM_Z - LEDGE_TO_Z
+	var box := BoxMesh.new()
+	box.size = Vector3(LEDGE_HALF * 2.0, 1.6, length)
+	var ledge := MeshInstance3D.new()
+	ledge.mesh = box
+	ledge.material_override = shader_material("res://turf.gdshader")
+	ledge.position = Vector3(0.0, -0.8, (LEDGE_FROM_Z + LEDGE_TO_Z) * 0.5)
+	add_child(ledge)
 
 
 func _path() -> void:
-	var length := absf(PATH_START_Z) + 0.5
+	var length := LEDGE_FROM_Z - LEDGE_TO_Z - 0.4
 	var strip := PlaneMesh.new()
-	strip.size = Vector2(PATH_HALF * 2.0, length + 8.0)
-	var cobbles := MeshInstance3D.new()
-	cobbles.mesh = strip
-	cobbles.material_override = shader_material("res://cobble.gdshader")
-	cobbles.position = Vector3(0.0, 0.012, PATH_START_Z * 0.5 - 3.5)
-	add_child(cobbles)
-	# A kerb of low stones down each side.
-	for side in [-1.0, 1.0]:
-		var kerb := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(0.14, 0.09, length + 8.0)
-		kerb.mesh = box
-		kerb.position = Vector3(side * (PATH_HALF + 0.06), 0.045, PATH_START_Z * 0.5 - 3.5)
-		kerb.material_override = plain(Color("#b9a79a"), 0.8)
-		add_child(kerb)
+	strip.size = Vector2(PATH_HALF * 2.0, length)
+	var stones := MeshInstance3D.new()
+	stones.mesh = strip
+	var flag := shader_material("res://cobble.gdshader")
+	flag.set_shader_parameter(&"stone_w", 0.5)
+	flag.set_shader_parameter(&"stone_l", 0.44)
+	stones.material_override = flag
+	stones.position = Vector3(0.0, 0.012, (LEDGE_FROM_Z + LEDGE_TO_Z) * 0.5)
+	add_child(stones)
+	# A rough kerb of low stones down each side, each a little different.
+	var z := LEDGE_TO_Z + 0.5
+	while z < LEDGE_FROM_Z - 0.3:
+		for side in [-1.0, 1.0]:
+			var kerb := MeshInstance3D.new()
+			var sphere := SphereMesh.new()
+			sphere.radial_segments = 14
+			sphere.rings = 7
+			kerb.mesh = sphere
+			var s := rng.randf_range(0.11, 0.19)
+			kerb.scale = Vector3(s * 1.2, s * 0.8, s * 2.4)
+			kerb.position = Vector3(side * (PATH_HALF + rng.randf_range(0.03, 0.12)), s * 0.35, z + rng.randf_range(-0.1, 0.1))
+			kerb.rotation.y = rng.randf_range(-0.3, 0.3)
+			kerb.material_override = rock(rng.randf())
+			add_child(kerb)
+		z += 0.42
 
 
 func _landing() -> void:
 	var stone := shader_material("res://cobble.gdshader")
-	stone.set_shader_parameter(&"stone_w", 0.42)
-	stone.set_shader_parameter(&"stone_l", 0.42)
+	stone.set_shader_parameter(&"stone_w", 0.55)
+	stone.set_shader_parameter(&"stone_l", 0.5)
 	var step := MeshInstance3D.new()
 	var lower := CylinderMesh.new()
-	lower.top_radius = LANDING_RADIUS + 0.38
-	lower.bottom_radius = LANDING_RADIUS + 0.42
+	lower.top_radius = LANDING_RADIUS + 0.3
+	lower.bottom_radius = LANDING_RADIUS + 0.36
 	lower.height = LANDING_HEIGHT * 0.55
 	lower.radial_segments = 64
 	step.mesh = lower
 	step.position.y = LANDING_HEIGHT * 0.275
-	step.material_override = plain(Color("#a79488"), 0.85)
+	step.material_override = rock(0.3)
 	add_child(step)
 	var top := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
@@ -109,172 +140,252 @@ func _landing() -> void:
 	top.position.y = LANDING_HEIGHT * 0.5
 	top.material_override = stone
 	add_child(top)
-	# A ring of paler stones round the rim.
-	var rim := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = LANDING_RADIUS - 0.07
-	torus.outer_radius = LANDING_RADIUS + 0.07
-	torus.rings = 64
-	torus.ring_segments = 10
-	rim.mesh = torus
-	rim.position.y = LANDING_HEIGHT
-	rim.material_override = plain(Color("#cdbfb2"), 0.75)
-	add_child(rim)
+	# Rim stones round the landing, some tilted: a ledge made by hand, a little worn.
+	var count := 34
+	for i in count:
+		var a := TAU * float(i) / float(count) + rng.randf_range(-0.04, 0.04)
+		var piece := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radial_segments = 12
+		sphere.rings = 6
+		piece.mesh = sphere
+		var s := rng.randf_range(0.1, 0.16)
+		piece.scale = Vector3(s * 2.2, s * 0.9, s * 1.5)
+		piece.position = Vector3(cos(a) * (LANDING_RADIUS + 0.04), LANDING_HEIGHT + s * 0.25, sin(a) * (LANDING_RADIUS + 0.04))
+		piece.rotation = Vector3(rng.randf_range(-0.12, 0.12), -a + PI * 0.5, rng.randf_range(-0.12, 0.12))
+		piece.material_override = rock(rng.randf())
+		add_child(piece)
 
 
-func _hedges() -> void:
-	var leaf := shader_material("res://hedge.gdshader")
-	var z := PATH_START_Z - 0.4
-	while z < 1.2:
+## Rocks along both edges of the ledge: heaped, tilted, some broken off into slabs. They hide the edge, so the eye reads a rough lip and then haze.
+func _edge_rocks() -> void:
+	var z := LEDGE_FROM_Z
+	while z > LEDGE_TO_Z:
 		for side in [-1.0, 1.0]:
 			var piece := MeshInstance3D.new()
-			var capsule := CapsuleMesh.new()
-			capsule.radius = 0.55
-			capsule.height = 2.2
-			capsule.radial_segments = 28
-			capsule.rings = 8
-			piece.mesh = capsule
-			piece.rotation_degrees.x = 90.0
-			piece.scale = Vector3(1.0, 1.0, 1.15)
-			piece.position = Vector3(side * (PATH_HALF + HEDGE_OFFSET * 0.5 + 0.1), 0.52, z)
-			piece.material_override = leaf
+			var sphere := SphereMesh.new()
+			sphere.radial_segments = 14
+			sphere.rings = 8
+			piece.mesh = sphere
+			var s := rng.randf_range(0.3, 0.7)
+			piece.scale = Vector3(s * rng.randf_range(0.9, 1.4), s * rng.randf_range(0.6, 1.0), s * rng.randf_range(0.9, 1.6))
+			piece.position = Vector3(side * (LEDGE_HALF - rng.randf_range(0.0, 0.35)), s * 0.3, z + rng.randf_range(-0.3, 0.3))
+			piece.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(0.0, TAU), rng.randf_range(-0.3, 0.3))
+			piece.material_override = rock(rng.randf())
 			add_child(piece)
-		z += 2.0
-	# Round topiary balls on short trunks stand at the corners of the landing's end of the hedge.
-	for spot in [Vector3(2.55, 0.0, 0.2), Vector3(-2.5, 0.0, -2.6), Vector3(2.6, 0.0, -4.0), Vector3(-2.55, 0.0, -7.2), Vector3(2.6, 0.0, -8.8)]:
-		_topiary(spot, rng.randf_range(0.5, 0.7))
+		z -= rng.randf_range(0.6, 1.1)
+	# Broken slabs lean at the lip here and there.
+	for i in 12:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var slab := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(rng.randf_range(0.5, 0.9), 0.12, rng.randf_range(0.4, 0.7))
+		slab.mesh = box
+		slab.position = Vector3(side * (LEDGE_HALF - rng.randf_range(0.5, 1.0)), 0.1, rng.randf_range(LEDGE_TO_Z + 1.0, LEDGE_FROM_Z - 1.0))
+		slab.rotation = Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(0.0, TAU), rng.randf_range(-0.25, 0.25))
+		slab.material_override = rock(rng.randf())
+		add_child(slab)
 
 
-func _topiary(at: Vector3, size: float) -> void:
+## Tufts of dry grass, a few little wind-bent pines and wildflowers on the ledge either side of the path.
+func _verge() -> void:
+	var grass := plain(Color("#b8a548"), 0.95)
+	var grass_dark := plain(Color("#7f8a3a"), 0.95)
+	for i in 70:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var at := Vector3(side * rng.randf_range(PATH_HALF + 0.35, LEDGE_HALF - 0.5), 0.0, rng.randf_range(LEDGE_TO_Z + 0.5, LEDGE_FROM_Z - 0.3))
+		if absf(at.x) < LANDING_RADIUS + 0.4 and absf(at.z) < LANDING_RADIUS + 0.4:
+			continue
+		for blade in 5:
+			var cone := MeshInstance3D.new()
+			var mesh := CylinderMesh.new()
+			mesh.top_radius = 0.0
+			mesh.bottom_radius = 0.035
+			mesh.height = rng.randf_range(0.22, 0.42)
+			mesh.radial_segments = 5
+			cone.mesh = mesh
+			cone.position = at + Vector3(rng.randf_range(-0.1, 0.1), mesh.height * 0.5, rng.randf_range(-0.1, 0.1))
+			cone.rotation = Vector3(rng.randf_range(-0.3, 0.3), 0.0, rng.randf_range(-0.3, 0.3))
+			cone.material_override = grass if blade % 2 == 0 else grass_dark
+			add_child(cone)
+	for i in 40:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var at := Vector3(side * rng.randf_range(PATH_HALF + 0.4, LEDGE_HALF - 0.6), 0.1, rng.randf_range(LEDGE_TO_Z + 0.5, LEDGE_FROM_Z - 0.3))
+		if absf(at.x) < LANDING_RADIUS + 0.3 and absf(at.z) < LANDING_RADIUS + 0.3:
+			continue
+		var flower := MeshInstance3D.new()
+		var bud := SphereMesh.new()
+		bud.radius = 0.045
+		bud.height = 0.09
+		bud.radial_segments = 8
+		bud.rings = 4
+		flower.mesh = bud
+		flower.position = at
+		flower.material_override = plain([Color("#ff7a90"), Color("#ffd24d"), Color("#f4f0ff"), Color("#ff9d4a")][rng.randi() % 4], 0.9)
+		add_child(flower)
+	# Small bent pines: a lean trunk and two or three stacked, squashed cones.
+	for spot in [Vector3(-2.7, 0.0, 1.5), Vector3(2.8, 0.0, -3.4), Vector3(-2.6, 0.0, -6.0), Vector3(2.7, 0.0, -9.5), Vector3(-2.8, 0.0, -12.0), Vector3(2.6, 0.0, -14.5)]:
+		_pine(spot, rng.randf_range(0.8, 1.2))
+
+
+func _pine(at: Vector3, size: float) -> void:
+	var tree := Node3D.new()
+	tree.position = at
+	tree.rotation.z = rng.randf_range(-0.12, 0.12)
+	add_child(tree)
 	var trunk := MeshInstance3D.new()
 	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = 0.06
-	cylinder.bottom_radius = 0.08
-	cylinder.height = 0.7
+	cylinder.top_radius = 0.05 * size
+	cylinder.bottom_radius = 0.09 * size
+	cylinder.height = 0.9 * size
 	trunk.mesh = cylinder
-	trunk.position = at + Vector3(0.0, 0.35, 0.0)
-	trunk.material_override = plain(Color("#6b4a36"), 0.85)
-	add_child(trunk)
-	var ball := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = size
-	sphere.height = size * 2.0
-	sphere.radial_segments = 28
-	sphere.rings = 14
-	ball.mesh = sphere
-	ball.position = at + Vector3(0.0, 0.7 + size * 0.8, 0.0)
-	ball.material_override = shader_material("res://hedge.gdshader")
-	add_child(ball)
+	trunk.position.y = 0.45 * size
+	trunk.material_override = shader_material("res://bark.gdshader")
+	tree.add_child(trunk)
+	var needles := plain(Color("#4f7a3c"), 0.9)
+	for k in 3:
+		var cone := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.0
+		mesh.bottom_radius = (0.55 - 0.13 * k) * size
+		mesh.height = 0.55 * size
+		mesh.radial_segments = 16
+		cone.mesh = mesh
+		cone.position.y = (0.95 + 0.34 * k) * size
+		cone.material_override = needles
+		tree.add_child(cone)
 
 
-## Round trees and flower beds beyond the hedges, so the lawn has an edge and the eye has something to read depth by.
-func _garden() -> void:
-	var leaf := shader_material("res://hedge.gdshader")
-	for i in 22:
+## Rock stacks standing out of the haze far off, one behind another, fading with the fog.
+func _stacks() -> void:
+	for i in 16:
+		var stack := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		var height := rng.randf_range(7.0, 22.0)
+		mesh.top_radius = rng.randf_range(1.0, 2.6)
+		mesh.bottom_radius = mesh.top_radius * rng.randf_range(1.5, 2.4)
+		mesh.height = height
+		mesh.radial_segments = 12
+		stack.mesh = mesh
+		var far := rng.randf_range(45.0, 130.0)
+		stack.position = Vector3(rng.randf_range(-1.0, 1.0) * far * 0.8, height * 0.5 - 6.0, -far)
+		stack.material_override = rock(rng.randf())
+		add_child(stack)
+
+
+func _pebbles() -> void:
+	for i in PEBBLES:
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var at := Vector3(side * rng.randf_range(4.5, 11.0), 0.0, rng.randf_range(-24.0, 3.0))
-		var size := rng.randf_range(0.9, 1.6)
-		var trunk := MeshInstance3D.new()
-		var cylinder := CylinderMesh.new()
-		cylinder.top_radius = 0.1 * size
-		cylinder.bottom_radius = 0.14 * size
-		cylinder.height = 1.6 * size
-		trunk.mesh = cylinder
-		trunk.position = at + Vector3(0.0, 0.8 * size, 0.0)
-		trunk.material_override = plain(Color("#6b4a36"), 0.85)
-		add_child(trunk)
-		var crown := MeshInstance3D.new()
+		var pebble := MeshInstance3D.new()
 		var sphere := SphereMesh.new()
-		sphere.radius = 1.0
-		sphere.height = 2.0
-		sphere.radial_segments = 24
-		sphere.rings = 12
-		crown.mesh = sphere
-		crown.scale = Vector3(size, size * 1.05, size)
-		crown.position = at + Vector3(0.0, 1.6 * size + size * 0.7, 0.0)
-		crown.material_override = leaf
-		add_child(crown)
-	# Flower beds: low mounds of blossoms along the outside of each hedge.
-	for k in 10:
-		for side in [-1.0, 1.0]:
-			var mound := MeshInstance3D.new()
-			var sphere := SphereMesh.new()
-			sphere.radius = 1.0
-			sphere.height = 2.0
-			sphere.radial_segments = 16
-			sphere.rings = 8
-			mound.mesh = sphere
-			var s := rng.randf_range(0.25, 0.4)
-			mound.scale = Vector3(s * 1.6, s * 0.8, s * 1.2)
-			mound.position = Vector3(side * rng.randf_range(2.9, 3.6), s * 0.5, -k * 1.15 + rng.randf_range(-0.2, 0.9) - 0.5)
-			var m := StandardMaterial3D.new()
-			m.albedo_color = [Color("#ff7a90"), Color("#ffd24d"), Color("#f4f0ff"), Color("#ff9d4a")][rng.randi() % 4]
-			m.roughness = 0.9
-			mound.material_override = m
-			add_child(mound)
+		sphere.radial_segments = 12
+		sphere.rings = 6
+		pebble.mesh = sphere
+		var s := rng.randf_range(0.045, 0.085)
+		pebble.scale = Vector3(s, s * 0.8, s * 1.1)
+		var home := Vector3(side * rng.randf_range(PATH_HALF + 0.25, LEDGE_HALF - 0.6), s, rng.randf_range(LEDGE_TO_Z + 2.0, LEDGE_FROM_Z - 1.0))
+		if absf(home.x) < LANDING_RADIUS + 0.3 and absf(home.z) < LANDING_RADIUS + 0.3:
+			home.z -= 4.0
+		pebble.position = home
+		pebble.material_override = rock(rng.randf())
+		add_child(pebble)
+		skitter.append({"node": pebble, "home": home, "size": s, "phase": rng.randf_range(0.0, TAU), "rate": rng.randf_range(1.6, 3.2)})
 
 
-## A clock tower at the far end of the path: a stone shaft, a clock face whose hand follows the course's clock, and a red cone of a roof.
-func _tower() -> void:
-	var base := Vector3(0.0, 0.0, -24.0)
-	var shaft := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(3.4, 9.0, 3.4)
-	shaft.mesh = box
-	shaft.position = base + Vector3(0.0, 4.5, 0.0)
-	shaft.material_override = plain(Color("#d9b8a3"), 0.85)
-	add_child(shaft)
+## The loose pebbles jitter and hop along the edge, a plain function of the clock: they skitter, they never fall.
+func set_time(seconds: float) -> void:
+	for p in skitter:
+		var node: MeshInstance3D = p["node"]
+		var t: float = seconds * p["rate"] + p["phase"]
+		var hop := maxf(sin(t), 0.0)
+		node.position = p["home"] + Vector3(0.08 * sin(t * 0.5), 0.08 * hop * hop, 0.18 * sin(t * 0.25))
+		node.rotation = Vector3(t * 0.7, t * 0.4, 0.0)
+
+
+## The lantern shrine: a stone plinth with a shelf, two pillars, a back wall and a flat capstone, with the lantern on the shelf inside, a red ribbon
+## tied to one pillar and a few offerings on the plinth. It stands on the landing's back edge, so the plush sits in front of it.
+func _shrine() -> void:
+	var shrine := Node3D.new()
+	shrine.position = SHRINE_AT
+	add_child(shrine)
+	var stone := rock(0.15)
+	stone.set_shader_parameter(&"base", Color(0.7, 0.66, 0.66))
+	var back := rock(0.4)
+	back.set_shader_parameter(&"base", Color(0.62, 0.58, 0.6))
+	var plinth := MeshInstance3D.new()
+	var plinth_box := BoxMesh.new()
+	plinth_box.size = Vector3(1.4, SHELF_HEIGHT, 1.0)
+	plinth.mesh = plinth_box
+	plinth.position.y = SHELF_HEIGHT * 0.5
+	plinth.material_override = stone
+	shrine.add_child(plinth)
+	var step := MeshInstance3D.new()
+	var step_box := BoxMesh.new()
+	step_box.size = Vector3(1.5, 0.1, 1.2)
+	step.mesh = step_box
+	step.position.y = 0.05
+	step.material_override = back
+	shrine.add_child(step)
+	var wall := MeshInstance3D.new()
+	var wall_box := BoxMesh.new()
+	wall_box.size = Vector3(1.4, 0.8, 0.2)
+	wall.mesh = wall_box
+	wall.position = Vector3(0.0, SHELF_HEIGHT + 0.4, -0.4)
+	wall.material_override = back
+	shrine.add_child(wall)
+	for side in [-1.0, 1.0]:
+		var pillar := MeshInstance3D.new()
+		var pillar_box := BoxMesh.new()
+		pillar_box.size = Vector3(0.24, 0.8, 0.8)
+		pillar.mesh = pillar_box
+		pillar.position = Vector3(side * 0.58, SHELF_HEIGHT + 0.4, -0.05)
+		pillar.material_override = stone
+		shrine.add_child(pillar)
+	var lintel := MeshInstance3D.new()
+	var lintel_box := BoxMesh.new()
+	lintel_box.size = Vector3(1.6, 0.12, 1.0)
+	lintel.mesh = lintel_box
+	lintel.position = Vector3(0.0, SHELF_HEIGHT + 0.86, -0.05)
+	lintel.material_override = stone
+	shrine.add_child(lintel)
 	var roof := MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = 2.6
-	cone.height = 4.0
-	cone.radial_segments = 4
-	roof.mesh = cone
-	roof.rotation_degrees.y = 45.0
-	roof.position = base + Vector3(0.0, 11.0, 0.0)
-	roof.material_override = plain(Color("#c8453f"), 0.6)
-	add_child(roof)
-	var face := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 1.2
-	disc.bottom_radius = 1.2
-	disc.height = 0.12
-	disc.radial_segments = 40
-	face.mesh = disc
-	face.rotation_degrees.x = 90.0
-	face.position = base + Vector3(0.0, 6.6, 1.72)
-	var face_mat := StandardMaterial3D.new()
-	face_mat.albedo_color = Color("#fff3d6")
-	face_mat.emission_enabled = true
-	face_mat.emission = Color("#ffd89a")
-	face_mat.emission_energy_multiplier = 0.5
-	face.material_override = face_mat
-	add_child(face)
-	clock_hand = Node3D.new()
-	clock_hand.position = base + Vector3(0.0, 6.6, 1.82)
-	var hand := MeshInstance3D.new()
-	var bar := BoxMesh.new()
-	bar.size = Vector3(0.1, 0.95, 0.06)
-	hand.mesh = bar
-	hand.position.y = 0.45
-	hand.material_override = plain(Color("#3a2a3a"), 0.5)
-	clock_hand.add_child(hand)
-	add_child(clock_hand)
+	var cap := BoxMesh.new()
+	cap.size = Vector3(1.7, 0.05, 1.1)
+	roof.mesh = cap
+	roof.position = Vector3(0.0, SHELF_HEIGHT + 0.945, -0.05)
+	var tiles := shader_material("res://rock.gdshader")
+	tiles.set_shader_parameter(&"base", Color(0.72, 0.4, 0.36))
+	tiles.set_shader_parameter(&"dark", Color(0.4, 0.2, 0.24))
+	roof.material_override = tiles
+	shrine.add_child(roof)
+	var ribbon := MeshInstance3D.new()
+	var band := CylinderMesh.new()
+	band.top_radius = 0.135
+	band.bottom_radius = 0.135
+	band.height = 0.08
+	ribbon.mesh = band
+	ribbon.position = Vector3(-0.58, SHELF_HEIGHT + 0.55, 0.0)
+	ribbon.scale = Vector3(1.0, 1.0, 3.2)
+	ribbon.material_override = plain(Color("#e0454a"), 0.7)
+	shrine.add_child(ribbon)
+	# Offerings on the step: three little stones stacked, and a pale flower.
+	for k in 3:
+		var cairn := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radial_segments = 12
+		sphere.rings = 6
+		cairn.mesh = sphere
+		var s := 0.1 - 0.025 * k
+		cairn.scale = Vector3(s, s * 0.7, s)
+		cairn.position = Vector3(-0.55, 0.1 + s * 0.6 + 0.09 * k, 0.55)
+		cairn.material_override = rock(float(k) * 0.3)
+		shrine.add_child(cairn)
+	_lantern()
 
 
-func _post() -> void:
+func _lantern() -> void:
 	var iron := plain(Color("#2c3a3a"), 0.4)
 	iron.metallic = 0.6
-	var profile := PackedVector2Array([
-		Vector2(0.0, 0.0), Vector2(0.2, 0.0), Vector2(0.2, 0.06), Vector2(0.13, 0.12), Vector2(0.08, 0.24), Vector2(0.055, 0.5),
-		Vector2(0.05, POST_HEIGHT * 0.9), Vector2(0.09, POST_HEIGHT * 0.94), Vector2(0.0, POST_HEIGHT * 0.96),
-	])
-	var pole := MeshInstance3D.new()
-	pole.mesh = Lathe.mesh(profile, 28, true)
-	pole.material_override = iron
-	pole.position = POST_AT
-	add_child(pole)
 	# The lantern: an iron cap and base, four corner bars, a glass box with a flame inside, and a ring to hang it by.
 	var lantern := Node3D.new()
 	lantern.position = LANTERN_AT
@@ -370,6 +481,3 @@ func _glow_texture() -> GradientTexture2D:
 	return texture
 
 
-## The tower's clock hand follows the course's clock, so the clock keeps time while the hazards go on.
-func set_time(seconds: float) -> void:
-	clock_hand.rotation.z = -seconds * TAU / 60.0

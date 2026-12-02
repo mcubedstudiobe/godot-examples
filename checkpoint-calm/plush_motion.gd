@@ -11,6 +11,7 @@ extends SkeletonModifier3D
 ##   bow                     the whole body bows forward from the feet, in degrees (shoulders down and forward, to reach the floor)
 ##   shift                   the body moves (x, y, z) in metres: a lunge, a sway, a recoil
 ##   wide, lid               eyes opened wide, or held half shut
+##   gaze                    -1 to 1: the pupils slide to one side (the eyes must be wide)
 ##   hand_l, hand_r          where each hand's wrist should be; elbow_l, elbow_r say which way each elbow bends
 ##   thumb_l, thumb_r        which way each paw's own x axis points (a held shaft runs along it)
 ##   across_l, across_r      which way each paw's own y axis points; zero lets it follow the forearm (a held tool sets it, so the
@@ -50,6 +51,7 @@ var twist := 0.0
 var shift := Vector3.ZERO
 var wide := 0.0
 var lid := 0.0
+var gaze := 0.0
 ## 0 to 1: how deep the breaths are (a long, slow breather is 1).
 var breath_depth := 1.0
 ## The plush's arms are short stumps, so each arm bone is stretched this much along its length to let a glove reach.
@@ -114,6 +116,7 @@ func reset() -> void:
 	shift = Vector3.ZERO
 	wide = 0.0
 	lid = 0.0
+	gaze = 0.0
 	breath_depth = 1.0
 
 
@@ -215,6 +218,7 @@ func _blink(delta: float) -> void:
 		material.set_shader_parameter(&"blink", blink)
 		material.set_shader_parameter(&"lid", lid)
 		material.set_shader_parameter(&"wide", wide)
+		material.set_shader_parameter(&"gaze", gaze)
 
 
 func _turn(skeleton: Skeleton3D, bone: StringName, degrees: Vector3) -> void:

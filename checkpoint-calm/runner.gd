@@ -20,7 +20,7 @@ const STAND_HEIGHT := 1.0
 const DUCK_HEIGHT := 0.5
 const DUCK_RATE := 14.0
 ## How much health each hazard takes (0 to 1), how long the stagger lasts, and the push back.
-const KNOCKS := {&"ball": 0.45, &"hammer": 0.45, &"piston": 0.35}
+const KNOCKS := {&"pebble": 0.45, &"swing": 0.45, &"drop": 0.35}
 const STAGGER_SECONDS := 0.9
 const KNOCK_BACK := 1.0
 ## How close to the seat it has to be to sit, and how long it takes to settle.

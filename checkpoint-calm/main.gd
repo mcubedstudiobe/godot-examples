@@ -1,7 +1,7 @@
 class_name Main
 extends Node3D
-## A toy garden at dusk, and a plush that dashes along its path to the lantern post: the checkpoint. Hold W to run, S to duck under the hammer, press
-## Space to hop the piston, and press 0 to 4 to pick how much of checkpoint.gd is switched on: 0 is the plain version, where the game saves and
+## A crumbling cliff path at sunset, and a plush that scrambles along it to the lantern shrine: the checkpoint. Hold W to run, S to duck under the swinging
+## log, press Space to hop the dropping log, and press 0 to 4 to pick how much of checkpoint.gd is switched on: 0 is the plain version, where the game saves and
 ## nothing changes; each of 1 to 4 adds one trick on top of the ones before. R starts again at the current stage.
 ##
 ## This file is the place: the camera, the input, and wiring the plush, the hazards and the lesson together. The lesson is in checkpoint.gd.
@@ -14,19 +14,27 @@ const STAGE_NAMES := [
 	"trick 3: health sweeps to full, with a soft chime",
 	"trick 4: a saved icon fades in and lingers",
 ]
-## The cameras. The "wide" shot follows the plush up the path, from in front of it, so the hazards sit behind it as it runs at the camera; the "tight" shot
-## is fixed on the landing, where the plush and the lantern share the frame with the hazards behind them. The camera cuts to "tight" by itself once the plush is
-## on the landing; C swaps the shot by hand. Each has a set-up for a tall window (a phone) and one for a wide window; `fov` is the horizontal field of view when
-## the window is tall and the vertical one when it is wide. A "follow" rig is an offset from the plush; the others are fixed points.
+## The cameras. The "wide" shot follows the plush up the path from in front of it and low, at the height of its chest, so the hazards sit behind the plush as it runs at the
+## camera and the swinging log, which runs above the height of the lens, passes over the line of sight instead of across it; the "tight" shot is fixed on the landing, where the plush and the shrine share the
+## frame with the hazards behind them. The camera cuts to "tight" by itself once the plush is on the landing; C swaps the shot by hand. Each has a set-up for a
+## tall window (a phone) and one for a wide window; `fov` is the horizontal field of view when the window is tall and the vertical one when it is wide. A
+## "follow" rig is an offset from the plush; the others are fixed points.
 const RIGS := {
-	"tall_wide": {"follow": true, "offset": Vector3(-1.0, 1.3, 4.2), "look_offset": Vector3(0.25, 0.7, -1.8), "fov": 40.0, "keep_width": true},
-	"tall_tight": {"follow": false, "position": Vector3(0.5, 0.95, 2.35), "look": Vector3(0.4, 0.72, -0.2), "fov": 40.0, "keep_width": true},
-	"wide_wide": {"follow": true, "offset": Vector3(-1.3, 1.25, 4.6), "look_offset": Vector3(0.3, 0.7, -1.6), "fov": 42.0, "keep_width": false},
-	"wide_tight": {"follow": false, "position": Vector3(0.45, 1.0, 3.2), "look": Vector3(0.4, 0.82, -0.3), "fov": 36.0, "keep_width": false},
+	"tall_wide": {"follow": true, "offset": Vector3(-1.1, 0.42, 4.2), "look_offset": Vector3(0.0, 0.5, -0.4), "lift": 1.8, "fov": 29.0, "keep_width": true},
+	"tall_tight": {"follow": false, "position": Vector3(0.55, 1.0, 2.75), "look": Vector3(0.55, 0.75, -0.2), "fov": 42.0, "keep_width": true},
+	"wide_wide": {"follow": true, "offset": Vector3(-1.1, 0.45, 4.6), "look_offset": Vector3(0.0, 0.55, -0.4), "lift": 1.8, "fov": 32.0, "keep_width": false},
+	"wide_tight": {"follow": false, "position": Vector3(0.5, 0.95, 3.3), "look": Vector3(0.55, 0.85, -0.3), "fov": 38.0, "keep_width": false},
 }
 ## The camera goes to the "tight" shot when the plush is past this z (the landing begins at its edge), and the farthest forward the following camera goes.
 const TIGHT_FROM_Z := -2.2
 const FOLLOW_LIMIT_Z := 2.6
+## The following camera waits at this z until the plush is within its distance, so that it stays in front of the dropping log's frame and never inside it.
+const FOLLOW_FROM_Z := -1.9
+## The following camera comes down from its lift between these two z, on the way to the swinging log.
+const LIFT_FROM_Z := -6.3
+const LIFT_TO_Z := -5.4
+## How long to wait, in real time, between silencing the sounds and quitting.
+const CLOSE_WAIT_MSEC := 300
 ## How fast the camera glides from one shot to the other, per second.
 const GLIDE := 4.0
 
@@ -53,6 +61,7 @@ var auto_shot := true
 
 
 func _ready() -> void:
+	get_tree().auto_accept_quit = false
 	# After the plush, the hazards and the lesson have taken their steps in a tick, so the camera reads what they just did.
 	process_priority = 10
 	add_child(course)
@@ -81,9 +90,18 @@ func _ready() -> void:
 	set_shot(shot, true)
 
 
+## Closing the window: silence the music and wait a moment of real time for the audio thread to free its playbacks, so the exit is clean.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		lesson.silence()
+		hazards.thunk.stop()
+		OS.delay_msec(CLOSE_WAIT_MSEC)
+		get_tree().quit()
+
+
 func _environment() -> void:
 	var sky_material := ShaderMaterial.new()
-	sky_material.shader = load("res://dusk.gdshader")
+	sky_material.shader = load("res://sunset.gdshader")
 	var sky := Sky.new()
 	sky.sky_material = sky_material
 	environment.background_mode = Environment.BG_SKY
@@ -99,8 +117,8 @@ func _environment() -> void:
 	environment.glow_bloom = 0.04
 	environment.glow_hdr_threshold = 1.0
 	environment.fog_enabled = true
-	environment.fog_light_color = Color("#d99a8a")
-	environment.fog_density = 0.008
+	environment.fog_light_color = Color("#eaa58c")
+	environment.fog_density = 0.01
 	environment.fog_sky_affect = 0.0
 	environment.adjustment_enabled = true
 	environment.adjustment_contrast = 1.05
@@ -113,12 +131,12 @@ func _environment() -> void:
 func _lights() -> void:
 	# The low sun: warm, from the camera's side, so the plush's face is lit; long soft shadows run away from the camera.
 	sun.basis = Basis.looking_at(-Vector3(-0.5, 0.42, 0.75).normalized())
-	sun.light_color = Color("#ffb877")
-	sun.light_energy = 1.35
+	sun.light_color = Color("#ffb468")
+	sun.light_energy = 1.45
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 30.0
 	add_child(sun)
-	# A cool rim from behind the plush, so its outline stands off the dusk.
+	# A cool rim from behind the plush, so its outline stands off the sunset.
 	rim.basis = Basis.looking_at(-Vector3(0.7, 0.5, -0.6).normalized())
 	rim.light_color = Color("#9fa8ff")
 	rim.light_energy = 0.55
@@ -147,7 +165,10 @@ func _aim() -> void:
 	var set: Dictionary = RIGS[rig + "_" + shot]
 	if set["follow"]:
 		var at := runner.global_position
-		glide_to = Vector3(at.x, 0.0, minf(at.z + set["offset"].z, FOLLOW_LIMIT_Z)) + Vector3(set["offset"].x, set["offset"].y, 0.0)
+		# Up the path the lens rides above the swinging log, so the log never crosses the plush on the way; it comes down to the plush's chest as the plush
+		# nears the log, to meet it from below the log's height and see the duck through the gap.
+		var lift: float = set.get("lift", 0.0) * (1.0 - smoothstep(LIFT_FROM_Z, LIFT_TO_Z, at.z))
+		glide_to = Vector3(at.x, 0.0, clampf(at.z + set["offset"].z, FOLLOW_FROM_Z, FOLLOW_LIMIT_Z)) + Vector3(set["offset"].x, set["offset"].y + lift, 0.0)
 		look_to = Vector3(at.x, 0.0, at.z) + set["look_offset"]
 	else:
 		glide_to = set["position"]

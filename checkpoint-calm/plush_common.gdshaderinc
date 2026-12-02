@@ -1,13 +1,14 @@
 // The plush's own colours and its eyes.
 // The Godot Plush Character's shader is by Tibo (MIT, github.com/gtibo/Godot-Plush-Character);
 // the eye states below are additions: blink closes the lids, lid holds them part closed, and wide
-// opens the eyes.
+// opens the eyes, and gaze slides the pupils sideways (it needs the eyes opened wide, which gives the sample room to slide).
 
 uniform sampler2D albedo_texture : source_color, repeat_disable;
 uniform sampler2D normal_texture : hint_normal, repeat_disable;
 uniform float blink = 0.0; // 0 open, 1 closed
 uniform float lid = 0.0; // 0 open, 1 closed: a held eyelid, for a half-lidded annoyed or smug look
 uniform float wide = 0.0; // 1 opens the eyes wide
+uniform float gaze = 0.0; // -1 to 1: the pupils slide to one side, while the eyes are wide
 
 // Both eyes sample this square of the texture; nothing else does.
 const vec2 EYE_CENTER = vec2(0.1433, 0.1795);
@@ -19,7 +20,7 @@ float fresnel(float amount, vec3 normal, vec3 view) {
 
 // Where the eye is sampled from: closer in when it is wide, so it looks bigger.
 vec2 eye_sample(vec2 q) {
-	return EYE_CENTER + q * (1.0 - 0.5 * wide) * EYE_HALF;
+	return EYE_CENTER + (q * (1.0 - 0.5 * wide) + vec2(gaze * 0.3 * wide, 0.0)) * EYE_HALF;
 }
 
 vec3 eye(vec2 uv, vec3 color) {

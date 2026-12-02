@@ -1,16 +1,16 @@
 class_name Hero
 extends Plush
-## The player's plush. It dashes along the path, ducks under the hammer, hops past the piston, and takes a knock when a hazard catches it. At the
+## The player's plush. It dashes along the path, ducks under the swinging log, hops the dropping log, and takes a knock when a hazard catches it. At the
 ## checkpoint it stops and its state shows how calm it feels (`calm`, 0 to 1, set by the lesson): tense it hunches with its fists up, eyes wide, breathing
-## quick and glancing back over its shoulder at the hazards; at ease its shoulders drop, it breathes out and, on the sit key, it sits on the landing's
+## quick, bouncing a little on its toes, its eyes darting from side to side; at ease its shoulders drop, it breathes out and, on the sit key, it sits on the landing's
 ## step. The Runner body moves it; this node only decides how the plush carries itself. It reacts, it never dances.
 
 const SCALE := 0.82
 const SIT_LIFT := -0.3
 ## Paws, in the plush's own space (+Y up, +Z in front, +X to its left): fists up at the chest, hanging at the sides, resting in the lap, swinging as it
 ## runs, tucked as it ducks, flung up as it hops or staggers.
-const FIST_L := Vector3(0.22, 0.78, 0.45)
-const FIST_R := Vector3(-0.22, 0.78, 0.47)
+const FIST_L := Vector3(0.42, 0.56, 0.36)
+const FIST_R := Vector3(-0.42, 0.56, 0.38)
 const SIDE_L := Vector3(0.52, 0.16, 0.04)
 const SIDE_R := Vector3(-0.52, 0.16, 0.04)
 const LAP_L := Vector3(0.27, 0.3, 0.55)
@@ -24,11 +24,14 @@ const AIR_L := Vector3(0.5, 0.82, 0.18)
 const AIR_R := Vector3(-0.5, 0.82, 0.18)
 const KNOCK_L := Vector3(0.56, 0.78, 0.12)
 const KNOCK_R := Vector3(-0.56, 0.78, 0.12)
-## The widest the head turns to glance back, in degrees: past this its face leaves the camera.
-const GLANCE_DEGREES := 26.0
-## How long a glance lasts, how long it looks front again, and how long the breath out takes once it is calm.
-const GLANCE_SECONDS := 0.9
-const FRONT_SECONDS := 1.15
+## While tense the eyes dart from side to side, the head following a little behind: how far the head turns at most, in degrees (its face stays toward the camera), and how long
+## the darting pattern takes to repeat.
+const DART_DEGREES := 9.0
+const DART_SECONDS := 1.1
+## How high the body bounces on its toes while it is tense, and how often.
+const BOUNCE_HEIGHT := 0.035
+const BOUNCE_RATE := 1.5
+## How long the breath out takes once it is calm.
 const EXHALE_SECONDS := 1.5
 
 var sit := SitModifier.new()
@@ -45,6 +48,7 @@ var calm := 0.0
 var exhale_left := 0.0
 var exhaled := false
 var glance := 0.0
+var eyes := 0.0
 var current_clip := &""
 
 
@@ -74,6 +78,7 @@ func reset_pose() -> void:
 	exhale_left = 0.0
 	exhaled = false
 	glance = 0.0
+	eyes = 0.0
 	current_clip = &""
 	sit.weight = 0.0
 	motion.reset()
@@ -140,11 +145,12 @@ func step(delta: float) -> void:
 	motion.hand_r = motion.hand_r.lerp(want_r + lower, k)
 	motion.elbow_l = motion.elbow_l.lerp(Vector3(0.9, -0.5, -0.2).lerp(Vector3(0.6, -1.0, -0.1), calm), k)
 	motion.elbow_r = motion.elbow_r.lerp(Vector3(-0.9, -0.5, -0.2).lerp(Vector3(-0.6, -1.0, -0.1), calm), k)
-	# The head glances back while tense: a turn of the head, never past GLANCE_DEGREES, then front again, then back.
-	var cycle := GLANCE_SECONDS + FRONT_SECONDS
-	var in_glance := fposmod(clock, cycle) < GLANCE_SECONDS
-	var glance_goal := (GLANCE_DEGREES if in_glance else 3.0) * tense * (1.0 if not running else 0.0)
-	glance = lerpf(glance, glance_goal, 1.0 - exp(-9.0 * delta))
+	# The eyes dart while tense: left, right, right again, left, a pattern that never quite repeats. The pupils jump to each side at once and the head follows a
+	# little behind and a little less, so the face stays toward the camera; nothing darts while it runs, when the eyes are on the path.
+	var dart := signf(sin(clock * TAU / DART_SECONDS) + 0.7 * sin(clock * TAU * 2.3 / DART_SECONDS + 1.0))
+	var watchful := tense * (1.0 if not running else 0.0) * (1.0 - seated)
+	eyes = lerpf(eyes, dart * watchful, 1.0 - exp(-26.0 * delta))
+	glance = lerpf(glance, dart * DART_DEGREES * watchful, 1.0 - exp(-10.0 * delta))
 	# The body: quick shallow breaths and hunched shoulders while tense, a long slow breath and loose shoulders when at ease.
 	var quick := sin(clock * TAU * 1.7) * tense
 	var exhale := 0.0
@@ -154,19 +160,21 @@ func step(delta: float) -> void:
 	if exhale_left > 0.0:
 		exhale_left = maxf(exhale_left - delta, 0.0)
 		exhale = sin(PI * (1.0 - exhale_left / EXHALE_SECONDS))
-	motion.strain = tense * 0.25 * (1.0 if not running else 0.0) + stagger * 0.5
+	motion.strain = tense * 0.55 * (1.0 if not running else 0.0) + stagger * 0.5
 	var lean := 4.0 * tense
 	if running:
 		lean = 9.0 + 3.0 * speed_share
 	lean = lerpf(lean, -16.0, stagger)
 	motion.lean = lerpf(motion.lean, lean * (1.0 - seated) + 6.0 * exhale, k)
 	motion.bow = lerpf(motion.bow, 26.0 * crouch, k)
-	motion.pitch = lerpf(motion.pitch, (-4.0 * tense + 2.0 * calm) + 9.0 * exhale - 10.0 * crouch - 6.0 * stagger, k)
+	motion.pitch = lerpf(motion.pitch, (-8.0 * tense + 2.0 * calm) + 9.0 * exhale - 10.0 * crouch - 6.0 * stagger, k)
 	motion.look_yaw = lerpf(motion.look_yaw, glance, k)
+	motion.gaze = eyes
 	motion.tilt = lerpf(motion.tilt, 4.0 * sin(clock * 2.3) * tense + 8.0 * stagger * sin(clock * 22.0), k)
-	motion.wide = lerpf(motion.wide, 0.55 * tense + 0.5 * stagger, k)
+	motion.wide = lerpf(motion.wide, clampf(0.6 * tense + 0.5 * stagger, 0.0, 1.0), k)
 	motion.lid = lerpf(motion.lid, 0.36 * calm * (1.0 - 0.7 * exhale) + 0.18 * seated, k)
-	motion.shift = Vector3(0.0, SIT_LIFT * seated - 0.03 * exhale - 0.2 * crouch + 0.012 * quick * (1.0 - seated) - 0.04 * calm * (1.0 - seated), 0.0)
+	var bounce := pow(absf(sin(clock * PI * BOUNCE_RATE)), 2.0) * BOUNCE_HEIGHT * watchful
+	motion.shift = Vector3(0.0, bounce - 0.035 * watchful + SIT_LIFT * seated - 0.03 * exhale - 0.2 * crouch + 0.012 * quick * (1.0 - seated) - 0.04 * calm * (1.0 - seated), 0.0)
 	sit.weight = seated
 	# The mouth: clenched teeth while tense, a small open "o" as it breathes out, a soft smile when at ease.
 	var tight := Vector3(0.15, 0.026 + 0.012 * (0.5 + 0.5 * quick), 1.0)

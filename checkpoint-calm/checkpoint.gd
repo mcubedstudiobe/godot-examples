@@ -18,9 +18,10 @@ signal calm_changed(value: float)
 # ---- trick 1: the music ----
 const ACTION_BUS := &"Action"
 const DRONE_BUS := &"Drone"
-## How long the action bus takes to fade out, and how far it falls. The fall is even in decibels, so the drop is heard across the whole fade.
+## How long the action bus takes to fade out, and how far it falls before it is muted. The fall is even in decibels, so the drop is heard across the whole
+## fade; the floor is so far down that muting there is silent, and the fade is continuous to the end.
 const FADE_SECONDS := 2.6
-const FADE_FLOOR_DB := -40.0
+const FADE_FLOOR_DB := -60.0
 ## How loud each layer plays, in decibels.
 const DRUMS_DB := -3.0
 const LEAD_DB := -9.0
@@ -106,6 +107,7 @@ func reset() -> void:
 	_set_lantern(LANTERN_DARK)
 	sparks.emitting = false
 	AudioServer.set_bus_volume_db(action_bus, 0.0)
+	AudioServer.set_bus_mute(action_bus, false)
 	AudioServer.set_bus_volume_db(drone_bus, 0.0)
 	_restart_music()
 
@@ -120,7 +122,15 @@ func respawn() -> void:
 	calm_target = 0.0
 	hud.hide_saved()
 	AudioServer.set_bus_volume_db(action_bus, 0.0)
+	AudioServer.set_bus_mute(action_bus, false)
 	_restart_music()
+
+
+## Stop every sound. The audio thread frees a stopped playback a moment later, so a game that quits right away leaves the engine holding the playbacks of the
+## looping music (the exit warns "resources still in use"); main.gd calls this when the window is closed and waits a moment before it quits.
+func silence() -> void:
+	for player: AudioStreamPlayer in [drums, lead, drone, chime, whoomph]:
+		player.stop()
 
 
 func _physics_process(delta: float) -> void:
@@ -130,11 +140,14 @@ func _physics_process(delta: float) -> void:
 
 
 ## All three layers start on the same tick, so they stay in step for as long as they play.
+## Start the three layers on the same tick, from their first sample. A layer that is already playing is sought back to the start rather than stopped and
+## played again: playing a looping stream a second time leaves the engine holding the first playback at exit.
 func _restart_music() -> void:
 	for player in [drums, lead, drone]:
-		player.stop()
-	for player in [drums, lead, drone]:
-		player.play()
+		if player.playing:
+			player.seek(0.0)
+		else:
+			player.play()
 
 
 # ---- the save ----
@@ -176,7 +189,8 @@ func _calm_music() -> void:
 
 func _set_action_fade(t: float) -> void:
 	var db := lerpf(0.0, FADE_FLOOR_DB, t)
-	AudioServer.set_bus_volume_db(action_bus, -80.0 if t >= 1.0 else db)
+	AudioServer.set_bus_volume_db(action_bus, db)
+	AudioServer.set_bus_mute(action_bus, t >= 1.0)
 
 
 # ---- trick 2 ----
