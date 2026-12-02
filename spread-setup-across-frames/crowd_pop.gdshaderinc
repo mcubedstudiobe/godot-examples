@@ -13,7 +13,8 @@ vec3 crowd_vertex(vec3 v) {
 	float age = crowd_clock - born;
 	float k = clamp(age / pop_time, 0.0, 1.0);
 	float back = 2.2;
-	float s = 1.0 + (back + 1.0) * pow(k - 1.0, 3.0) + back * pow(k - 1.0, 2.0);
+	float m = k - 1.0; // never above zero: written as products, because pow() is undefined for a negative base
+	float s = 1.0 + (back + 1.0) * m * m * m + back * m * m;
 	s = age < 0.0 ? 0.0 : s;
 	v *= s;
 	v.x += sin(crowd_clock * sway_rate + phase) * sway_amount * v.y;

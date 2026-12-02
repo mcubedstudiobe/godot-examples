@@ -45,7 +45,8 @@ var rig := "tall"
 var frame := 0
 var taps := 0
 var rows_seated := 0
-## One row per frame, for the capture's log: frame, step, match, set-up microseconds, jobs run, jobs waiting, spectators seated.
+## Off while you play. A recorder sets it to keep one row per frame in `frame_rows`: frame, step, match, set-up microseconds, jobs run, jobs waiting, spectators seated.
+var log_frames := false
 var frame_rows: Array = []
 var ran_now := 0
 
@@ -322,6 +323,7 @@ func _process(delta: float) -> void:
 	rows_seated = rows
 	if murmur.stream != null:
 		murmur.volume_db = lerpf(-60.0, -30.0, float(stand.seated) / Stand.SPECTATOR_COUNT) if stand.seated > 0 else -80.0
-	frame_rows.append([frame, step, scene_id, hud.last_usec, ran_now, queue.jobs.size(), stand.seated, mascot.beat_index])
+	if log_frames:
+		frame_rows.append([frame, step, scene_id, hud.last_usec, ran_now, queue.jobs.size(), stand.seated, mascot.beat_index])
 	ran_now = 0
 	frame += 1
