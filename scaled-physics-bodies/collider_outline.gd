@@ -18,6 +18,9 @@ var body: Node3D
 var strength := 0.0
 var wanted := false
 var multi := MultiMeshInstance3D.new()
+## A small label above the outline that says what it is, shown the first time the outline appears.
+var tag := Label3D.new()
+var tagged := false
 var material := StandardMaterial3D.new()
 ## The radius or the largest distance of the wire from the centre, for the log.
 var reach := 0.0
@@ -33,6 +36,20 @@ func _ready() -> void:
 	multi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	multi.material_override = material
 	add_child(multi)
+	tag.text = "collider"
+	tag.font = preload("res://fonts/LilitaOne-Regular.ttf")
+	tag.font_size = 40
+	tag.pixel_size = 0.0042
+	tag.outline_size = 14
+	tag.modulate = COLOUR
+	tag.outline_modulate = Color(0.04, 0.12, 0.12)
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.no_depth_test = true
+	tag.fixed_size = false
+	tag.render_priority = 21
+	tag.top_level = true
+	tag.visible = false
+	add_child(tag)
 	visible = false
 
 
@@ -83,10 +100,19 @@ func show_outline(on: bool) -> void:
 	wanted = on
 
 
+## Name the outline with the small label while it is shown.
+func label(on: bool) -> void:
+	tagged = on
+
+
 func _process(delta: float) -> void:
 	strength = move_toward(strength, 1.0 if wanted else 0.0, delta / FADE_SECONDS)
 	visible = strength > 0.0 and is_instance_valid(body)
 	if not visible:
 		return
 	material.albedo_color = Color(COLOUR.r, COLOUR.g, COLOUR.b, strength)
+	tag.visible = tagged
+	tag.modulate = Color(COLOUR.r, COLOUR.g, COLOUR.b, strength)
+	tag.outline_modulate = Color(0.04, 0.12, 0.12, strength)
+	tag.global_position = body.global_position + Vector3(0.0, reach + 0.35, 0.0)
 	global_transform = Transform3D(body.global_basis.orthonormalized(), body.global_position)

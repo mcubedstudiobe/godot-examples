@@ -53,7 +53,7 @@ The constants are at the top of [pumpkin.gd](pumpkin.gd), which is the whole les
 | 4 The slice | `cut_slice()`: `Transform3D(part.global_basis.orthonormalized(), part.global_position)`, `mesh.scale = part.global_basis.get_scale()`, and a velocity of `SLICE_IMPULSE` along the way out. |
 | The constants | `PUMPKIN_SCALE`, `SLICE_IMPULSE`; `PUMPKIN_RADIUS`, `MASS` and the damping set how the pumpkin rolls. |
 
-The collider outline is a scripted stand-in, [collider_outline.gd](collider_outline.gd). The engine's own outlines (`SceneTree.debug_collisions_hint`)
+The collider outline is a scripted stand-in, [collider_outline.gd](collider_outline.gd), and the first time it appears it carries a small "collider" label so you know what it is. The engine's own outlines (`SceneTree.debug_collisions_hint`)
 cannot be switched on while the game runs, and the ones it draws pass through the body's scale, so on a scaled body they would show a squashed outline that
 is not the collider Jolt uses. This one draws the shape's own debug lines (`Shape3D.get_debug_mesh()`) as thin tubes. For a sphere on a scaled body it
 stretches them to the radius times the average of the body's three scale axes. The outline is a sibling of the body, never a child, because a child of a

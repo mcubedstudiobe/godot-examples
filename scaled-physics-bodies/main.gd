@@ -18,7 +18,7 @@ const STAGE_NAMES := [
 ## The camera, once for a tall window (a phone) and once for a wide one. `fov` is the horizontal field of view when the window is tall and the vertical one
 ## when it is wide. The camera follows the pumpkin along the lane, between `follow` (its limits in x), and looks a little down at it.
 const RIGS := {
-	"tall": {"position": Vector3(0.0, 1.4, 4.3), "look": Vector3(0.2, 0.95, 0.0), "fov": 40.0, "keep_width": true, "follow": Vector2(-3.0, 4.0), "lead": 0.9},
+	"tall": {"position": Vector3(0.0, 3.5, 3.8), "look": Vector3(0.2, 1.4, 0.0), "fov": 40.0, "keep_width": true, "follow": Vector2(-3.0, 4.0), "lead": 0.7},
 	"wide": {"position": Vector3(0.0, 1.7, 5.2), "look": Vector3(0.2, 1.3, 0.0), "fov": 42.0, "keep_width": false, "follow": Vector2(-1.0, 3.4), "lead": 0.0},
 }
 const FOLLOW_RATE := 2.6
@@ -47,6 +47,7 @@ var camera := Camera3D.new()
 var guide := Label.new()
 var rig := "tall"
 var cam_x := 0.0
+var label_done := false
 var outlines_on := false
 var fit := Pumpkin.FIT
 var pumpkin: Pumpkin
@@ -153,6 +154,7 @@ func _outline_for(body: RigidBody3D) -> void:
 	var factor := (body.scale.x + body.scale.y + body.scale.z) / 3.0
 	outline.build(body, shape_node.shape, factor, shape_node.position * factor)
 	outline.show_outline(outlines_on)
+	outline.label(outlines_on and not label_done)
 	outlines.append(outline)
 
 
@@ -200,8 +202,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		reset()
 	elif event.is_action_pressed(&"outlines"):
 		outlines_on = not outlines_on
+		# The first outline of the run carries the small "collider" label; once it has been switched off the label is not shown again.
+		var first := not label_done
+		if not outlines_on:
+			label_done = true
 		for outline in outlines:
 			outline.show_outline(outlines_on)
+			outline.label(outlines_on and first)
 	elif event.is_action_pressed(&"push"):
 		farmer.push()
 
