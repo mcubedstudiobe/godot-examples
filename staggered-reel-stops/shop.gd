@@ -146,12 +146,13 @@ func _ready() -> void:
 	reset()
 
 
-## A copy of a recording that plays round and round (its length in samples is half its bytes: 16-bit mono).
+## A copy of a recording that plays round and round. The loop ends at the recording's length in samples: the stream's own length times its
+## mix rate, because the importer may compress `data`, so its byte count says nothing about the samples.
 func _looped(sound: AudioStreamWAV) -> AudioStreamWAV:
 	var copy := sound.duplicate() as AudioStreamWAV
 	copy.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	copy.loop_begin = 0
-	copy.loop_end = copy.data.size() / 2
+	copy.loop_end = roundi(sound.get_length() * sound.mix_rate)
 	return copy
 
 

@@ -13,6 +13,8 @@ const CHIN_L := Vector3(0.52, 0.64, 0.26)
 const CHIN_R := Vector3(-0.52, 0.64, 0.26)
 const POSE_RATE := 11.0
 const FACE_RATE := 15.0
+## How fast the button comes back up (depth per second) once the press pose has ended.
+const BUTTON_RELEASE_RATE := 8.0
 ## How far the body leans toward the glass while peering, in degrees, and how much more it leans for each second of the tease.
 const PEER_LEAN := 10.0
 const BREATH_LEAN := 15.0
@@ -98,6 +100,9 @@ func step(delta: float) -> void:
 	clock += delta
 	pose_time += delta
 	_set_goals()
+	if pose != Pose.PRESS:
+		# The press pose ends a little before the paw has finished coming back, so the last of the depth is let go here.
+		press_depth = move_toward(press_depth, 0.0, delta * BUTTON_RELEASE_RATE)
 	var k := 1.0 - exp(-delta * POSE_RATE)
 	var f := 1.0 - exp(-delta * FACE_RATE)
 	motion.lean = lerpf(motion.lean, goal_lean, k)
