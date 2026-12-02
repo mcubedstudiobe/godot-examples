@@ -41,7 +41,7 @@ Every knob is a `const` at the top of [rocket.gd](rocket.gd), which is the whole
 | 3 Clean up | `_hand_over()`: `finished.connect(queue_free)` on the burst and the bang, and `get_tree().create_timer(trail.lifetime)` for the trail. |
 | The constants | `FUSE_TIME` (the rocket's flight), `TRAIL_LIFETIME` and `BURST_LIFETIME` (one spark's life and one star's life). A one-shot burst finishes `lifetime * (2 - explosiveness)` seconds after it starts, so the burst here finishes 1.7 * 1.15 = 1.955 s in; `BURST_EXPLOSIVENESS` is in [effects.gd](effects.gd). |
 
-The burst is started with `restart()` alone. `restart()` followed by `emitting = true` cancels the burst's `finished` signal. Left out on purpose:
+The burst is started with `restart()` alone. Left out on purpose:
 fading live particles through a draw-material uniform, keeping process materials in a bank, and pooling the effects.
 
 ## How it is built
