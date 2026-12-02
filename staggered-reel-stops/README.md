@@ -16,7 +16,7 @@ something worth watching, and a fourth idea sits underneath them all:
    climbs. It only happens for a matching pair, so the wait always means something.
 4. **Decide early.** The treat is picked on the frame the button is pressed, before any wheel moves. The wheels only act it out.
    The logic is always on, because every step above relies on it. Key 4 adds the proof you can see: a ticket above the window
-   that names the treat ("PICKED: CUPCAKE") the moment the button goes down, before any wheel has moved.
+   that names the treat ("PICKED: CUPCAKE") the moment the button goes down, before any wheel has moved. It pops away again as the first wheel stops.
 
 The treat never changes with the steps. The same seed gives the same treat at every step; only the wait around it differs.
 

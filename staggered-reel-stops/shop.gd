@@ -55,8 +55,12 @@ const HELD_AT := Vector3(0.0, 1.55, 0.15)
 ## The treat's scale once held up.
 const HELD_SCALE := 1.3
 ## The ticket that shows the pick (step 4): its size, and how many ticks it takes to pop in.
-const TICKET_SIZE := Vector2(1.3, 0.24)
+const TICKET_SIZE := Vector2(1.25, 0.17)
+## How far above the glass its middle sits: low enough that its top stays clear of the Short's heading, never down over the wheels.
+const TICKET_LIFT := 0.115
 const TICKET_POP_TICKS := 8
+## Seconds the ticket stays up after the press: long enough to read before any wheel moves, gone by the first wheel's stop.
+const TICKET_SECONDS := 1.6
 ## Where it sits across the window, a little toward the plush so it never leaves a narrow frame.
 const TICKET_X := -0.12
 ## The sounds' volumes in dB. The ratchet repeats, so it is the quietest.
@@ -105,6 +109,7 @@ var show_guide := true
 var tone_on := false
 var ticket: Node3D
 var ticket_age := 0
+var ticket_out := 0
 ## The button's knock plays once per press, on the tick the button reaches the bottom of its travel.
 var knocked := false
 
@@ -264,6 +269,20 @@ func reset() -> void:
 	_update_guide()
 
 
+## The ticket pops in on the press frame, stays up for `TICKET_SECONDS`, then pops away again, so it never lingers over the stops or
+## the cheer.
+func _step_ticket() -> void:
+	ticket_age += 1
+	var hold_ticks := roundi(TICKET_SECONDS * 60.0)
+	if ticket_age > hold_ticks or phase == Phase.REVEAL or phase == Phase.DONE:
+		ticket_out += 1
+		ticket.scale = Vector3.ONE * lerpf(1.0, 0.0, ease(clampf(float(ticket_out) / TICKET_POP_TICKS, 0.0, 1.0), 2.0))
+		if ticket_out >= TICKET_POP_TICKS:
+			_clear_ticket()
+		return
+	ticket.scale = Vector3.ONE * lerpf(0.4, 1.0, ease(clampf(float(ticket_age) / TICKET_POP_TICKS, 0.0, 1.0), -2.0))
+
+
 func _clear_ticket() -> void:
 	if ticket != null:
 		ticket.queue_free()
@@ -295,18 +314,19 @@ func _show_ticket() -> void:
 	var label := Label3D.new()
 	label.text = "PICKED: %s" % REWARD_NAMES[reels.reward]
 	label.font_size = 48
-	label.pixel_size = 0.0021
+	label.pixel_size = 0.0017
 	label.modulate = Color("#3a1d10")
 	label.outline_size = 0
 	label.position = Vector3(0.12, 0.0, 0.02)
 	ticket.add_child(label)
 	var icon := Treats.make(reels.reward)
-	icon.scale = Vector3.ONE * (0.55 if reels.reward != ReelStops.Reward.TASTER else 0.4)
-	icon.position = Vector3(-TICKET_SIZE.x * 0.5 + 0.17, -0.1, 0.05)
+	icon.scale = Vector3.ONE * (0.42 if reels.reward != ReelStops.Reward.TASTER else 0.3)
+	icon.position = Vector3(-TICKET_SIZE.x * 0.5 + 0.15, -0.075, 0.05)
 	ticket.add_child(icon)
 	add_child(ticket)
-	ticket.global_position = machine.to_global(Vector3(TICKET_X, Machine.WINDOW_BOTTOM + Machine.WINDOW.y + 0.12, Machine.FRONT + 0.12))
+	ticket.global_position = machine.to_global(Vector3(TICKET_X, Machine.WINDOW_BOTTOM + Machine.WINDOW.y + TICKET_LIFT, Machine.FRONT + 0.12))
 	ticket_age = 0
+	ticket_out = 0
 	ticket.scale = Vector3.ONE * 0.4
 
 
@@ -322,8 +342,8 @@ func _place_camera() -> void:
 	var tall := get_viewport().get_visible_rect().size.x < get_viewport().get_visible_rect().size.y
 	if cam_position == Vector3.ZERO:
 		if tall:
-			cam_position = Vector3(-0.38, 0.89, 3.7)
-			cam_look = Vector3(-0.38, 0.56, 0.0)
+			cam_position = Vector3(-0.38, 0.93, 3.7)
+			cam_look = Vector3(-0.38, 0.6, 0.0)
 			camera.fov = 38.0
 			camera.keep_aspect = Camera3D.KEEP_WIDTH
 		else:
@@ -405,8 +425,7 @@ func _physics_process(delta: float) -> void:
 			if treat != null:
 				_place_treat()
 	if ticket != null:
-		ticket_age += 1
-		ticket.scale = Vector3.ONE * lerpf(0.4, 1.0, ease(clampf(float(ticket_age) / TICKET_POP_TICKS, 0.0, 1.0), -2.0))
+		_step_ticket()
 	_aim_plush()
 	shopper.step(delta)
 	machine.set_button(shopper.press_depth)
