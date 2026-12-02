@@ -16,11 +16,11 @@ Candidates were compared by onset and spectrum, not by title; nothing was judged
 - `bang.wav` (3.4 s) layers three recordings. The body is the loudest firework recording, trimmed to its onset (a single sharp rise at the start of the file,
   with echoes at 0.2 to 1.5 s) and high-passed at 90 Hz. Under it, louder, sits the thump of the second recording, low-passed at 500 Hz, for its first 1.2 s.
   The third recording, low-passed at 1.8 kHz and faded in over 0.4 s, carries the long tail. A heavy downward compressor (threshold about 42 dB under the
-  peak, ratio 9, 4 ms attack, 0.5 s release), a soft clip and a 5.5 kHz low-pass then flatten the opening crack into the boom under it, so the bang is a
-  full, rich boom that holds its level for its first 0.4 s instead of a crack that dies away; after that it decays steadily, about 24 dB over the next
-  2.8 s, with the recording's own echoes riding on it. Measured on the finished file: centroid about 770 Hz, 0.2 % of its energy above 4 kHz, the 10 ms
-  level 14 dB under its peak at 0.25 s, 21 dB at 0.4 s and 25 dB at 1.5 s; peaked at -6 dBFS with a 2 ms fade in and a 1 s fade out. Heard cut off, it
-  stops dead.
+  peak, ratio 9, 4 ms attack, 30 ms release), a soft clip and a 5.5 kHz low-pass then flatten the opening crack into the boom under it, so the bang is a
+  full, rich boom that holds its level for its first 0.4 s (every 10 ms window from 0.05 s to 0.4 s is within 3 to 8 dB of the loudest) instead of a
+  crack that dies away; after that it decays steadily, about 8 dB by 1 s, 15 dB by 1.5 s and 21 dB by 2 s, with the recording's own echoes riding on it.
+  Measured on the finished file: centroid about 920 Hz, 0.2 % of its energy above 4 kHz, 6 % below 120 Hz; peaked at -6 dBFS (about -19 LUFS integrated)
+  with a 2 ms fade in and a 1 s fade out. Heard cut off, it stops dead.
 - `launch.wav` (1.5 s) is the first part of the rocket recording after its onset, band-passed from 160 Hz to 3.2 kHz (the source's energy is 92 % above
   1.5 kHz, centroid about 3.9 kHz, which is shrill when it repeats) with a 40 ms fade in and a 0.7 s fade out, peaked at -12 dBFS. It plays at most
   three times in a run, and softly.

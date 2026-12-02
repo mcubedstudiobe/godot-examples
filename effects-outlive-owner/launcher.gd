@@ -21,7 +21,7 @@ const LIGHT_SECONDS := 0.55
 const HOLD_SECONDS := 0.4
 const WHOOSH_DB := -9.0
 
-signal rocket_lifted
+signal fuse_lit
 signal rocket_exploded(at: Vector3)
 
 var lighter: Lighter
@@ -129,6 +129,7 @@ func launch() -> void:
 
 ## The fuse catches: a hiss of fine sparks at the tail.
 func _fizz(i: int) -> void:
+	fuse_lit.emit()
 	var spark := Effects.make_fuse_fizz(i)
 	level.add_child(spark)
 	spark.global_position = fuse_world(i)
@@ -145,4 +146,3 @@ func _lift_off(i: int) -> void:
 	whoosh.global_position = rocket.global_position
 	whoosh.play()
 	rocket.ignite()
-	rocket_lifted.emit()

@@ -1,7 +1,7 @@
 # Effects that outlive their owner
 
 A plush in a party hat lights rockets standing in a row of bottles on a city rooftop on New Year's Eve, and a second plush watches, puts its paws over
-its ears as each rocket lifts off, flinches at the bang and cheers if the bang rings out. The camera sits low and looks up, so the bursts fill the sky. Each rocket is a node with three children: a looping spark trail (`GPUParticles3D`), a one-shot burst
+its ears as each fuse catches, flinches at the bang and cheers if the bang rings out. The camera sits low and looks up, so the bursts fill the sky. Each rocket is a node with three children: a looping spark trail (`GPUParticles3D`), a one-shot burst
 (`GPUParticles3D`) and a bang (`AudioStreamPlayer3D`). The plain version (stage 0) frees the rocket the moment it explodes. A freed node takes its
 children with it, so the burst vanishes in mid-air after a quarter of a second, the trail blinks out and the bang is cut off. Three steps each add one
 fix on top of the ones before:

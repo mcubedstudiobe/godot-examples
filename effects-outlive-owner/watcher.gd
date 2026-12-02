@@ -1,6 +1,6 @@
 class_name Watcher
 extends Plush
-## The watcher: a plush in a thick striped scarf. It waits with its paws down, puts both paws over its ears as a rocket lifts off, flinches at the
+## The watcher: a plush in a thick striped scarf. It waits with its paws down, puts both paws over its ears as a fuse catches, flinches at the
 ## bang, and then, if the bang is still ringing out, lowers its paws and cheers with them up. If the bang was cut off, it just lowers them. It never
 ## dances, and its face stays toward the camera, tipped up at the sky.
 
@@ -61,7 +61,7 @@ func reset_pose() -> void:
 	_place_paws(0.0)
 
 
-## A rocket lifts off: the paws go up over the ears before the bang.
+## A fuse catches: the paws go up over the ears before the bang. They stay there until the last lit rocket has gone off.
 func brace() -> void:
 	lit += 1
 	braced_goal = 1.0

@@ -1,7 +1,7 @@
 class_name Main
 extends Node3D
 ## A city rooftop on New Year's Eve. A plush in a party hat touches a sparkler to rockets standing in a row of bottles, and a second plush watches,
-## puts its paws over its ears before each bang, flinches at it and cheers if it rings out. The camera sits low and looks up past them at the sky. Press Space (or L) to light the next rocket,
+## puts its paws over its ears as each fuse catches, flinches at it and cheers if it rings out. The camera sits low and looks up past them at the sky. Press Space (or L) to light the next rocket,
 ## and 0 to 3 to pick how much of rocket.gd is switched on: 0 is the plain version, where the rocket is freed the moment it explodes and takes its
 ## burst and its bang with it; each of 1 to 3 adds one step on top of the ones before. R starts again at the current stage.
 ##
@@ -70,7 +70,7 @@ func _ready() -> void:
 	launcher.wide = rig == "wide"
 	add_child(launcher)
 	launcher.build()
-	launcher.rocket_lifted.connect(watcher.brace)
+	launcher.fuse_lit.connect(watcher.brace)
 	launcher.rocket_exploded.connect(func(_at: Vector3) -> void: watcher.bang())
 	add_child(hud)
 	add_child(camera)
