@@ -1,13 +1,15 @@
 class_name Gull
 extends Node3D
-## A gull on a rail. It sits still, turning its head now and then, until the skater has whizzed past it, then it hops aside over the rail, flaps and glides away on a
-## curve out over the sea. Where it sits and when it goes are decided by the skater's distance, so a run repeats exactly. A few of them give one soft call.
+## A gull on a mooring post at the edge of the walkway. It sits still, turning its head now and then, until the skater has whizzed past it, then it hops aside, flaps and
+## glides away on a curve out over the sea. Where it sits and when it goes are decided by the skater's distance, so a run repeats exactly. A few of them give one soft call.
 
 ## How far past the gull the skater is, in metres, when it takes off.
-const HOP_AFTER := 1.2
+const HOP_AFTER := 3.5
+## How high the mooring post is, in metres (the pier builds the post): the gull sits on top of it.
+const POST_HEIGHT := 0.62
 const HOP_SECONDS := 0.5
 const FLIGHT_SECONDS := 3.0
-const CALL_DB := -19.0
+const CALL_DB := -22.0
 
 enum State { PERCHED, HOPPING, FLYING }
 
@@ -57,6 +59,7 @@ func _build() -> void:
 	var orange := _material(Color("#ff9a3c"), 0.45)
 	var dark := _material(Color("#14141c"), 0.2)
 	add_child(body)
+	body.position.y = POST_HEIGHT
 	var ball := SphereMesh.new()
 	ball.radius = 0.5
 	ball.height = 1.0
@@ -81,8 +84,8 @@ func _build() -> void:
 	leg.top_radius = 0.01
 	leg.bottom_radius = 0.01
 	leg.height = 0.12
-	_part(self, leg, Vector3(0.05, 0.06, 0.0), orange)
-	_part(self, leg, Vector3(-0.05, 0.06, 0.0), orange)
+	_part(body, leg, Vector3(0.05, 0.06, 0.0), orange)
+	_part(body, leg, Vector3(-0.05, 0.06, 0.0), orange)
 	var wing := BoxMesh.new()
 	wing.size = Vector3(0.3, 0.015, 0.2)
 	for w in [wing_l, wing_r]:
@@ -105,10 +108,10 @@ func perch(at: Vector3, rail_side: float, seed_number: int) -> void:
 	armed = false
 	visible = true
 	body.rotation = Vector3.ZERO
-	body.position = Vector3.ZERO
+	body.position = Vector3(0.0, POST_HEIGHT, 0.0)
 	# Facing along the rail toward the oncoming skater, a little turned in.
 	rotation.y = PI - 0.3 * side
-	calls = (seed_number % 4) == 0
+	calls = (seed_number % 12) == 0
 	wing_l.rotation = Vector3(0.0, 0.0, -0.5)
 	wing_r.rotation = Vector3(0.0, 0.0, 0.5)
 	voice.pitch_scale = 0.9 + 0.2 * fposmod(sin(float(seed_number) * 12.9898) * 43758.5453, 1.0)
@@ -122,7 +125,7 @@ func update(skater_z: float, delta: float) -> void:
 		State.PERCHED:
 			# A little head turn now and then, and a breath.
 			head.rotation.y = 0.5 * sin(clock * 0.9 + seed_value) * clampf(sin(clock * 0.37 + seed_value * 2.0) * 2.0, -1.0, 1.0)
-			body.position.y = 0.004 * sin(clock * 2.6)
+			body.position.y = POST_HEIGHT + 0.004 * sin(clock * 2.6)
 			var passed := skater_z < global_position.z - HOP_AFTER
 			armed = armed or not passed
 			if armed and passed:
@@ -133,7 +136,7 @@ func update(skater_z: float, delta: float) -> void:
 		State.HOPPING:
 			var t := clock / HOP_SECONDS
 			var lift := sin(minf(t, 1.0) * PI) * 0.35
-			body.position = Vector3(0.0, lift, 0.0)
+			body.position = Vector3(0.0, POST_HEIGHT + lift, 0.0)
 			position = home + Vector3(side * 0.3 * minf(t, 1.0), 0.0, 0.0)
 			rotation.y = lerp_angle(PI - 0.3 * side, PI / 2.0 * side, minf(t, 1.0))
 			var flap := sin(clock * 38.0) * 0.8

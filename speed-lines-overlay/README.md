@@ -1,12 +1,13 @@
 # Speed lines overlay
 
-A plush on roller skates races down a seaside pier at sunset, past stalls, bunting and lamp posts, with the camera running low ahead of it and keeping up so well that the speed disappears. Gulls on the rails hop aside as it passes. Speed lines bring the speed back, and they are one full-screen `ColorRect` with one shader on a `CanvasLayer` under the rest of the HUD. Press 0 to 4 to switch the effect on one step at a time:
+A plush on roller skates races down a seaside pier at sunset, past stalls, bunting and lamp posts, with the camera running low ahead of it and keeping up so well that the speed disappears. Gulls on mooring posts hop aside as it passes. Speed lines bring the speed back, and they are one full-screen `ColorRect` with one shader on a `CanvasLayer` under the rest of the HUD. Press 0 to 5 to switch the effect on one step at a time:
 
 0. **No lines.** The skater is going flat out, and on screen it looks like a stroll.
-1. **Lanes.** Every pixel measures its angle around the skater, and `floor()` cuts the angle into `LANE_COUNT` thin lanes.
-2. **Dashes.** Each lane breaks into dashes: `fract()` of the distance plus a phase that slides outward. Every lane gets its own dash length, speed and offset from a hash of its number, or the dashes march in step (press **V** to see that). With nothing else on, the lines cross the skater's face.
-3. **Masks.** Two masks are multiplied into the alpha: a fade toward the middle from `EDGE_START`, and a clear disc of `CLEAR_RADIUS` round the skater.
-4. **Speed.** An `intensity` uniform is smoothed toward `speed / SPEED_FOR_FULL` and capped at `MAX_ALPHA`. Hold **S** to brake: the lines fade out as the skater slows and vanish when it stops, and come back as it speeds up.
+1. **The rectangle.** One `ColorRect` stretched across the whole screen on a `CanvasLayer` under the HUD, shown as a flat wash so the rectangle itself can be seen. The speed gauge stays crisp above it.
+2. **Lanes.** Every pixel measures its angle around the skater, and `floor()` cuts the angle into `LANE_COUNT` thin lanes.
+3. **Dashes.** Each lane breaks into dashes: `fract()` of the distance plus a phase that slides outward. Every lane gets its own dash length, speed and offset from a hash of its number, or the dashes march in step (press **V** to see that). With nothing else on, the lines cross the skater's face.
+4. **Masks.** Two masks are multiplied into the alpha: a fade toward the middle from `EDGE_START`, and a clear disc of `CLEAR_RADIUS` round the skater.
+5. **Speed.** An `intensity` uniform is smoothed toward `speed / SPEED_FOR_FULL` and capped at `MAX_ALPHA`. Hold **S** to brake: the lines fade out as the skater slows and vanish when it stops, and come back as it speeds up.
 
 Left out: the parallel-lane version for an orthographic camera, and a clear cone ahead of the character.
 
@@ -16,7 +17,7 @@ Open `project.godot` in **Godot 4.7** (Forward+) and press **F5**. The first lau
 
 | Key | Action |
 | --- | --- |
-| 0 to 4 | Pick how much of the effect is on: none, lanes, dashes, masks, then the strength tied to the speed. |
+| 0 to 5 | Pick how much of the effect is on: none, the rectangle, lanes, dashes, masks, then the strength tied to the speed. |
 | S, or the down arrow | Brake. Let go and the skater pushes off again. |
 | V | Turn each lane's own dash length, speed and offset off and on. |
 | C | Swap the camera between the one ahead of the skater and the one behind it. |

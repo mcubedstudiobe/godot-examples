@@ -2,14 +2,16 @@ class_name Pier
 extends Node3D
 ## A seaside pier at sunset, built as a ring of boardwalk sections that is handed forward as the skater races along it, so the pier never ends and every run sees
 ## the same stalls, bunting and lamp posts in the same places (what stands in each section is a hash of its number). Each section holds the planks, the rails and
-## posts, a lamp post on each side with bunting strung to the next one, a stall or a pile of crates on each side, and a gull on each rail.
+## posts, a lamp post on each side with bunting strung to the next one, a stall or a pile of crates on each side, and a gull on a mooring post on each side.
 
 const SECTION := 12.0
 ## How many sections are alive: a few ahead of the skater (behind the camera) and the rest behind it, where the camera looks.
 const AHEAD := 2
 const BEHIND := 9
-const DECK_HALF := 2.9
-const RAIL_X := 2.8
+const DECK_HALF := 3.5
+const RAIL_X := 3.4
+## Where the gulls' mooring posts stand, at the edge of the walkway.
+const POST_X := 2.3
 const WATER_Y := -1.9
 
 var sections: Array[Section] = []
@@ -25,6 +27,7 @@ class Section:
 	var index := -1
 	var stalls: Array = [[], []]
 	var gulls: Array[Gull] = []
+	var posts: Array[Node3D] = []
 	var crates: Array[Node3D] = []
 
 
@@ -146,6 +149,12 @@ func _build_section(s: Section) -> void:
 		gull.sound_index = side_i
 		s.add_child(gull)
 		s.gulls.append(gull)
+		var post := Node3D.new()
+		s.add_child(post)
+		_cylinder(post, 0.1, Gull.POST_HEIGHT, Vector3(0.0, Gull.POST_HEIGHT * 0.5, 0.0), wood_dark, 0.075)
+		_sphere(post, 0.085, Vector3(0.0, Gull.POST_HEIGHT, 0.0), wood_dark, Vector3(1.0, 0.7, 1.0))
+		_cylinder(post, 0.105, 0.05, Vector3(0.0, Gull.POST_HEIGHT - 0.12, 0.0), white)
+		s.posts.append(post)
 
 
 ## A rail along one edge: posts every metre and a half with two rails on top and a rope between them, and a bollard at each end.
@@ -337,7 +346,8 @@ func place(s: Section, index: int) -> void:
 		var gull := s.gulls[side_i]
 		var side := -1.0 if side_i == 0 else 1.0
 		var along := 0.12 + 0.76 * _hash(index * 5 + side_i * 11 + 3)
-		gull.perch(Vector3(RAIL_X * side, 1.11, -SECTION * along), side, index * 2 + side_i)
+		gull.perch(Vector3(POST_X * side, 0.0, -SECTION * along), side, index * 2 + side_i)
+		s.posts[side_i].position = gull.home
 
 
 func _hash(n: int) -> float:
@@ -346,7 +356,9 @@ func _hash(n: int) -> float:
 
 ## Which of the four things stands on this side of section `index`.
 func _kind(index: int, side_i: int) -> int:
-	return int(_hash(index * 7 + side_i * 13 + 1) * 4.0) % 4
+	# Sparse by design: the closest things to the lens are few, so the plain run does not whip past.
+	var h := _hash(index * 7 + side_i * 13 + 1)
+	return 3 if h > 0.5 else int(h * 6.0) % 3
 
 
 ## Keep the ring around the skater: sections from `AHEAD` ahead to `BEHIND` behind.

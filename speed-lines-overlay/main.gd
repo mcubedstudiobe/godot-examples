@@ -1,27 +1,28 @@
 class_name Main
 extends Node3D
 ## A seaside pier at sunset, and a plush on roller skates racing down the boardwalk toward the camera, which keeps up with it so well that the speed disappears. It
-## cruises at top speed by itself; hold S to brake. Press 0 to 4 to pick how much of the speed lines is switched on (the steps are listed in speed_lines.gd),
+## cruises at top speed by itself; hold S to brake. Press 0 to 5 to pick how much of the speed lines is switched on (the steps are listed in speed_lines.gd),
 ## V to turn off each lane's own dash length, speed and offset, C to swap the camera between the one ahead of the skater and the one behind it, and R to start again.
 ##
 ## This file is the place: the camera, the input, and wiring the skater, the pier and the lines together. The lesson is in speed_lines.gd and speed_lines.gdshader.
 
-const KEY_STEPS := {KEY_0: 0, KEY_1: 1, KEY_2: 2, KEY_3: 3, KEY_4: 4}
+const KEY_STEPS := {KEY_0: 0, KEY_1: 1, KEY_2: 2, KEY_3: 3, KEY_4: 4, KEY_5: 5}
 const STEP_NAMES := [
 	"no lines: the skater is flat out and it looks like a stroll",
-	"step 1: the angle round the skater cut into thin lanes",
-	"step 2: each lane broken into dashes that slide outward",
-	"step 3: a fade toward the middle and a clear disc round the skater",
-	"step 4: the lines' strength follows the skater's speed",
+	"step 1: one rectangle across the whole screen, under the HUD",
+	"step 2: the angle round the skater cut into thin lanes",
+	"step 3: each lane broken into dashes that slide outward",
+	"step 4: a fade toward the middle and a clear disc round the skater",
+	"step 5: the lines' strength follows the skater's speed",
 ]
-## The cameras. "lead" runs ahead of the skater, low, looking back at it, so the face is on screen and the pier streams toward the lens; "chase" runs behind it. Each has
+## The cameras, all on a long lens (a narrow field of view, pulled back to keep the framing), so the pier is compressed and the plain run reads calm. "lead" runs ahead of the skater, low, looking back at it, so the face is on screen and the pier streams toward the lens; "chase" runs behind it. Each has
 ## a set-up for a tall window (a phone) and for a wide one: `offset` from the skater, `look` above its feet, `fov` (horizontal when the window is tall, vertical when it is
 ## wide).
 const RIGS := {
-	"lead_tall": {"offset": Vector3(0.85, 0.45, -2.9), "look": Vector3(0.0, 0.62, 0.0), "fov": 40.0, "keep_width": true},
-	"lead_wide": {"offset": Vector3(1.1, 0.45, -3.8), "look": Vector3(0.0, 0.62, 0.0), "fov": 36.0, "keep_width": false},
-	"chase_tall": {"offset": Vector3(0.6, 0.55, 3.4), "look": Vector3(0.0, 0.7, -1.0), "fov": 40.0, "keep_width": true},
-	"chase_wide": {"offset": Vector3(0.8, 0.55, 4.2), "look": Vector3(0.0, 0.7, -1.0), "fov": 36.0, "keep_width": false},
+	"lead_tall": {"offset": Vector3(1.25, 0.5, -4.4), "look": Vector3(0.0, 0.62, 0.0), "fov": 30.0, "keep_width": true},
+	"lead_wide": {"offset": Vector3(1.4, 0.5, -4.6), "look": Vector3(0.0, 0.62, 0.0), "fov": 30.0, "keep_width": false},
+	"chase_tall": {"offset": Vector3(0.8, 0.55, 4.6), "look": Vector3(0.0, 0.7, -1.0), "fov": 30.0, "keep_width": true},
+	"chase_wide": {"offset": Vector3(1.0, 0.55, 5.4), "look": Vector3(0.0, 0.7, -1.0), "fov": 30.0, "keep_width": false},
 }
 ## How long to wait, in real time, between silencing the sounds and quitting.
 const CLOSE_WAIT_MSEC := 300
@@ -136,7 +137,7 @@ func _lights() -> void:
 
 
 func _guide() -> void:
-	guide.text = "0-4: lines   V: lane variation   C: camera   R: restart   S: brake\n" + STEP_NAMES[step]
+	guide.text = "0-5: lines   V: lane variation   C: camera   R: restart   S: brake\n" + STEP_NAMES[step]
 	guide.position = Vector2(8.0, 6.0)
 	guide.add_theme_font_size_override(&"font_size", 9)
 	guide.add_theme_color_override(&"font_shadow_color", Color(0.0, 0.0, 0.0, 0.8))
@@ -161,7 +162,7 @@ func reset() -> void:
 func set_step(n: int) -> void:
 	step = n
 	lines.set_step(n)
-	guide.text = "0-4: lines   V: lane variation   C: camera   R: restart   S: brake\n" + STEP_NAMES[n]
+	guide.text = "0-5: lines   V: lane variation   C: camera   R: restart   S: brake\n" + STEP_NAMES[n]
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

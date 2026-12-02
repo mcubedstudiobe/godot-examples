@@ -4,11 +4,12 @@ extends CanvasLayer
 ## on the screen (`Camera3D.unproject_position()`) and sends that to the shader, with how strong the lines are. The lines themselves are all in
 ## speed_lines.gdshader.
 ##
-## Steps, switched on one after another with the keys 1 to 4 (0 is none):
-##   1  the angle round the character cut into thin lanes
-##   2  each lane broken into dashes that slide outward, every lane with its own length, speed and offset
-##   3  a fade toward the middle and a clear disc round the character
-##   4  the lines' strength tied to the skater's speed: slow down and they vanish
+## Steps, switched on one after another with the keys 1 to 5 (0 is none):
+##   1  the rectangle: one ColorRect across the whole screen, under the HUD, as a flat wash
+##   2  the angle round the character cut into thin lanes
+##   3  each lane broken into dashes that slide outward, every lane with its own length, speed and offset
+##   4  a fade toward the middle and a clear disc round the character
+##   5  the lines' strength tied to the skater's speed: slow down and they vanish
 
 ## The speed at which the lines are at full strength, in metres a second.
 const SPEED_FOR_FULL := 9.0
@@ -58,12 +59,13 @@ func reset() -> void:
 	set_step(step_on)
 
 
-## Pick how much of the effect is on, 0 to 4.
+## Pick how much of the effect is on, 0 to 5.
 func set_step(step: int) -> void:
 	step_on = step
 	rect.visible = step >= 1
-	material.set_shader_parameter(&"dashes", step >= 2)
-	material.set_shader_parameter(&"masks", step >= 3)
+	material.set_shader_parameter(&"lanes", step >= 2)
+	material.set_shader_parameter(&"dashes", step >= 3)
+	material.set_shader_parameter(&"masks", step >= 4)
 
 
 func _process(delta: float) -> void:
@@ -76,9 +78,9 @@ func _process(delta: float) -> void:
 	var head_px := camera.unproject_position(head)
 	body_px = feet_px.distance_to(head_px)
 	centre = feet_px.lerp(head_px, CENTRE_HEIGHT)
-	# The strength: smoothed toward speed / SPEED_FOR_FULL and capped at MAX_ALPHA, and only from the fourth step on; before it the lines sit at the cap whatever the speed is.
+	# The strength: smoothed toward speed / SPEED_FOR_FULL and capped at MAX_ALPHA, and only from the fifth step on; before it the lines sit at the cap whatever the speed is.
 	speed = skater.speed
-	target = minf(speed / SPEED_FOR_FULL, MAX_ALPHA) if step_on >= 4 else MAX_ALPHA
+	target = minf(speed / SPEED_FOR_FULL, MAX_ALPHA) if step_on >= 5 else MAX_ALPHA
 	intensity = lerpf(intensity, target, 1.0 - exp(-SMOOTHING * delta))
 	phase += DASH_RATE * delta
 	material.set_shader_parameter(&"centre", centre)
