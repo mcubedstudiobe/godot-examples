@@ -6,7 +6,7 @@ extends Node3D
 
 const SEED := 20261202
 ## The fire sits here. The camp is the clearing round it; its radius is the firelight's range (see Campfire.FIRE_RANGE).
-const FIRE_AT := Vector3(0.25, 0.0, 0.35)
+const FIRE_AT := Vector3(-0.35, 0.0, 0.35)
 const STONE_COUNT := 11
 const STONE_RING := 0.5
 ## The log everyone sits on: where its middle is, which way it runs (degrees from +X towards +Z), how long and how thick.

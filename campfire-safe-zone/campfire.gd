@@ -35,7 +35,10 @@ const FOG_COLOUR := Color("#b2bbc9")
 const CLEAR_DENSITY := -3.0
 const CLEAR_EDGE := 0.14
 const CLEAR_DELAY_SECONDS := 2.2
-const CLEAR_SECONDS := 1.6
+const CLEAR_SECONDS := 3.6
+## The negative density follows its progress cubed, so the air clears over most of CLEAR_SECONDS instead of all at once: the fog has to be
+## cancelled before it shows, and a straight ramp would cancel all of it in the first frame or two.
+const CLEAR_CURVE := 3.0
 # ---- layer 3: flicker ----
 const FLICKER_DEPTH := 0.4
 const FLICKER_SPEED := 2.5
@@ -144,7 +147,7 @@ func _air(t: float, delta: float) -> void:
 	air_clock = air_clock + delta if stage > 1 else 0.0
 	var open := stage > 1 and air_clock >= CLEAR_DELAY_SECONDS
 	clear_mix = move_toward(clear_mix, 1.0 if open else 0.0, delta / CLEAR_SECONDS)
-	clearing_material.density = CLEAR_DENSITY * clear_mix
+	clearing_material.density = CLEAR_DENSITY * pow(clear_mix, CLEAR_CURVE)
 
 
 # ---- layer 3 ----
