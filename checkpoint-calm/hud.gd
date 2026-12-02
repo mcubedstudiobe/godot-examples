@@ -5,8 +5,8 @@ extends CanvasLayer
 ## The icon's alpha is a plain number the lesson's tween moves.
 
 ## Where the bar's top-left corner sits, in base-canvas pixels, for a tall window (a phone) and a wide one, and how big the pieces are.
-const BAR_AT_TALL := Vector2(12.0, 170.0)
-const BAR_AT_WIDE := Vector2(16.0, 52.0)
+const BAR_AT_TALL := Vector2(12.0, 184.0)
+const BAR_AT_WIDE := Vector2(16.0, 60.0)
 const BAR_SIZE := Vector2(150.0, 20.0)
 const HEART := 22.0
 const ICON_GAP := 30.0
