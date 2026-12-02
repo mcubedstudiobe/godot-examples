@@ -34,7 +34,7 @@ const FOG_COLOUR := Color("#b2bbc9")
 ## turns on it opens (so the fog fills the forest first, then the air clears).
 const CLEAR_DENSITY := -3.0
 const CLEAR_EDGE := 0.14
-const CLEAR_DELAY_SECONDS := 2.2
+const CLEAR_DELAY_SECONDS := 5.0
 const CLEAR_SECONDS := 3.6
 ## The negative density follows its progress cubed, so the air clears over most of CLEAR_SECONDS instead of all at once: the fog has to be
 ## cancelled before it shows, and a straight ramp would cancel all of it in the first frame or two.

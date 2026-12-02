@@ -21,7 +21,7 @@ const RIGS := {
 	"tall_wide": {"position": Vector3(0.45, 1.25, 4.3), "look": Vector3(-0.35, 0.75, -1.0), "fov": 38.0, "keep_width": true},
 	"tall_tight": {"position": Vector3(-0.6, 1.2, 3.3), "look": Vector3(-0.7, 0.4, -0.3), "fov": 39.0, "keep_width": true},
 	"wide_wide": {"position": Vector3(0.45, 1.3, 4.3), "look": Vector3(-0.6, 0.8, -1.2), "fov": 42.0, "keep_width": false},
-	"wide_tight": {"position": Vector3(-0.5, 1.25, 4.4), "look": Vector3(-0.65, 0.45, -0.3), "fov": 30.0, "keep_width": false},
+	"wide_tight": {"position": Vector3(-0.5, 1.25, 4.4), "look": Vector3(-0.65, 0.62, -0.3), "fov": 36.0, "keep_width": false},
 }
 ## How fast the camera glides from one shot to the other, per second.
 const GLIDE := 4.0
