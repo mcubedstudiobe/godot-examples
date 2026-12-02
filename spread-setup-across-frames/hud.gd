@@ -20,6 +20,9 @@ const CHIPS := 26
 
 var queue: SetupQueue
 var samples := PackedInt32Array()
+## A short text for the bar of the same frame, such as what one spectator cost; it travels with the bar.
+var notes: Array[String] = []
+var pending_note := ""
 var pending_usec := 0
 var pending_ran := 0
 var last_usec := 0
@@ -33,6 +36,7 @@ func _ready() -> void:
 	layer = 5
 	process_priority = 100
 	samples.resize(HISTORY)
+	notes.resize(HISTORY)
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	canvas.draw.connect(_draw_hud)
@@ -50,8 +54,15 @@ func work(usec: int, ran: int, _left: int) -> void:
 	pending_ran += ran
 
 
+## Name the bar of this frame: the label is drawn beside it, and scrolls away with it.
+func tag(text: String) -> void:
+	pending_note = text
+
+
 func clear() -> void:
 	samples.fill(0)
+	notes.fill("")
+	pending_note = ""
 	pending_usec = 0
 	pending_ran = 0
 	last_usec = 0
@@ -60,7 +71,10 @@ func clear() -> void:
 func _process(_delta: float) -> void:
 	for i in HISTORY - 1:
 		samples[i] = samples[i + 1]
+		notes[i] = notes[i + 1]
 	samples[HISTORY - 1] = pending_usec
+	notes[HISTORY - 1] = pending_note
+	pending_note = ""
 	last_usec = pending_usec
 	pending_usec = 0
 	pending_ran = 0
@@ -72,7 +86,7 @@ func _draw_hud() -> void:
 		return
 	var size := get_viewport().get_visible_rect().size
 	var tall := size.y > size.x
-	var box := Rect2(12.0, 169.0, size.x - 24.0, 104.0) if tall else Rect2(12.0, 48.0, size.x - 24.0, 46.0)
+	var box := Rect2(12.0, 169.0, size.x - 24.0, 143.0) if tall else Rect2(12.0, 48.0, size.x - 24.0, 56.0)
 	var font := ThemeDB.fallback_font
 	canvas.draw_style_box(panel, box)
 	var title_size := 11 if tall else 9
@@ -85,6 +99,8 @@ func _draw_hud() -> void:
 	var scale_y := plot.size.y / TOP_USEC
 	var spike_label := ""
 	var spike_at := Vector2.ZERO
+	var note_text := ""
+	var note_at := Vector2.ZERO
 	for i in HISTORY:
 		var usec := samples[i]
 		var x := plot.position.x + i * width
@@ -99,6 +115,9 @@ func _draw_hud() -> void:
 		if usec * scale_y > plot.size.y:
 			spike_label = "%d ms" % roundi(usec / 1000.0)
 			spike_at = Vector2(x, plot.position.y)
+		if notes[i] != "":
+			note_text = notes[i]
+			note_at = Vector2(x, plot.end.y - h)
 	# The budget line, over the bars: four milliseconds.
 	var line_y := plot.end.y - SetupQueue.BUDGET_USEC * scale_y
 	canvas.draw_rect(Rect2(plot.position.x, line_y - 0.75, plot.size.x, 1.5), YELLOW)
@@ -112,6 +131,11 @@ func _draw_hud() -> void:
 		var text_width := font.get_string_size(spike_label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, spike_size).x
 		var text_x := spike_at.x - text_width - 6.0 if spike_at.x > plot.position.x + plot.size.x * 0.5 else spike_at.x + 8.0
 		canvas.draw_string(font, Vector2(text_x, plot.position.y + spike_size + 4.0), spike_label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, spike_size, Color.WHITE)
+	if note_text != "":
+		var note_size := 18 if tall else 12
+		var note_width := font.get_string_size(note_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, note_size).x
+		var note_x := note_at.x - note_width - 8.0 if note_at.x > plot.position.x + plot.size.x * 0.5 else note_at.x + 10.0
+		canvas.draw_string(font, Vector2(note_x, note_at.y - 6.0 if note_at.y > plot.position.y + note_size + 2.0 else plot.position.y + note_size), note_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, note_size, Color.WHITE)
 	_draw_list(box, tall, font)
 
 

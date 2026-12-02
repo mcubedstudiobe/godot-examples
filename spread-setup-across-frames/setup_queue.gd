@@ -26,7 +26,9 @@ func _process(_delta: float) -> void:
 		return
 	var start := Time.get_ticks_usec()
 	var ran := 0
-	while not jobs.is_empty() and Time.get_ticks_usec() - start < BUDGET_USEC:
+	while not jobs.is_empty():
+		if Time.get_ticks_usec() - start >= BUDGET_USEC:
+			break
 		var job: Callable = jobs.pop_front()
 		if not job.is_valid():
 			continue

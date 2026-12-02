@@ -18,8 +18,8 @@ const STEP_NAMES := [
 ]
 ## The camera, with a set-up for a tall window (a phone) and for a wide one: where it stands, what it looks at, its field of view (horizontal when the window is tall, vertical when it is wide) and where the mascot juggles.
 const RIGS := {
-	"tall": {"position": Vector3(0.0, 2.0, 5.0), "look": Vector3(0.0, 3.0, -9.0), "fov": 60.0, "keep_width": true, "mascot": Vector3(-1.6, 0.0, -3.0)},
-	"wide": {"position": Vector3(0.0, 1.5, 8.5), "look": Vector3(0.0, 5.0, -9.0), "fov": 58.0, "keep_width": false, "mascot": Vector3(-5.0, 0.0, -2.5)},
+	"tall": {"position": Vector3(0.0, 1.75, 2.0), "look": Vector3(0.0, 3.5, -9.0), "fov": 70.0, "keep_width": true, "mascot": Vector3(-1.7, 0.0, -4.6), "mascot_scale": 2.0},
+	"wide": {"position": Vector3(0.0, 0.5, 3.5), "look": Vector3(0.0, 5.0, -9.0), "fov": 68.0, "keep_width": false, "mascot": Vector3(-3.4, 0.0, -4.4), "mascot_scale": 2.0},
 }
 ## How long to wait, in real time, between silencing the sounds and quitting.
 const CLOSE_WAIT_MSEC := 300
@@ -294,6 +294,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		go()
 	elif e.physical_keycode == KEY_S:
 		stand.spawn_one(scene_id)
+		hud.tag("1 spectator: %.1f ms" % (hud.pending_usec / 1000.0))
 	elif e.physical_keycode == KEY_N:
 		change_scene()
 	elif e.physical_keycode == KEY_R:
@@ -304,6 +305,7 @@ func apply_camera() -> void:
 	var r: Dictionary = RIGS[rig]
 	camera.fov = r["fov"]
 	mascot.position = r["mascot"]
+	mascot.scale = Vector3.ONE * float(r["mascot_scale"])
 	camera.global_position = r["position"]
 	camera.look_at(r["look"], Vector3.UP)
 
