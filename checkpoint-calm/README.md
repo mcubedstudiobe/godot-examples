@@ -24,7 +24,7 @@ is in this folder: the cliff is built in code, and the sounds are public-domain 
 | S, or the down arrow | Duck. Hold it to go under the swinging log. |
 | Space | Hop. Use it to clear the dropping log. |
 | E | Sit down at the lantern, once you are on the landing. |
-| X | Respawn: back to the foot of the path, with the checkpoint left as it was (a lit lantern stays lit). |
+| X | Respawn: back to the foot of the path, with the lantern left as it was (a lit lantern stays lit) and the checkpoint ready to save again. |
 | 0 to 4 | Pick a stage: the plain version, then each trick added on top of the one before. |
 | R | Start again at the current stage. |
 | C | Swap the shot. The camera follows the plush up the path and cuts to the tight landing shot by itself once you are on the landing; C overrides it. |

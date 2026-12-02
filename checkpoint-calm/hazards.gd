@@ -96,7 +96,8 @@ func _pose() -> void:
 	pebble.position = Vector3(pebble_x(clock), PEBBLE_RADIUS, PEBBLE_Z)
 	# It rolls: the turn follows the distance it has gone.
 	pebble.rotation.z = -pebble.position.x / PEBBLE_RADIUS
-	swing_log.rotation_degrees.y = swing_angle(clock)
+	# The hit test treats the angle as a turn from +X toward +Z; a positive turn about Y carries +X toward -Z, so the drawn log takes the negative.
+	swing_log.rotation_degrees.y = -swing_angle(clock)
 	drop_log.position.y = drop_y(clock)
 	# The ropes run from the top of the log to the underside of the beam, so they lengthen as the log comes down.
 	var from := drop_log.position.y + 0.2

@@ -24,6 +24,8 @@ const KNOCKS := {&"pebble": 0.45, &"swing": 0.45, &"drop": 0.35}
 const STAGGER_SECONDS := 0.9
 const KNOCK_BACK := 1.0
 ## How close to the seat it has to be to sit, and how long it takes to settle.
+## The plush stops running at the far side of the landing, so holding W cannot carry it off the ledge past the shrine.
+const FORWARD_LIMIT_Z := 0.9
 const SEAT_REACH := 2.4
 const SIT_SECONDS := 1.6
 ## How far the plush turns from the path, in degrees, once it has stopped at the lantern: tense it stands side-on to the hazards, at ease it faces the camera.
@@ -125,6 +127,9 @@ func _free(delta: float) -> void:
 	vy -= GRAVITY * delta
 	velocity.y = vy
 	move_and_slide()
+	if global_position.z > FORWARD_LIMIT_Z:
+		global_position.z = FORWARD_LIMIT_Z
+		velocity.z = 0.0
 	if global_position.y <= 0.0:
 		global_position.y = 0.0
 		vy = 0.0

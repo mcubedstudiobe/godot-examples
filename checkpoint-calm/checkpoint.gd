@@ -112,8 +112,10 @@ func reset() -> void:
 	_restart_music()
 
 
-## The player died or fell back: run it again from the start, but the checkpoint stays as the game left it, so a lit lantern stays lit.
+## The player died or fell back: run it again from the start. The lantern stays as the game left it, so a lit lantern stays lit, but the save is armed again so
+## the next arrival plays the tricks again.
 func respawn() -> void:
+	is_saved = false
 	for tween in tweens:
 		if tween.is_valid():
 			tween.kill()
@@ -197,6 +199,8 @@ func _set_action_fade(t: float) -> void:
 ## The lantern bursts alight, then settles to a steady glow. Nothing turns it off again.
 func _light_lantern() -> void:
 	calm_target += CALM_PER_TRICK
+	if lit:
+		return
 	lit = true
 	whoomph.play()
 	sparks.restart()
