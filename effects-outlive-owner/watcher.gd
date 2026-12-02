@@ -18,7 +18,7 @@ const REST_R := Vector3(-0.5, 0.2, 0.06)
 const CHEER_L := Vector3(0.62, 1.1, 0.12)
 const CHEER_R := Vector3(-0.62, 1.1, 0.12)
 ## How far its face tips up at the sky, in degrees.
-const LOOK_UP := -22.0
+const LOOK_UP := -32.0
 ## How fast the pose catches up with its goal (per second), and how long a flinch takes to fade (seconds).
 const POSE_RATE := 12.0
 const FLINCH_SECONDS := 0.55
@@ -32,6 +32,8 @@ var braced_goal := 0.0
 var cheer := 0.0
 var cheer_goal := 0.0
 var heard_bang := false
+## How many rockets are lit and have not gone off yet.
+var lit := 0
 var clock := 0.0
 
 
@@ -50,6 +52,7 @@ func reset_pose() -> void:
 	cheer = 0.0
 	cheer_goal = 0.0
 	heard_bang = false
+	lit = 0
 	clock = 0.0
 	motion.reset()
 	motion.arm_stretch = 1.5
@@ -60,24 +63,26 @@ func reset_pose() -> void:
 
 ## A rocket lifts off: the paws go up over the ears before the bang.
 func brace() -> void:
+	lit += 1
 	braced_goal = 1.0
 
 
 ## A bang: the shoulders jump, the eyes squeeze shut and the mouth pulls tight.
 func bang() -> void:
+	lit = maxi(lit - 1, 0)
 	flinch = 1.0
 	heard_bang = true
 
 
 ## Tell it whether a bang is still sounding.
 func hear(ringing: bool) -> void:
-	cheer_goal = 1.0 if ringing and heard_bang and flinch < 0.3 else 0.0
+	cheer_goal = 1.0 if ringing and heard_bang and lit == 0 and flinch < 0.3 else 0.0
 
 
 func step(delta: float) -> void:
 	clock += delta
 	flinch = maxf(flinch - delta / FLINCH_SECONDS, 0.0)
-	if heard_bang and flinch <= 0.0:
+	if heard_bang and flinch <= 0.0 and lit == 0:
 		braced_goal = 0.0
 	var k := 1.0 - exp(-POSE_RATE * delta)
 	braced = lerpf(braced, braced_goal, k)

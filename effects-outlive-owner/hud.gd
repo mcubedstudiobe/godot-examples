@@ -19,11 +19,11 @@ const KIND_COLOURS := {
 }
 ## Seconds a line takes to fade once its node is gone.
 const FADE_SECONDS := 0.55
-const ROW := 15.0
-const FONT_SIZE := 10
+const ROW := 16.0
+const FONT_SIZE := 11
 const PAD := 7.0
 const INDENT := 12.0
-const WIDTH := 124.0
+const WIDTH := 118.0
 
 var board := Control.new()
 ## Rockets that have been lit are listed, with their effects; one still standing in its bottle is not. One entry per node ever listed, by instance id: its kind, its rocket's number, whether it is still under that rocket, and how long it has been gone.
@@ -155,7 +155,7 @@ var _box: StyleBoxFlat
 func _style() -> StyleBoxFlat:
 	if _box == null:
 		_box = StyleBoxFlat.new()
-		_box.bg_color = Color(INK, 0.84)
+		_box.bg_color = Color(INK, 0.72)
 		_box.border_color = ORANGE
 		_box.set_border_width_all(2)
 		_box.set_corner_radius_all(8)

@@ -1,11 +1,11 @@
 class_name Main
 extends Node3D
-## A city rooftop on New Year's Eve. A plush in a party hat touches a sparkler to rockets standing in a row of bottles, and a second plush watches
-## with its paws over its ears and flinches at each bang. The camera looks up past them at the sky. Press Space (or L) to light the next rocket,
+## A city rooftop on New Year's Eve. A plush in a party hat touches a sparkler to rockets standing in a row of bottles, and a second plush watches,
+## puts its paws over its ears before each bang, flinches at it and cheers if it rings out. The camera sits low and looks up past them at the sky. Press Space (or L) to light the next rocket,
 ## and 0 to 3 to pick how much of rocket.gd is switched on: 0 is the plain version, where the rocket is freed the moment it explodes and takes its
 ## burst and its bang with it; each of 1 to 3 adds one step on top of the ones before. R starts again at the current stage.
 ##
-## This file is the place: the camera, the sky, the lights, the input and wiring the plushes, the rockets and the counter together. The lesson is in rocket.gd.
+## This file is the place: the camera, the sky, the lights, the input and wiring the plushes, the rockets and the scene-tree panel together. The lesson is in rocket.gd.
 
 const KEY_STAGES := {KEY_0: 0, KEY_1: 1, KEY_2: 2, KEY_3: 3}
 const STAGE_NAMES := [
@@ -17,15 +17,15 @@ const STAGE_NAMES := [
 ## The camera, once for a tall window (a phone) and once for a wide one. `fov` is the horizontal field of view when the window is tall and the
 ## vertical one when it is wide. The camera looks up past the plushes at the sky.
 const RIGS := {
-	"tall": {"position": Vector3(0.55, 0.4, 3.4), "look": Vector3(0.55, 4.1, -6.0), "fov": 50.0, "keep_width": true},
-	"wide": {"position": Vector3(0.55, 0.4, 3.4), "look": Vector3(0.55, 4.4, -6.0), "fov": 50.0, "keep_width": false},
+	"tall": {"position": Vector3(0.55, 0.4, 3.4), "look": Vector3(0.55, 3.65, -6.0), "fov": 50.0, "keep_width": true},
+	"wide": {"position": Vector3(0.55, 0.4, 3.4), "look": Vector3(0.55, 3.8, -6.0), "fov": 50.0, "keep_width": false},
 }
 ## Where the plushes stand, and where the scene-tree panel sits (its top left), as a fraction of each window shape.
 const LIGHTER_AT := Vector3(0.4, 0.0, 0.0)
 const WATCHER_AT := Vector3(1.32, 0.0, -0.12)
-const HUD_AT := {"tall": Vector2(0.7, 0.205), "wide": Vector2(0.8, 0.13)}
+const HUD_AT := {"tall": Vector2(0.69, 0.205), "wide": Vector2(0.82, 0.14)}
 ## The panel is drawn on the same small base canvas in every window, so a wide window magnifies it more: scale it back.
-const HUD_SIZE := {"tall": 1.05, "wide": 0.72}
+const HUD_SIZE := {"tall": 1.15, "wide": 0.66}
 ## Which way each plush turns, in degrees: a three-quarter view toward the row of bottles, both tipped up at the sky.
 const LIGHTER_TURN := -24.0
 const WATCHER_TURN := -24.0

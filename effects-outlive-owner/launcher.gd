@@ -11,9 +11,9 @@ const STATIONS := [0.4, 0.02, -0.36]
 const TAIL_HEIGHT := 0.5
 const FUSE_OFFSET := Vector3(0.0, -0.02, 0.0)
 ## Where each rocket explodes, and which palette its burst uses.
-const BURSTS := [Vector3(-2.1, 7.5, -7.8), Vector3(0.6, 7.5, -7.8), Vector3(2.8, 7.1, -7.9)]
+const BURSTS := [Vector3(-2.1, 7.0, -8.1), Vector3(0.6, 7.0, -8.1), Vector3(1.7, 6.5, -8.3)]
 ## The same three for a wide window, where the sky is shorter: lower, so a burst stays out of the top of the frame.
-const BURSTS_WIDE := [Vector3(-3.9, 5.7, -8.5), Vector3(0.6, 5.3, -8.6), Vector3(4.7, 5.5, -8.6)]
+const BURSTS_WIDE := [Vector3(-5.3, 6.8, -11.3), Vector3(0.1, 6.6, -11.4), Vector3(5.0, 6.8, -11.3)]
 const PALETTES := [0, 1, 2]
 ## Seconds from a press to the plush touching the fuse, how long the sparkler stays on it, and the whoosh's loudness.
 const SHUFFLE_WAIT := 0.45

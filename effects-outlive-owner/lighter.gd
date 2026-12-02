@@ -9,7 +9,7 @@ extends Plush
 
 const SCALE := 0.9
 ## How far its face tips up at the sky, in degrees.
-const LOOK_UP := -20.0
+const LOOK_UP := -30.0
 ## How far a paw's centre is past its wrist, and how long the sparkler is from the grip to its lit tip.
 const PAW_REACH := 0.07
 const SPARKLER_LENGTH := 0.5
