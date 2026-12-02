@@ -26,7 +26,7 @@ const LANTERN_AT := Vector3(1.15, 1.0, -0.9)
 ## The height of the shrine's shelf, the lantern's floor.
 const SHELF_HEIGHT := 0.72
 ## Where a plush sits on the landing, and which way it faces (radians about Y).
-const SEAT_AT := Vector3(0.0, 0.0, -0.1)
+const SEAT_AT := Vector3(0.0, 0.0, -0.55)
 const SEAT_YAW := 0.1
 ## A few loose pebbles skitter at the edges of the path: how many, and how far each one jitters.
 const PEBBLES := 9
