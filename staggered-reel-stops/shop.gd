@@ -55,14 +55,14 @@ const HELD_AT := Vector3(0.0, 1.55, 0.15)
 ## The treat's scale once held up.
 const HELD_SCALE := 1.3
 ## The ticket that shows the pick (step 4): its size, and how many ticks it takes to pop in.
-const TICKET_SIZE := Vector2(1.25, 0.17)
+const TICKET_SIZE := Vector2(1.08, 0.17)
 ## How far above the glass its middle sits: low enough that its top stays clear of the Short's heading, never down over the wheels.
 const TICKET_LIFT := 0.115
 const TICKET_POP_TICKS := 8
 ## Seconds the ticket stays up after the press: long enough to read before any wheel moves, gone by the first wheel's stop.
 const TICKET_SECONDS := 1.6
 ## Where it sits across the window, a little toward the plush so it never leaves a narrow frame.
-const TICKET_X := -0.12
+const TICKET_X := -0.07
 ## The sounds' volumes in dB. The ratchet repeats, so it is the quietest.
 const TICK_DB := -8.0
 const THUNK_DB := -2.0
@@ -314,10 +314,10 @@ func _show_ticket() -> void:
 	var label := Label3D.new()
 	label.text = "PICKED: %s" % REWARD_NAMES[reels.reward]
 	label.font_size = 48
-	label.pixel_size = 0.0017
+	label.pixel_size = 0.00155
 	label.modulate = Color("#3a1d10")
 	label.outline_size = 0
-	label.position = Vector3(0.12, 0.0, 0.02)
+	label.position = Vector3(0.1, 0.0, 0.02)
 	ticket.add_child(label)
 	var icon := Treats.make(reels.reward)
 	icon.scale = Vector3.ONE * (0.42 if reels.reward != ReelStops.Reward.TASTER else 0.3)
