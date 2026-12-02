@@ -67,6 +67,13 @@ func plain(colour: Color, rough := 0.7) -> StandardMaterial3D:
 	return m
 
 
+## Dressed stone for the shrine, a box of this half-size: courses of blocks, a dark base course, moss and worn edges.
+func masonry(half_size: Vector3) -> ShaderMaterial:
+	var m := shader_material("res://masonry.gdshader")
+	m.set_shader_parameter(&"half_size", half_size)
+	return m
+
+
 ## A rock material tinted a little differently each time it is asked for, so a heap of stones is not one grey.
 func rock(tint := 0.0) -> ShaderMaterial:
 	var m := shader_material("res://rock.gdshader")
@@ -308,30 +315,26 @@ func _shrine() -> void:
 	var shrine := Node3D.new()
 	shrine.position = SHRINE_AT
 	add_child(shrine)
-	var stone := rock(0.15)
-	stone.set_shader_parameter(&"base", Color(0.7, 0.66, 0.66))
-	var back := rock(0.4)
-	back.set_shader_parameter(&"base", Color(0.62, 0.58, 0.6))
 	var plinth := MeshInstance3D.new()
 	var plinth_box := BoxMesh.new()
 	plinth_box.size = Vector3(1.4, SHELF_HEIGHT, 1.0)
 	plinth.mesh = plinth_box
 	plinth.position.y = SHELF_HEIGHT * 0.5
-	plinth.material_override = stone
+	plinth.material_override = masonry(Vector3(0.7, SHELF_HEIGHT * 0.5, 0.5))
 	shrine.add_child(plinth)
 	var step := MeshInstance3D.new()
 	var step_box := BoxMesh.new()
 	step_box.size = Vector3(1.5, 0.1, 1.2)
 	step.mesh = step_box
 	step.position.y = 0.05
-	step.material_override = back
+	step.material_override = masonry(Vector3(0.75, 0.05, 0.6))
 	shrine.add_child(step)
 	var wall := MeshInstance3D.new()
 	var wall_box := BoxMesh.new()
 	wall_box.size = Vector3(1.4, 0.8, 0.2)
 	wall.mesh = wall_box
 	wall.position = Vector3(0.0, SHELF_HEIGHT + 0.4, -0.4)
-	wall.material_override = back
+	wall.material_override = masonry(Vector3(0.7, 0.4, 0.1))
 	shrine.add_child(wall)
 	for side in [-1.0, 1.0]:
 		var pillar := MeshInstance3D.new()
@@ -339,14 +342,14 @@ func _shrine() -> void:
 		pillar_box.size = Vector3(0.24, 0.8, 0.8)
 		pillar.mesh = pillar_box
 		pillar.position = Vector3(side * 0.58, SHELF_HEIGHT + 0.4, -0.05)
-		pillar.material_override = stone
+		pillar.material_override = masonry(Vector3(0.12, 0.4, 0.4))
 		shrine.add_child(pillar)
 	var lintel := MeshInstance3D.new()
 	var lintel_box := BoxMesh.new()
 	lintel_box.size = Vector3(1.6, 0.12, 1.0)
 	lintel.mesh = lintel_box
 	lintel.position = Vector3(0.0, SHELF_HEIGHT + 0.86, -0.05)
-	lintel.material_override = stone
+	lintel.material_override = masonry(Vector3(0.8, 0.06, 0.5))
 	shrine.add_child(lintel)
 	var roof := MeshInstance3D.new()
 	var cap := BoxMesh.new()
@@ -354,10 +357,19 @@ func _shrine() -> void:
 	roof.mesh = cap
 	roof.position = Vector3(0.0, SHELF_HEIGHT + 0.945, -0.05)
 	var tiles := shader_material("res://rock.gdshader")
-	tiles.set_shader_parameter(&"base", Color(0.72, 0.4, 0.36))
-	tiles.set_shader_parameter(&"dark", Color(0.4, 0.2, 0.24))
+	tiles.set_shader_parameter(&"base", Color(0.8, 0.44, 0.3))
+	tiles.set_shader_parameter(&"dark", Color(0.46, 0.22, 0.2))
+	tiles.set_shader_parameter(&"moss_amount", 0.12)
 	roof.material_override = tiles
 	shrine.add_child(roof)
+	# A band of warm ochre trim under the capstone's edge.
+	var trim := MeshInstance3D.new()
+	var trim_box := BoxMesh.new()
+	trim_box.size = Vector3(1.66, 0.04, 1.06)
+	trim.mesh = trim_box
+	trim.position = Vector3(0.0, SHELF_HEIGHT + 0.905, -0.05)
+	trim.material_override = plain(Color("#d9a14e"), 0.6)
+	shrine.add_child(trim)
 	var ribbon := MeshInstance3D.new()
 	var band := CylinderMesh.new()
 	band.top_radius = 0.135
