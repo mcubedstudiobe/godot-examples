@@ -5,7 +5,7 @@ extends Node3D
 ## and every wheel is planned to land on the symbol that treat needs. This file is the shop: the paw, the button, the wheels'
 ## turning, the sounds, the hatch and the plush's reactions.
 ##
-## Space presses the button. 0 to 3 switch the steps on one by one (0 is the plain reveal, 3 has everything), F1 to F8 pick which
+## Space presses the button. 0 to 4 switch the steps on one by one (0 is the plain reveal, 4 has everything), F1 to F8 pick which
 ## seeded press comes next, R puts everything back, H hides this text.
 
 signal pressed(info: Dictionary)
@@ -16,15 +16,16 @@ signal revealed(reward: int)
 
 enum Phase { READY, PRESS, SPIN, WAIT_REVEAL, REVEAL, DONE }
 
-const KEY_STAGES := {KEY_0: 0, KEY_1: 1, KEY_2: 2, KEY_3: 3}
+const KEY_STAGES := {KEY_0: 0, KEY_1: 1, KEY_2: 2, KEY_3: 3, KEY_4: 4}
 const KEY_SEEDS := {KEY_F1: 0, KEY_F2: 1, KEY_F3: 2, KEY_F4: 3, KEY_F5: 4, KEY_F6: 5, KEY_F7: 6, KEY_F8: 7}
 const STAGE_NAMES := [
 	"the plain reveal: all three wheels stop on the same frame, dead",
 	"step 1: offset the stops, each wheel a fraction of a second after the one beside it",
 	"step 2: land with a bump, each wheel eases a little past its symbol and settles back",
 	"step 3: tease the finish, when the first two match the last wheel spins longer and slows under a climbing tone",
+	"step 4: decide early, the treat is picked on the press frame and a ticket shows it before any wheel moves",
 ]
-const REWARD_NAMES := ["a cupcake", "a star cookie", "a gift", "a taster plate"]
+const REWARD_NAMES := ["CUPCAKE", "STAR COOKIE", "GIFT", "TASTER"]
 
 const TICK := preload("res://sounds/tick.wav")
 const THUNK := preload("res://sounds/thunk.wav")
@@ -34,15 +35,30 @@ const CHIME := preload("res://sounds/chime.wav")
 const SHOPPER_SCENE := preload("res://shopper.tscn")
 
 ## Where the plush stands, the way it is turned toward the machine (degrees), and where the machine stands.
-const PLUSH_AT := Vector3(-0.9, 0.0, 0.8)
+const PLUSH_AT := Vector3(-1.1, 0.0, 0.5)
+const PLUSH_SCALE := 0.68
 const PLUSH_TURN := 38.0
 const MACHINE_AT := Vector3(0.0, 0.0, 0.0)
 ## The treat's journey: seconds for the hatch flap to open, for the treat to slide out onto the tray, and how long the flap
 ## stays open after.
 const FLAP_SECONDS := 0.22
 const SLIDE_SECONDS := 0.55
-const REVEAL_SECONDS := 1.2
-const TREAT_SCALE := 1.45
+const REVEAL_SECONDS := 2.4
+const TREAT_SCALE := 2.0
+## The taster plate is a wider treat, so it is shown a little smaller.
+const TASTER_SCALE := 0.75
+## Seconds the treat rests on its plate before the plush lifts it, and how long the lift takes.
+const PLATE_HOLD := 0.5
+const LIFT_SECONDS := 0.6
+## Where the plush holds the treat up, in its own space: between its raised paws, beside the window and never over it.
+const HELD_AT := Vector3(0.0, 1.55, 0.15)
+## The treat's scale once held up.
+const HELD_SCALE := 1.3
+## The ticket that shows the pick (step 4): its size, and how many ticks it takes to pop in.
+const TICKET_SIZE := Vector2(1.3, 0.24)
+const TICKET_POP_TICKS := 8
+## Where it sits across the window, a little toward the plush so it never leaves a narrow frame.
+const TICKET_X := -0.12
 ## The sounds' volumes in dB. The ratchet repeats, so it is the quietest.
 const TICK_DB := -8.0
 const THUNK_DB := -2.0
@@ -51,7 +67,7 @@ const CHIME_DB := -3.0
 const TONE_DB_FROM := -20.0
 const TONE_DB_TO := -9.0
 
-@export var stage: ReelStops.Stage = ReelStops.Stage.TEASE
+@export var stage: ReelStops.Stage = ReelStops.Stage.PICK
 
 var scenery := SweetShop.new()
 var machine := Machine.new()
@@ -87,6 +103,8 @@ var cam_position := Vector3.ZERO
 var cam_look := Vector3.ZERO
 var show_guide := true
 var tone_on := false
+var ticket: Node3D
+var ticket_age := 0
 ## The button's knock plays once per press, on the tick the button reaches the bottom of its travel.
 var knocked := false
 
@@ -101,6 +119,7 @@ func _ready() -> void:
 	shopper = SHOPPER_SCENE.instantiate()
 	add_child(shopper)
 	shopper.position = PLUSH_AT
+	shopper.scale = Vector3.ONE * PLUSH_SCALE
 	add_child(glints)
 	add_child(camera)
 	camera.current = true
@@ -204,7 +223,7 @@ func _add_guide(layer: CanvasLayer) -> void:
 
 func _update_guide() -> void:
 	var seed_text := "F%d (seed %d)" % [seed_slot + 1, ReelStops.SEEDS[seed_slot]]
-	guide.text = "Space: press the button   0-3: steps   F1-F8: seeded press   R: reset   H: hide\n%s\npress: %s" % [STAGE_NAMES[stage], seed_text]
+	guide.text = "Space: press the button   0-4: steps   F1-F8: seeded press   R: reset   H: hide\n%s\npress: %s" % [STAGE_NAMES[stage], seed_text]
 
 
 ## Put the machine back at the start: the wheels showing a cupcake, a star and a gift, the plush waiting by the button.
@@ -224,6 +243,7 @@ func reset() -> void:
 		rested[i] = false
 		machine.set_wheel(i, wheel_angles[i], 0.0)
 	_clear_treat()
+	_clear_ticket()
 	glints.reset()
 	machine.set_button(0.0)
 	machine.set_hatch(0.0)
@@ -244,6 +264,52 @@ func reset() -> void:
 	_update_guide()
 
 
+func _clear_ticket() -> void:
+	if ticket != null:
+		ticket.queue_free()
+		ticket = null
+
+
+## Step 4's proof on screen: a ticket above the window that names the picked treat. It is made on the press frame, before any
+## wheel moves, and only reads the pick; nothing about the wheels depends on it.
+func _show_ticket() -> void:
+	ticket = Node3D.new()
+	var card := MeshInstance3D.new()
+	card.mesh = RoundedBox.mesh(Vector3(TICKET_SIZE.x, TICKET_SIZE.y, 0.03), 0.04, 4)
+	var paper := StandardMaterial3D.new()
+	paper.albedo_color = Color("#fff4dc")
+	paper.roughness = 0.6
+	paper.emission_enabled = true
+	paper.emission = Color("#fff0cc")
+	paper.emission_energy_multiplier = 0.25
+	card.material_override = paper
+	ticket.add_child(card)
+	var edge := MeshInstance3D.new()
+	edge.mesh = RoundedBox.mesh(Vector3(TICKET_SIZE.x + 0.05, TICKET_SIZE.y + 0.05, 0.02), 0.05, 4)
+	var rim := StandardMaterial3D.new()
+	rim.albedo_color = Color("#ef5b86")
+	rim.roughness = 0.5
+	edge.material_override = rim
+	edge.position.z = -0.012
+	ticket.add_child(edge)
+	var label := Label3D.new()
+	label.text = "PICKED: %s" % REWARD_NAMES[reels.reward]
+	label.font_size = 48
+	label.pixel_size = 0.0021
+	label.modulate = Color("#3a1d10")
+	label.outline_size = 0
+	label.position = Vector3(0.12, 0.0, 0.02)
+	ticket.add_child(label)
+	var icon := Treats.make(reels.reward)
+	icon.scale = Vector3.ONE * (0.55 if reels.reward != ReelStops.Reward.TASTER else 0.4)
+	icon.position = Vector3(-TICKET_SIZE.x * 0.5 + 0.17, -0.1, 0.05)
+	ticket.add_child(icon)
+	add_child(ticket)
+	ticket.global_position = machine.to_global(Vector3(TICKET_X, Machine.WINDOW_BOTTOM + Machine.WINDOW.y + 0.12, Machine.FRONT + 0.12))
+	ticket_age = 0
+	ticket.scale = Vector3.ONE * 0.4
+
+
 func _clear_treat() -> void:
 	if treat != null:
 		treat.queue_free()
@@ -256,14 +322,14 @@ func _place_camera() -> void:
 	var tall := get_viewport().get_visible_rect().size.x < get_viewport().get_visible_rect().size.y
 	if cam_position == Vector3.ZERO:
 		if tall:
-			cam_position = Vector3(-0.38, 1.25, 4.3)
+			cam_position = Vector3(-0.38, 0.89, 3.7)
 			cam_look = Vector3(-0.38, 0.56, 0.0)
 			camera.fov = 38.0
 			camera.keep_aspect = Camera3D.KEEP_WIDTH
 		else:
-			cam_position = Vector3(-0.2, 1.15, 6.0)
-			cam_look = Vector3(-0.2, 0.7, 0.0)
-			camera.fov = 34.0
+			cam_position = Vector3(-0.33, 0.81, 4.6)
+			cam_look = Vector3(-0.33, 0.72, 0.0)
+			camera.fov = 31.5
 			camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	camera.global_position = cam_position
 	camera.look_at(cam_look, Vector3.UP)
@@ -300,6 +366,9 @@ func _press() -> void:
 		machine.set_hatch(0.0)
 	reels.stage = stage
 	reels.press(ReelStops.SEEDS[seed_slot], rest_angles)
+	_clear_ticket()
+	if stage >= ReelStops.Stage.PICK:
+		_show_ticket()
 	pressed.emit({"seed": reels.seed_used, "reward": reels.reward, "symbols": reels.symbols.duplicate(), "stage": stage, "teased": reels.teased})
 	for i in 3:
 		stopped[i] = false
@@ -331,6 +400,13 @@ func _physics_process(delta: float) -> void:
 				_start_reveal()
 		Phase.REVEAL:
 			_step_reveal(delta)
+		Phase.DONE:
+			_face_camera(delta)
+			if treat != null:
+				_place_treat()
+	if ticket != null:
+		ticket_age += 1
+		ticket.scale = Vector3.ONE * lerpf(0.4, 1.0, ease(clampf(float(ticket_age) / TICKET_POP_TICKS, 0.0, 1.0), -2.0))
 	_aim_plush()
 	shopper.step(delta)
 	machine.set_button(shopper.press_depth)
@@ -407,7 +483,9 @@ func _aim_plush() -> void:
 			shopper.look_world = machine.wheel_world(watching)
 		Phase.WAIT_REVEAL:
 			shopper.look_world = machine.wheel_world(2)
-		Phase.REVEAL, Phase.DONE:
+		Phase.REVEAL:
+			shopper.look_world = treat.global_position if reveal_time < _lift_at() else camera.global_position
+		Phase.DONE:
 			shopper.look_world = camera.global_position
 
 
@@ -416,29 +494,58 @@ func _start_reveal() -> void:
 	reveal_time = 0.0
 	treat_reward = reels.reward
 	treat = Treats.make(reels.reward)
-	treat.scale = Vector3.ONE * TREAT_SCALE
+	treat.scale = Vector3.ONE * _treat_scale()
 	add_child(treat)
-	_place_treat(0.0)
+	_place_treat()
 	chime_player.play()
-	shopper.enter(Shopper.Pose.DELIGHT if reels.reward == ReelStops.Reward.TASTER else Shopper.Pose.CHEER)
+	shopper.suspense = 0.0
+	shopper.enter(Shopper.Pose.PEER)
 	revealed.emit(reels.reward)
 
 
-func _place_treat(slide: float) -> void:
+func _treat_scale() -> float:
+	return TREAT_SCALE * (TASTER_SCALE if reels.reward == ReelStops.Reward.TASTER else 1.0)
+
+
+## The treat's journey: out of the hatch onto its plate, a rest, then up into the plush's raised paws beside the window.
+func _place_treat() -> void:
+	var slide := clampf((reveal_time - FLAP_SECONDS * 0.6) / SLIDE_SECONDS, 0.0, 1.0)
+	var lift := clampf((reveal_time - _lift_at()) / LIFT_SECONDS, 0.0, 1.0)
 	var from := machine.hatch_world() + Vector3(0.0, -0.1, 0.0)
-	var to := machine.tray_world()
-	var along := ease(slide, -1.8)
-	treat.global_position = from.lerp(to, along)
-	treat.rotation.y = deg_to_rad(PLUSH_TURN * 0.0)
+	var plate := machine.tray_world()
+	var at := from.lerp(plate, ease(slide, -1.8))
+	if lift > 0.0:
+		var held := shopper.to_global(HELD_AT)
+		at = plate.lerp(held, ease(lift, -1.6)) + Vector3(0.0, sin(lift * PI) * 0.12, 0.0)
+	treat.global_position = at
+	treat.scale = Vector3.ONE * lerpf(_treat_scale(), HELD_SCALE * (TASTER_SCALE if reels.reward == ReelStops.Reward.TASTER else 1.0), ease(lift, -1.6))
+
+
+## Once the treat is up the plush turns square to the camera, so its face and its raised paws read from the front.
+func _face_camera(delta: float) -> void:
+	if reveal_time < _lift_at():
+		return
+	var to_camera := camera.global_position - shopper.global_position
+	shopper.rotation.y = lerp_angle(shopper.rotation.y, atan2(to_camera.x, to_camera.z), 1.0 - exp(-delta * 6.0))
+
+
+func _lift_at() -> float:
+	return FLAP_SECONDS + SLIDE_SECONDS + PLATE_HOLD
 
 
 func _step_reveal(delta: float) -> void:
 	var was := reveal_time
 	reveal_time += delta
-	var flap := clampf(reveal_time / FLAP_SECONDS, 0.0, 1.0) if reveal_time < FLAP_SECONDS + SLIDE_SECONDS else 1.0 - clampf((reveal_time - FLAP_SECONDS - SLIDE_SECONDS) / FLAP_SECONDS, 0.0, 1.0)
+	var shut := FLAP_SECONDS + SLIDE_SECONDS
+	var flap := clampf(reveal_time / FLAP_SECONDS, 0.0, 1.0) if reveal_time < shut else 1.0 - clampf((reveal_time - shut) / FLAP_SECONDS, 0.0, 1.0)
 	machine.set_hatch(ease(flap, -1.6))
-	_place_treat(clampf((reveal_time - FLAP_SECONDS * 0.6) / SLIDE_SECONDS, 0.0, 1.0))
-	if was < FLAP_SECONDS + SLIDE_SECONDS and reveal_time >= FLAP_SECONDS + SLIDE_SECONDS:
+	_place_treat()
+	_face_camera(delta)
+	if was < shut and reveal_time >= shut:
 		glints.burst(machine.tray_world() + Vector3(0.0, 0.2, 0.0), 14, 0.9, 0.09)
+	if was < _lift_at() and reveal_time >= _lift_at():
+		shopper.enter(Shopper.Pose.CHEER)
+	if was < _lift_at() + LIFT_SECONDS and reveal_time >= _lift_at() + LIFT_SECONDS:
+		glints.burst(treat.global_position, 12, 0.7, 0.08)
 	if reveal_time >= REVEAL_SECONDS:
 		phase = Phase.DONE

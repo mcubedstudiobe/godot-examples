@@ -1,8 +1,9 @@
 # Stop the wheels one at a time
 
 A cosy sweet shop. In the window sits a daily treat machine: a rounded wooden cabinet with a glass window over three drum wheels,
-painted with a cupcake, a star and a gift box. A plush presses the one big round button, leans in to the glass and watches the
-wheels. When they land, the treat they spell out slides from the little hatch and the plush cheers. Nothing is bet or won: it is a
+painted with a cupcake, a star and a gift box. A plush stands beside the machine, so the wheels are never hidden: it presses the
+one big round button, leans in and watches. When the wheels land, the treat they spell out slides from the little hatch onto a
+plate, and the plush lifts it up and cheers. Nothing is bet or won: it is a
 free treat, and the reveal is all there is.
 
 In the plain version all three wheels stop on the same frame and the treat appears at once. Three steps stretch that reveal into
@@ -14,7 +15,8 @@ something worth watching, and a fourth idea sits underneath them all:
 3. **Tease the finish.** When the first two wheels match, the last wheel keeps spinning and slows gradually, under a tone that
    climbs. It only happens for a matching pair, so the wait always means something.
 4. **Decide early.** The treat is picked on the frame the button is pressed, before any wheel moves. The wheels only act it out.
-   This one is not a switch: every step above relies on it, so it is always on.
+   The logic is always on, because every step above relies on it. Key 4 adds the proof you can see: a ticket above the window
+   that names the treat ("PICKED: CUPCAKE") the moment the button goes down, before any wheel has moved.
 
 The treat never changes with the steps. The same seed gives the same treat at every step; only the wait around it differs.
 
@@ -27,19 +29,20 @@ Everything the scene needs is in this folder: the shop is built in code, and the
 | Key | Action |
 | --- | --- |
 | Space | Press the button. |
-| 0 to 3 | Set the steps and put the shop back: 0 is the plain reveal, 1 adds the offset, 2 the bump, 3 the tease (top-row digits). |
+| 0 to 4 | Set the steps and put the shop back: 0 is the plain reveal, 1 adds the offset, 2 the bump, 3 the tease, 4 the early-pick ticket (top-row digits). |
 | F1 to F8 | Pick which seeded press comes next. |
 | R | Put everything back. |
 | H | Show or hide the guide. |
 
-Press once at step **0**, then at step **3** with the same F-key, to see one pick played both ways. F1 picks a cupcake with a
+Press once at step **0**, then at step **3** or **4** with the same F-key, to see one pick played both ways. F1 picks a cupcake with a
 matching pair (so step 3 teases), and F2 picks a taster plate, which is a mixed set of wheels and gets no tease.
 
 ## The treats
 
 The pick is one weighted draw from a small table: a cupcake, a star cookie, a gift or a taster plate. The first three spell out
 as three matching wheels. The taster plate has no matching row, so its wheels land on three different symbols and the tease never
-plays; the plush gets a small, happy surprise instead of a cheer.
+plays; the plush gets a small, happy surprise instead of a cheer. The treat is presented on a little cake plate at the hatch,
+large enough to read at a glance, and the plush then holds it up beside the window.
 
 ## How it is built
 

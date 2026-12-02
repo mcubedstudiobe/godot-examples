@@ -16,18 +16,20 @@ const FRONT := DEPTH * 0.5
 const DRUM_RADIUS := 0.31
 const DRUM_WIDTH := 0.41
 const DRUM_PITCH := 0.45
-const DRUM_AT := Vector3(0.0, 1.21, 0.0)
+const DRUM_AT := Vector3(0.0, 1.07, 0.0)
 ## The glass and the opening it covers.
 const WINDOW := Vector2(1.4, 0.72)
-const WINDOW_BOTTOM := 0.85
+const WINDOW_BOTTOM := 0.71
 const GLASS_Z := 0.395
 ## The button, and how far it sinks when pressed.
-const BUTTON_AT := Vector3(-0.56, 0.56, FRONT)
+const BUTTON_AT := Vector3(-0.56, 0.42, FRONT)
 const BUTTON_SINK := 0.035
 ## The hatch's opening, and the tray in front of it.
-const HATCH_AT := Vector3(0.02, 0.5, FRONT)
-const HATCH_SIZE := Vector2(0.4, 0.24)
-const TRAY_TOP := 0.33
+const HATCH_AT := Vector3(0.02, 0.4, FRONT)
+const HATCH_SIZE := Vector2(0.4, 0.22)
+const TRAY_TOP := 0.2
+## How high the plate on the tray lifts the treat.
+const PLATE_TOP := 0.1
 
 var drums: Array[Drum] = []
 var button_dome := MeshInstance3D.new()
@@ -41,23 +43,22 @@ func build() -> void:
 	var brass := _brass()
 	# The plinth, the body and the brass ledge under the window.
 	_add(RoundedBox.mesh(Vector3(WIDTH + 0.12, 0.16, 0.92), 0.05, 6), dark, Vector3(0.0, 0.08, 0.0))
-	_add(RoundedBox.mesh(Vector3(WIDTH, 0.7, DEPTH), 0.07), wood, Vector3(0.0, 0.5, 0.0))
-	_add(RoundedBox.mesh(Vector3(WIDTH + 0.04, 0.05, DEPTH + 0.05), 0.02, 4), brass, Vector3(0.0, 0.855, 0.0))
+	_add(RoundedBox.mesh(Vector3(WIDTH, 0.56, DEPTH), 0.07), wood, Vector3(0.0, 0.43, 0.0))
+	_add(RoundedBox.mesh(Vector3(WIDTH + 0.04, 0.05, DEPTH + 0.05), 0.02, 4), brass, Vector3(0.0, 0.715, 0.0))
 	# A panel of lighter wood on the front of the body, with a brass line round it.
 	var panel := StandardMaterial3D.new()
 	panel.albedo_color = Color("#ffc2d4")
 	panel.roughness = 0.3
 	panel.clearcoat_enabled = true
 	panel.clearcoat = 0.5
-	_add(RoundedBox.mesh(Vector3(1.4, 0.5, 0.04), 0.02, 4), panel, Vector3(0.0, 0.5, FRONT - 0.005))
+	_add(RoundedBox.mesh(Vector3(1.4, 0.4, 0.04), 0.02, 4), panel, Vector3(0.0, 0.43, FRONT - 0.005))
 	# The pillars either side of the window and the rail above it.
 	for side in [-1.0, 1.0]:
 		_add(RoundedBox.mesh(Vector3(0.18, WINDOW.y + 0.12, DEPTH), 0.06), wood, Vector3(side * (WINDOW.x * 0.5 + 0.09), WINDOW_BOTTOM + (WINDOW.y + 0.12) * 0.5, 0.0))
 	_add(RoundedBox.mesh(Vector3(WIDTH, 0.14, DEPTH), 0.06), wood, Vector3(0.0, WINDOW_BOTTOM + WINDOW.y + 0.07, 0.0))
-	# The crown: a small block set back, a striped canopy over the window like the shop's own awning.
+	# A striped canopy over the window, like the shop's own awning.
 	var top := WINDOW_BOTTOM + WINDOW.y + 0.14
-	_add(RoundedBox.mesh(Vector3(1.5, 0.3, 0.5), 0.08), wood, Vector3(0.0, top + 0.15, -0.12))
-	_add(_canopy(WIDTH + 0.04, 0.76, 0.3), _striped(Color("#ef5b86"), Color("#fff1e4"), 12.0, 12.0), Vector3(0.0, top + 0.09, 0.0))
+	_add(_canopy(WIDTH + 0.04, 0.6, 0.17), _striped(Color("#ef5b86"), Color("#fff1e4"), 12.0, 12.0), Vector3(0.0, top + 0.0, 0.0))
 	# The window: a dark cream cavity lit from inside, the drums, a brass bezel and the glass.
 	_build_cavity()
 	for i in 3:
@@ -184,6 +185,17 @@ func _build_hatch(brass: Material, dark: Material) -> void:
 	lip.material_override = brass
 	lip.position = Vector3(HATCH_AT.x, TRAY_TOP + 0.005, FRONT + 0.385)
 	add_child(lip)
+	# A little cake-stand plate on the tray: the treat is presented on it, high enough to read from the camera.
+	var plate := MeshInstance3D.new()
+	plate.mesh = Lathe.mesh(PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.13, 0.0), Vector2(0.13, 0.012), Vector2(0.055, 0.035), Vector2(0.055, 0.07), Vector2(0.25, 0.085), Vector2(0.26, 0.1), Vector2(0.0, 0.092)]), 40, true)
+	var china := StandardMaterial3D.new()
+	china.albedo_color = Color("#fff6e8")
+	china.roughness = 0.25
+	china.clearcoat_enabled = true
+	china.clearcoat = 0.6
+	plate.material_override = china
+	plate.position = Vector3(HATCH_AT.x, TRAY_TOP, FRONT + 0.19)
+	add_child(plate)
 
 
 func _add(mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
@@ -262,7 +274,7 @@ func button_world() -> Vector3:
 
 
 func tray_world() -> Vector3:
-	return to_global(Vector3(HATCH_AT.x, TRAY_TOP, FRONT + 0.17))
+	return to_global(Vector3(HATCH_AT.x, TRAY_TOP + PLATE_TOP, FRONT + 0.19))
 
 
 func hatch_world() -> Vector3:

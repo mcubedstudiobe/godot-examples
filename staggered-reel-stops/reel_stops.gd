@@ -13,7 +13,7 @@ extends RefCounted
 
 enum Symbol { CUPCAKE, STAR, GIFT }
 enum Reward { CUPCAKE, STAR, GIFT, TASTER }
-enum Stage { PLAIN, OFFSET, BUMP, TEASE }
+enum Stage { PLAIN, OFFSET, BUMP, TEASE, PICK }
 
 const WHEELS := 3
 ## Six faces round each drum: each of the three symbols twice, so a resting face is flat enough to read and a wheel that goes
@@ -41,7 +41,7 @@ const STAGGER := 0.45
 const DEAD_STOP_SECONDS := 0.05
 const LAND_SECONDS := 0.42
 ## Step two: how far past its symbol a wheel eases, in radians, and the seconds it takes to settle back.
-const OVERSHOOT := 0.3
+const OVERSHOOT := 0.4
 const SETTLE_SECONDS := 0.32
 ## Step three: how long the last wheel keeps spinning at full speed past its usual stop, and how long it then takes to slow to rest.
 ## `TEASE_POWER` shapes the slowdown: the speed falls as (1 - progress) to this power, so a bigger number slows harder at the start.

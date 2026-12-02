@@ -8,9 +8,9 @@ enum Pose { WAIT, PRESS, PEER, BREATH, CHEER, DELIGHT }
 
 const REST_L := Vector3(0.4, 0.52, 0.14)
 const REST_R := Vector3(-0.4, 0.52, 0.14)
-## The paws held up under the chin while it watches, and a little clasped while it holds its breath.
-const CHIN_L := Vector3(0.16, 0.6, 0.42)
-const CHIN_R := Vector3(-0.16, 0.6, 0.42)
+## The paws held up on its cheeks while it watches, and clasped low under its chin while it holds its breath. Never over the mouth.
+const CHIN_L := Vector3(0.52, 0.64, 0.26)
+const CHIN_R := Vector3(-0.52, 0.64, 0.26)
 const POSE_RATE := 11.0
 const FACE_RATE := 15.0
 ## How far the body leans toward the glass while peering, in degrees, and how much more it leans for each second of the tease.
@@ -201,8 +201,8 @@ func _breath() -> void:
 	goal_strain = 0.2 * settle * (0.5 + 0.5 * suspense)
 	goal_wide = 0.65
 	goal_lid = 0.0
-	goal_hand_l = CHIN_L.lerp(Vector3(0.1, 0.66, 0.46), settle)
-	goal_hand_r = CHIN_R.lerp(Vector3(-0.1, 0.66, 0.46), settle)
+	goal_hand_l = CHIN_L.lerp(Vector3(0.14, 0.3, 0.5), settle)
+	goal_hand_r = CHIN_R.lerp(Vector3(-0.14, 0.3, 0.5), settle)
 	goal_mouth = Vector3(0.06, 0.03, 0.0) * settle
 
 
