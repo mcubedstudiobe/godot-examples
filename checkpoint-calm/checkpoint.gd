@@ -112,8 +112,7 @@ func reset() -> void:
 	_restart_music()
 
 
-## The player died or fell back: run it again from the start. The lantern stays as the game left it, so a lit lantern stays lit, but the save is armed again so
-## the next arrival plays the tricks again.
+## The player died or fell back: run it again from the start. A lit lantern stays lit and the save is armed again, so the next arrival plays the tricks again.
 func respawn() -> void:
 	is_saved = false
 	for tween in tweens:
@@ -122,6 +121,7 @@ func respawn() -> void:
 	tweens.clear()
 	calm = 0.0
 	calm_target = 0.0
+	if lit: _set_lantern(LANTERN_GLOW)  # a burst cut short by the respawn would leave the lantern part way up
 	hud.hide_saved()
 	AudioServer.set_bus_volume_db(action_bus, 0.0)
 	AudioServer.set_bus_mute(action_bus, false)
