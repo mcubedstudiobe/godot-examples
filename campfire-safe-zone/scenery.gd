@@ -22,13 +22,13 @@ const FACE_CAMERA := 0.55
 const SEAT_CAMPER := 0.45
 const SEAT_TRAVELLER := -0.7
 ## Where the traveller starts, out in the fog, and where the trail from there reaches the camp.
-const TRAVELLER_START := Vector3(-3.6, 0.0, -1.7)
-const TRAIL_END := Vector3(-1.6, 0.0, -1.2)
+const TRAVELLER_START := Vector3(-2.3, 0.0, -5.8)
+const TRAIL_END := Vector3(-1.8, 0.0, -0.9)
 ## The pines stand in rings round the fire, near ones far apart and far ones close together, so that the fog thickens tree by tree as the eye
 ## goes out. A few slim young pines stand just inside the firelight's reach, where the air is clear.
-const TREE_RINGS := [4.3, 6.0, 8.0, 10.5, 13.5, 17.0, 22.0, 28.0]
+const TREE_RINGS := [6.2, 7.8, 9.8, 12.2, 15.0, 19.0, 24.0, 30.0]
 const YOUNG_PINES := [-35.0, -65.0, 15.0]
-const YOUNG_PINE_AT := 2.75
+const YOUNG_PINE_AT := 4.3
 
 var rng := RandomNumberGenerator.new()
 ## What the lesson drives: the flame particles' colour (so the flames follow the firelight) and the burning logs' glow.
@@ -176,7 +176,7 @@ func _bushes() -> void:
 	rock.set_shader_parameter(&"base", Color(0.2, 0.21, 0.24))
 	for i in 18:
 		var angle := rng.randf() * TAU
-		var radius := rng.randf_range(2.8, 4.6)
+		var radius := rng.randf_range(3.4, 5.6)
 		var p := FIRE_AT + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
 		if p.z > 1.8 or _near_trail(p):
 			continue
@@ -194,7 +194,7 @@ func _bushes() -> void:
 		add_child(bush)
 	for i in 7:
 		var angle := rng.randf() * TAU
-		var radius := rng.randf_range(2.6, 5.5)
+		var radius := rng.randf_range(3.6, 6.2)
 		var p := FIRE_AT + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
 		if p.z > 1.8 or _near_trail(p):
 			continue

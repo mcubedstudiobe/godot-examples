@@ -5,7 +5,7 @@ A plush warms its paws on a log beside a campfire in a night forest, ringed by p
 look and sound alike. Four layers each add one thing to the one before, and together they make the camp feel like the one safe place:
 
 1. **Temperature.** The moon, a `DirectionalLight3D`, turns pale blue and the fire's `OmniLight3D` is the one orange light, so the eye goes straight to it.
-2. **Clear air.** `Environment` volumetric fog and a drifting mist fill the forest, lit pale blue by the moon (the moon light's `light_volumetric_fog_energy`), so each pine fades into the haze a little more than the one nearer. Then a `FogVolume` with a negative density, as wide as the fire light's reach, opens a clear dome round the camp: crisp inside, a wall of fog outside.
+2. **Clear air.** `Environment` volumetric fog and a drifting mist fill the forest, lit pale blue by the moon (the moon light's `light_volumetric_fog_energy`), so each pine fades into the haze a little more than the one nearer. Then a `FogVolume` with a negative density, as wide as the fire light's reach, opens a clear dome round the camp: crisp inside, a wall of fog outside. The fire light's range, the fog volume and the Area3D all share one size.
 3. **Flicker.** The fire light's energy is its base energy times one plus a little seeded `FastNoiseLite` noise, so the shadows breathe.
 4. **Sound.** An `Area3D` as wide as the fire light's reach crossfades the sound as the traveller crosses its edge: only wind outside, a crackle and a soft melody inside.
 
@@ -16,10 +16,10 @@ folder: the forest is built in code, and the sounds are public-domain recordings
 
 | Key | Action |
 | --- | --- |
-| W A S D, or the arrow keys | Walk the traveller. It starts out in the fog at the left, and the walk is the same whichever way the camera looks. |
+| W A S D, or the arrow keys | Walk the traveller. It starts out in the fog behind the camp, to the left, and the walk is the same whichever way the camera looks. |
 | Space (or E) | Sit on the log, when you are by the fire. |
 | 0 to 4 | Pick a stage: the plain version, then each layer added on top of the one before. A layer eases in over `BLEND_SECONDS`. |
-| C | Swap the shot: wide (the camp and the ring of pines) or tight (the two plushes at the fire). The camera glides between them. |
+| C | Swap the shot: wide (from the edge of the clear air, across the camp to the fog wall) or tight (the two plushes at the fire). The camera glides between them. |
 | R | Start again at the current stage. |
 | H | Show or hide the guide. |
 

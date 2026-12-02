@@ -14,13 +14,13 @@ const STAGE_NAMES := [
 	"layer 3: the fire light's energy wobbles with noise, so the shadows breathe",
 	"layer 4: an Area3D crossfades the wind outside into a crackle and a soft melody inside",
 ]
-## The cameras. A "wide" shot takes in the camp and the ring of pines round it, so the fog wall and the clear air inside it show; a "tight"
+## The cameras. A "wide" shot stands inside the clear air, low and just in from its edge, and looks across the fire to the forest, so the camp is crisp and the fog wall starts behind it; a "tight"
 ## shot comes in on the two plushes at the fire. Each has a set-up for a tall window (the Short) and one for a wide window (X); `fov` is the
 ## horizontal field of view when the window is tall and the vertical one when it is wide. C swaps the shot.
 const RIGS := {
-	"tall_wide": {"position": Vector3(0.1, 4.6, 7.4), "look": Vector3(-0.1, 0.3, -1.0), "fov": 42.0, "keep_width": true},
+	"tall_wide": {"position": Vector3(0.45, 1.25, 4.3), "look": Vector3(-0.35, 0.75, -1.0), "fov": 38.0, "keep_width": true},
 	"tall_tight": {"position": Vector3(-0.6, 1.2, 3.3), "look": Vector3(-0.7, 0.4, -0.3), "fov": 39.0, "keep_width": true},
-	"wide_wide": {"position": Vector3(0.1, 4.8, 7.8), "look": Vector3(-0.1, 0.3, -1.0), "fov": 38.0, "keep_width": false},
+	"wide_wide": {"position": Vector3(0.45, 1.3, 4.3), "look": Vector3(-0.6, 0.8, -1.2), "fov": 42.0, "keep_width": false},
 	"wide_tight": {"position": Vector3(-0.5, 1.25, 4.4), "look": Vector3(-0.65, 0.45, -0.3), "fov": 30.0, "keep_width": false},
 }
 ## How fast the camera glides from one shot to the other, per second.

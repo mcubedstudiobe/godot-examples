@@ -6,7 +6,7 @@ extends CharacterBody3D
 
 enum State { FREE, SITTING, SEATED }
 
-const SPEED := 1.05
+const SPEED := 1.3
 const ACCELERATION := 6.0
 const TURN_RATE := 8.0
 ## How close to the seat it has to be to sit, and how long it takes to settle on the log.

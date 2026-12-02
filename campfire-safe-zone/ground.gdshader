@@ -30,7 +30,7 @@ void fragment() {
 	vec3 col = mix(moss * 0.7, moss * 1.5, broad);
 	col = mix(col, needles * 0.55, smoothstep(0.55, 0.8, fbm(p * 1.1 + 9.0)) * 0.6);
 	col += needles * 0.18 * dots(p * 5.0, 0.28);
-	float trodden = smoothstep(3.3, 0.9, distance(p, camp_at.xz));
+	float trodden = smoothstep(4.6, 1.2, distance(p, camp_at.xz));
 	float trail = smoothstep(0.75, 0.2, segment_distance(p, trail_from.xz + vec2(sin(p.y * 0.9) * 0.25, 0.0), trail_to.xz));
 	col = mix(col, earth * (0.7 + 0.6 * fine), clamp(trodden * 0.85 + trail * 0.7, 0.0, 1.0));
 	col *= 0.82 + 0.36 * fine;

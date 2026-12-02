@@ -23,13 +23,13 @@ const FILL := 0.7
 const MOON_DIRECTION := Vector3(-0.55, 0.55, 0.65)
 # ---- layer 2: clear air ----
 ## The firelight reaches this far, in metres. The clearing's fog volume and the Area3D are the same size.
-const FIRE_RANGE := 3.0
+const FIRE_RANGE := 5.0
 const FIRE_HEIGHT := 0.6
-const FOG_DENSITY := 0.07
+const FOG_DENSITY := 0.042
 const MIST_DENSITY := 0.28
 ## A thin ordinary fog on top, so the far end of the forest fades into the haze instead of ending in a line.
 const FAR_FOG_DENSITY := 0.012
-const FOG_COLOUR := Color("#6f8fd8")
+const FOG_COLOUR := Color("#b2bbc9")
 ## The clearing's density: negative, and stronger than all the fog it has to cancel. How soft its edge is, and how long after the layer
 ## turns on it opens (so the fog fills the forest first, then the air clears).
 const CLEAR_DENSITY := -3.0
@@ -191,14 +191,14 @@ func _make_lights() -> void:
 	moon.basis = Basis.looking_at(-MOON_DIRECTION.normalized())
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 26.0
-	moon.light_volumetric_fog_energy = 5.0
+	moon.light_volumetric_fog_energy = 3.6
 	add_child(moon)
 	fire.position = Scenery.FIRE_AT + Vector3(0.0, FIRE_HEIGHT, 0.0)
 	fire.omni_range = FIRE_RANGE
-	fire.omni_attenuation = 1.3
+	fire.omni_attenuation = 2.4
 	fire.shadow_enabled = true
 	fire.shadow_blur = 1.4
-	fire.light_volumetric_fog_energy = 1.0
+	fire.light_volumetric_fog_energy = 0.5
 	add_child(fire)
 
 
@@ -207,11 +207,11 @@ func _make_fog() -> void:
 	environment.volumetric_fog_density = 0.0
 	environment.volumetric_fog_albedo = FOG_COLOUR
 	environment.volumetric_fog_emission = Color.BLACK
-	environment.volumetric_fog_anisotropy = 0.5
+	environment.volumetric_fog_anisotropy = 0.0
 	environment.volumetric_fog_length = 30.0
-	environment.volumetric_fog_ambient_inject = 0.35
+	environment.volumetric_fog_ambient_inject = 0.12
 	environment.fog_enabled = true
-	environment.fog_light_color = Color("#0c1633")
+	environment.fog_light_color = Color("#161c2b")
 	environment.fog_sky_affect = 0.0
 	environment.fog_density = 0.0
 	mist_material.shader = load("res://mist.gdshader")
