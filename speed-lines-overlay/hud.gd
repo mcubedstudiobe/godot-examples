@@ -6,6 +6,8 @@ extends CanvasLayer
 const GAUGE_AT_TALL := Vector2(12.0, 520.0)
 const GAUGE_AT_WIDE := Vector2(12.0, 150.0)
 const GAUGE_SIZE := Vector2(118.0, 26.0)
+## The gap kept between the gauge and the bottom of the canvas.
+const GAUGE_MARGIN := 12.0
 
 var skater: Skater
 var lines: SpeedLines
@@ -40,6 +42,8 @@ func _draw_hud() -> void:
 		return
 	var size := get_viewport().get_visible_rect().size
 	var at := GAUGE_AT_TALL if size.y > size.x else GAUGE_AT_WIDE
+	# A window that is only a little taller than wide has a short canvas: keep the whole gauge on it.
+	at.y = minf(at.y, size.y - GAUGE_SIZE.y - 14.0 - GAUGE_MARGIN)
 	var share := clampf(skater.speed / Skater.TOP_SPEED, 0.0, 1.0)
 	canvas.draw_style_box(back, Rect2(at, Vector2(GAUGE_SIZE.x, GAUGE_SIZE.y + 14.0)))
 	var font := ThemeDB.fallback_font

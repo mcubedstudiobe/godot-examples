@@ -45,6 +45,8 @@ var body_px := 0.0
 func _ready() -> void:
 	# Under the HUD: a layer below the HUD's.
 	layer = 1
+	# After Main has moved the camera this frame (it runs at priority 10), so the projection below and the rendered frame use the same camera.
+	process_priority = 20
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rect.material = material
 	material.shader = SHADER
