@@ -17,15 +17,18 @@ const STAGE_NAMES := [
 ## The camera, once for a tall window (a phone) and once for a wide one. `fov` is the horizontal field of view when the window is tall and the
 ## vertical one when it is wide. The camera looks up past the plushes at the sky.
 const RIGS := {
-	"tall": {"position": Vector3(0.3, 0.3, 3.7), "look": Vector3(0.3, 2.2, -6.0), "fov": 50.0, "keep_width": true},
-	"wide": {"position": Vector3(0.3, 0.33, 3.7), "look": Vector3(0.3, 2.05, -6.0), "fov": 50.0, "keep_width": false},
+	"tall": {"position": Vector3(0.55, 0.4, 3.4), "look": Vector3(0.55, 4.1, -6.0), "fov": 50.0, "keep_width": true},
+	"wide": {"position": Vector3(0.55, 0.4, 3.4), "look": Vector3(0.55, 4.4, -6.0), "fov": 50.0, "keep_width": false},
 }
-## Where the plushes stand, and where the counter sits, as a fraction of each window shape.
+## Where the plushes stand, and where the scene-tree panel sits (its top left), as a fraction of each window shape.
 const LIGHTER_AT := Vector3(0.4, 0.0, 0.0)
 const WATCHER_AT := Vector3(1.32, 0.0, -0.12)
-const HUD_AT := {"tall": Vector2(0.5, 0.81), "wide": Vector2(0.86, 0.6)}
-## The counter is drawn on the same small base canvas in every window, so a wide window magnifies it more: scale it back.
-const HUD_SIZE := {"tall": 1.0, "wide": 0.75}
+const HUD_AT := {"tall": Vector2(0.7, 0.205), "wide": Vector2(0.8, 0.13)}
+## The panel is drawn on the same small base canvas in every window, so a wide window magnifies it more: scale it back.
+const HUD_SIZE := {"tall": 1.05, "wide": 0.72}
+## Which way each plush turns, in degrees: a three-quarter view toward the row of bottles, both tipped up at the sky.
+const LIGHTER_TURN := -24.0
+const WATCHER_TURN := -24.0
 ## How long to wait, in real time, between silencing the sounds and quitting.
 const CLOSE_WAIT_MSEC := 300
 
@@ -54,9 +57,11 @@ func _ready() -> void:
 	_lights()
 	lighter = preload("res://lighter.tscn").instantiate()
 	lighter.position = LIGHTER_AT
+	lighter.rotation_degrees.y = LIGHTER_TURN
 	add_child(lighter)
 	watcher = preload("res://watcher.tscn").instantiate()
 	watcher.position = WATCHER_AT
+	watcher.rotation_degrees.y = WATCHER_TURN
 	add_child(watcher)
 	var size := get_viewport().get_visible_rect().size
 	rig = "wide" if size.x >= size.y else "tall"
@@ -65,6 +70,7 @@ func _ready() -> void:
 	launcher.wide = rig == "wide"
 	add_child(launcher)
 	launcher.build()
+	launcher.rocket_lifted.connect(watcher.brace)
 	launcher.rocket_exploded.connect(func(_at: Vector3) -> void: watcher.bang())
 	add_child(hud)
 	add_child(camera)
@@ -181,4 +187,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	lighter.step(delta)
+	watcher.hear(_bang_ringing())
 	watcher.step(delta)
+
+
+## Whether any bang is still sounding.
+func _bang_ringing() -> bool:
+	for node in get_tree().get_nodes_in_group(&"firework_effect"):
+		var bang := node as AudioStreamPlayer3D
+		if bang != null and bang.playing:
+			return true
+	return false

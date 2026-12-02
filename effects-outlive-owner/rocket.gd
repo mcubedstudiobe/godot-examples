@@ -53,6 +53,7 @@ func _ready() -> void:
 
 ## Light the fuse: the rocket lifts off and flies for FUSE_TIME.
 func ignite() -> void:
+	add_to_group(&"rocket")
 	start_at = global_position
 	flying = true
 	age = 0.0

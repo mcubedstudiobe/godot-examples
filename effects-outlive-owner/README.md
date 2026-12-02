@@ -1,7 +1,7 @@
 # Effects that outlive their owner
 
-A plush in a party hat lights rockets standing in a row of bottles on a city rooftop on New Year's Eve, and a second plush watches with its paws over
-its ears and flinches at every bang. Each rocket is a node with three children: a looping spark trail (`GPUParticles3D`), a one-shot burst
+A plush in a party hat lights rockets standing in a row of bottles on a city rooftop on New Year's Eve, and a second plush watches, puts its paws over
+its ears as each rocket lifts off, flinches at the bang and cheers if the bang rings out. The camera sits low and looks up, so the bursts fill the sky. Each rocket is a node with three children: a looping spark trail (`GPUParticles3D`), a one-shot burst
 (`GPUParticles3D`) and a bang (`AudioStreamPlayer3D`). The plain version (stage 0) frees the rocket the moment it explodes. A freed node takes its
 children with it, so the burst vanishes in mid-air after a quarter of a second, the trail blinks out and the bang is cut off. Three steps each add one
 fix on top of the ones before:
@@ -12,8 +12,9 @@ fix on top of the ones before:
 3. **Clean up.** The burst and the bang both emit `finished`, so free each on it. The trail never does, because it is not a one-shot emitter, so free it
    after one particle lifetime.
 
-The little counter at the foot of the screen shows what step 3 is for: it counts the effect nodes living in the level that no rocket owns. With step 1
-alone it climbs by three for every rocket and never comes down; with step 3 it falls back to zero.
+The small scene-tree panel shows what step 3 is for. It lists each lit rocket with its Trail, Burst and Bang under it, and, once they are reparented, each
+effect on its own under the level. A line fades out at the moment its node is freed: with the plain version the rocket and its three effects all fade
+together, mid-sound; with step 1 the effects' lines stay for ever; with step 3 each one fades when it has finished.
 
 ## Run it
 
@@ -52,8 +53,8 @@ fading live particles through a draw-material uniform, keeping process materials
 | The effects | [effects.gd](effects.gd) builds the trail, the burst, the bang player and the rocket's body: soft additive sprites with a seeded start, so a run repeats exactly. |
 | The row | [launcher.gd](launcher.gd): the bottles, a rocket in each, the order of a launch and where each burst goes. |
 | The scene | [main.gd](main.gd) is the root: the camera (a tall window and a wide one), the sky, the lights, the keys. [rooftop.gd](rooftop.gd) builds the deck, the parapet, the skyline, the water tanks, the fairy lights and the confetti. |
-| The plushes | [lighter.gd](lighter.gd) (a party hat and a sparkler) and [watcher.gd](watcher.gd) (a scarf, paws over its ears); [plush.gd](plush.gd) and [plush_motion.gd](plush_motion.gd) pose them. |
-| The counter | [hud.gd](hud.gd): drawn on a 480 x 270 base canvas so it stays big on a phone. |
+| The plushes | [lighter.gd](lighter.gd) (a party hat and a sparkler) and [watcher.gd](watcher.gd) (a scarf, paws over its ears, then a cheer); [plush.gd](plush.gd) and [plush_motion.gd](plush_motion.gd) pose them. |
+| The scene-tree panel | [hud.gd](hud.gd): drawn on a 480 x 270 base canvas so it stays big on a phone. |
 
 The plush character is Godot Plush Character by Tibo (MIT), kept with its licence in [plush/](plush/license.md). The sounds are listed in
 [sounds/CREDITS.md](sounds/CREDITS.md).

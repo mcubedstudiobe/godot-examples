@@ -8,6 +8,8 @@ extends Plush
 ## grips it (`grip`) and which way it points (`shaft`), the way the miner's pick is in block-mining-progress.
 
 const SCALE := 0.9
+## How far its face tips up at the sky, in degrees.
+const LOOK_UP := -20.0
 ## How far a paw's centre is past its wrist, and how long the sparkler is from the grip to its lit tip.
 const PAW_REACH := 0.07
 const SPARKLER_LENGTH := 0.5
@@ -106,7 +108,7 @@ func step(delta: float) -> void:
 	var forward := sin(hop * PI)
 	motion.shift = Vector3(0.0, 0.05 * forward, 0.0)
 	motion.lean = lerpf(motion.lean, 7.0 * reach - 2.0 * cheer, k)
-	motion.pitch = lerpf(motion.pitch, -3.0 * cheer, k)
+	motion.pitch = lerpf(motion.pitch, LOOK_UP - 5.0 * cheer, k)
 	motion.tilt = lerpf(motion.tilt, 2.5 * reach, k)
 	motion.wide = lerpf(motion.wide, 0.25 + 0.35 * cheer, k)
 	# The other paw rests at its side, swaying a little with the breath.

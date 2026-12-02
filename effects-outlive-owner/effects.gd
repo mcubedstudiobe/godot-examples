@@ -6,15 +6,16 @@ extends RefCounted
 const BANG_STREAM := preload("res://sounds/bang.wav")
 ## How loud the bang is, in decibels (the video's mix sets the final level).
 const BANG_DB := 0.0
-## How many stars a burst throws, how fast they leave, and how hard the air slows them (metres per second, and per second squared).
-const BURST_AMOUNT := 280
-const BURST_SPEED := 5.6
-const BURST_SPEED_SPREAD := 0.9
-const BURST_DRAG := 5.8
+## How many stars a burst throws, how fast they leave, and how hard the air slows them (metres per second, and per second squared). A star stops
+## after speed / drag seconds, about 0.8 s, some 3 m from where it started.
+const BURST_AMOUNT := 650
+const BURST_SPEED := 7.5
+const BURST_SPEED_SPREAD := 0.8
+const BURST_DRAG := 9.4
 ## 0 lets every star leave together, 1 spreads them over the whole lifetime. A one-shot burst finishes `lifetime * (2 - explosiveness)`
 ## seconds after it starts.
 const BURST_EXPLOSIVENESS := 0.85
-const TRAIL_AMOUNT := 90
+const TRAIL_AMOUNT := 160
 ## Each palette is a star's colour at three moments of its life: white-hot, its own colour, and a dim ember. The values are above 1 so they glow.
 const PALETTES := [
 	[Color(2.0, 1.6, 0.8), Color(1.5, 0.85, 0.16), Color(0.6, 0.22, 0.03)],
@@ -84,17 +85,17 @@ static func make_trail(lifetime: float, seed: int) -> GPUParticles3D:
 	material.emission_sphere_radius = 0.03
 	material.direction = Vector3.DOWN
 	material.spread = 45.0
-	material.initial_velocity_min = 0.6
-	material.initial_velocity_max = 1.9
-	material.gravity = Vector3(0.0, -2.6, 0.0)
+	material.initial_velocity_min = 0.8
+	material.initial_velocity_max = 2.4
+	material.gravity = Vector3(0.0, -3.2, 0.0)
 	material.damping_min = 0.4
 	material.damping_max = 0.9
 	material.scale_min = 0.7
 	material.scale_max = 1.2
 	material.scale_curve = _curve([Vector2(0.0, 1.0), Vector2(0.45, 0.6), Vector2(1.0, 0.0)])
-	material.color_ramp = _ramp([Color(3.0, 2.4, 1.3), Color(1.7, 0.85, 0.2), Color(0.55, 0.16, 0.03)], [0.0, 0.4, 1.0])
+	material.color_ramp = _ramp([Color(4.0, 3.2, 1.8), Color(2.4, 1.2, 0.3), Color(0.8, 0.22, 0.04)], [0.0, 0.4, 1.0])
 	var mesh := QuadMesh.new()
-	mesh.size = Vector2(0.3, 0.3)
+	mesh.size = Vector2(0.55, 0.55)
 	mesh.material = spark_material(true)
 	var trail := GPUParticles3D.new()
 	trail.name = "Trail"
@@ -132,7 +133,7 @@ static func make_burst(lifetime: float, palette: int, seed: int) -> GPUParticles
 	material.scale_curve = _curve([Vector2(0.0, 0.55), Vector2(0.12, 1.0), Vector2(0.7, 0.8), Vector2(1.0, 0.0)])
 	material.color_ramp = _ramp([colours[0], colours[1], colours[1], colours[2]], [0.0, 0.18, 0.62, 1.0])
 	var mesh := QuadMesh.new()
-	mesh.size = Vector2(0.4, 0.4)
+	mesh.size = Vector2(0.34, 0.34)
 	mesh.material = spark_material(true)
 	var burst := GPUParticles3D.new()
 	burst.name = "Burst"
