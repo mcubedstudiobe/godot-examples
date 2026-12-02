@@ -16,16 +16,19 @@ const LOG_LENGTH := 3.0
 const LOG_RADIUS := 0.27
 ## Where the camera stands (the tall cut's), and how far a seated plush turns its face from the fire towards it, 0 to 1, so both its eyes
 ## show while its paws still point at the fire.
-const CAMERA_AT := Vector3(-0.3, 1.1, 4.0)
+const CAMERA_AT := Vector3(-0.6, 1.2, 3.3)
 const FACE_CAMERA := 0.55
 ## The two seats, as distances along the log from its middle: the camper's, and the one the traveller takes.
-const SEAT_CAMPER := -0.45
-const SEAT_TRAVELLER := 0.5
+const SEAT_CAMPER := 0.45
+const SEAT_TRAVELLER := -0.7
 ## Where the traveller starts, out in the fog, and where the trail from there reaches the camp.
-const TRAVELLER_START := Vector3(1.3, 0.0, -3.6)
-const TRAIL_END := Vector3(-0.6, 0.0, -1.8)
-const TREE_COUNT := 130
-const TREE_RING := Vector2(5.6, 30.0)
+const TRAVELLER_START := Vector3(-3.6, 0.0, -1.7)
+const TRAIL_END := Vector3(-1.6, 0.0, -1.2)
+## The pines stand in rings round the fire, near ones far apart and far ones close together, so that the fog thickens tree by tree as the eye
+## goes out. A few slim young pines stand just inside the firelight's reach, where the air is clear.
+const TREE_RINGS := [4.3, 6.0, 8.0, 10.5, 13.5, 17.0, 22.0, 28.0]
+const YOUNG_PINES := [-35.0, -65.0, 15.0]
+const YOUNG_PINE_AT := 2.75
 
 var rng := RandomNumberGenerator.new()
 ## What the lesson drives: the flame particles' colour (so the flames follow the firelight) and the burning logs' glow.
@@ -118,44 +121,52 @@ func _trees() -> void:
 	var variants: Array[ArrayMesh] = []
 	for v in 4:
 		variants.append(_pine_mesh(rng.randf_range(6.5, 10.5), rng.randf_range(1.3, 1.9), 5 + v % 3))
+	for degrees: float in YOUNG_PINES:
+		var a := deg_to_rad(degrees)
+		_pine(FIRE_AT + Vector3(cos(a), 0.0, sin(a)) * YOUNG_PINE_AT, rng.randf() * TAU, 0.5, variants[rng.randi() % variants.size()], needles, bark)
 	var placed: Array[Vector3] = []
-	var tries := 0
-	while placed.size() < TREE_COUNT and tries < 4000:
-		tries += 1
+	for ring: float in TREE_RINGS:
+		var gap := 2.6 + ring * 0.1
+		var step := gap / ring
 		var angle := rng.randf() * TAU
-		var radius := rng.randf_range(TREE_RING.x, TREE_RING.y)
-		var p := FIRE_AT + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
-		if p.z > 2.5 or _near_trail(p):
-			continue
-		var too_close := false
-		for q in placed:
-			if q.distance_to(p) < 2.1:
-				too_close = true
-				break
-		if too_close:
-			continue
-		placed.append(p)
-		var tree := Node3D.new()
-		tree.position = p
-		tree.rotation.y = rng.randf() * TAU
-		var scale_by := rng.randf_range(0.85, 1.25)
-		tree.scale = Vector3(scale_by, scale_by * rng.randf_range(0.95, 1.2), scale_by)
-		var canopy := MeshInstance3D.new()
-		canopy.mesh = variants[rng.randi() % variants.size()]
-		canopy.material_override = needles
-		tree.add_child(canopy)
-		var trunk := MeshInstance3D.new()
-		var cylinder := CylinderMesh.new()
-		cylinder.height = 6.5
-		cylinder.top_radius = 0.07
-		cylinder.bottom_radius = 0.25
-		cylinder.radial_segments = 9
-		cylinder.rings = 1
-		trunk.mesh = cylinder
-		trunk.position = Vector3(0.0, 3.25, 0.0)
-		trunk.material_override = bark
-		tree.add_child(trunk)
-		add_child(tree)
+		while angle < TAU + 0.0:
+			angle += step * rng.randf_range(0.8, 1.2)
+			var radius := ring + rng.randf_range(-0.5, 0.5)
+			var p := FIRE_AT + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+			if p.z > 2.5 or _near_trail(p):
+				continue
+			var too_close := false
+			for q in placed:
+				if q.distance_to(p) < 2.3:
+					too_close = true
+					break
+			if too_close:
+				continue
+			placed.append(p)
+			_pine(p, rng.randf() * TAU, rng.randf_range(0.85, 1.25), variants[rng.randi() % variants.size()], needles, bark)
+
+
+func _pine(at: Vector3, turn: float, size: float, canopy_mesh: ArrayMesh, needles: Material, bark: Material) -> void:
+	var tree := Node3D.new()
+	tree.position = at
+	tree.rotation.y = turn
+	tree.scale = Vector3(size, size * rng.randf_range(0.95, 1.2), size)
+	var canopy := MeshInstance3D.new()
+	canopy.mesh = canopy_mesh
+	canopy.material_override = needles
+	tree.add_child(canopy)
+	var trunk := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.height = 6.5
+	cylinder.top_radius = 0.07
+	cylinder.bottom_radius = 0.25
+	cylinder.radial_segments = 9
+	cylinder.rings = 1
+	trunk.mesh = cylinder
+	trunk.position = Vector3(0.0, 3.25, 0.0)
+	trunk.material_override = bark
+	tree.add_child(trunk)
+	add_child(tree)
 
 
 ## Low bushes and a few boulders round the camp's edge, so the clearing has an edge to it and the fog has something to wrap.

@@ -32,6 +32,7 @@ func _dress() -> void:
 	scale = Vector3.ONE * SCALE
 	tint.set_shader_parameter(&"rim_colour", Vector3(0.7, 0.85, 1.0))
 	tint.set_shader_parameter(&"glow_scale", 0.25)
+	tint.set_shader_parameter(&"rim_strength", 0.35)
 	motion.arm_stretch = 1.6
 	player.get_animation(&"walk").loop_mode = Animation.LOOP_LINEAR
 	skeleton.add_child(sit)

@@ -26,6 +26,7 @@ func _dress() -> void:
 	tint.set_shader_parameter(&"outfit", 1)
 	tint.set_shader_parameter(&"rim_colour", Vector3(1.0, 0.7, 0.4))
 	tint.set_shader_parameter(&"glow_scale", 0.25)
+	tint.set_shader_parameter(&"rim_strength", 0.35)
 	motion.arm_stretch = 1.6
 	motion.elbow_l = Vector3(0.6, -1.0, 0.1)
 	motion.elbow_r = Vector3(-0.6, -1.0, 0.1)

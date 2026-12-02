@@ -61,3 +61,14 @@ environment/defaults/default_clear_color=Color(0.01, 0.015, 0.03, 1)
 [editor]
 
 movie_writer/mjpeg_quality=0.95
+
+[shader_globals]
+
+fire_pos={
+"type": "vec3",
+"value": Vector3(0.25, 0.6, 0.35)
+}
+fire_fill={
+"type": "float",
+"value": 0.0
+}

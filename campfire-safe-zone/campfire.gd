@@ -15,23 +15,25 @@ const MOON_COLOUR := Color("#86adff")
 const FIRE_COLOUR := Color("#ff8a2e")
 const AMBIENT_COLOUR := Color("#2c3f86")
 const PLAIN_MOON_ENERGY := 1.5
-const MOON_ENERGY := 1.3
+const MOON_ENERGY := 1.8
 const PLAIN_FIRE_ENERGY := 1.2
 const FIRE_ENERGY := 3.4
-const MOON_DIRECTION := Vector3(-0.6, 0.55, 0.5)
+## How much warm fill the fire gives the plushes (their shader adds it to the light on them, so a face turned from the flames still reads).
+const FILL := 0.7
+const MOON_DIRECTION := Vector3(-0.55, 0.55, 0.65)
 # ---- layer 2: clear air ----
 ## The firelight reaches this far, in metres. The clearing's fog volume and the Area3D are the same size.
 const FIRE_RANGE := 3.0
 const FIRE_HEIGHT := 0.6
-const FOG_DENSITY := 0.16
-const MIST_DENSITY := 0.5
+const FOG_DENSITY := 0.07
+const MIST_DENSITY := 0.28
 ## A thin ordinary fog on top, so the far end of the forest fades into the haze instead of ending in a line.
 const FAR_FOG_DENSITY := 0.012
-const FOG_COLOUR := Color("#566fa8")
+const FOG_COLOUR := Color("#6f8fd8")
 ## The clearing's density: negative, and stronger than all the fog it has to cancel. How soft its edge is, and how long after the layer
 ## turns on it opens (so the fog fills the forest first, then the air clears).
 const CLEAR_DENSITY := -3.0
-const CLEAR_EDGE := 0.28
+const CLEAR_EDGE := 0.14
 const CLEAR_DELAY_SECONDS := 2.2
 const CLEAR_SECONDS := 1.6
 # ---- layer 3: flicker ----
@@ -75,6 +77,7 @@ var camp_amount := 0.0
 
 
 func _ready() -> void:
+	RenderingServer.global_shader_parameter_set(&"fire_pos", Scenery.FIRE_AT + Vector3(0.0, FIRE_HEIGHT, 0.0))
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_make_sky()
 	_make_lights()
@@ -124,7 +127,7 @@ func _temperature(t: float) -> void:
 	moon.light_color = PLAIN_COLOUR.lerp(MOON_COLOUR, t)
 	moon.light_energy = lerpf(PLAIN_MOON_ENERGY, MOON_ENERGY, t)
 	environment.ambient_light_color = PLAIN_COLOUR.lerp(AMBIENT_COLOUR, t)
-	environment.ambient_light_energy = lerpf(0.5, 0.5, t)
+	environment.ambient_light_energy = lerpf(0.5, 0.9, t)
 	fire.light_color = PLAIN_COLOUR.lerp(FIRE_COLOUR, t)
 	base_energy = lerpf(PLAIN_FIRE_ENERGY, FIRE_ENERGY, t)
 	sky_material.set_shader_parameter(&"moon_colour", Color(0.78, 0.8, 0.84).lerp(Color(0.62, 0.78, 1.0), t))
@@ -150,6 +153,7 @@ func _flicker(t: float) -> void:
 	var wobble := noise.get_noise_1d(clock * FLICKER_SPEED)
 	fire.light_energy = base_energy * (1.0 + FLICKER_DEPTH * t * wobble)
 	scenery.set_flame_level(fire.light_energy / base_energy)
+	RenderingServer.global_shader_parameter_set(&"fire_fill", FILL * layers[0] * fire.light_energy / FIRE_ENERGY)
 
 
 # ---- layer 4 ----
@@ -187,7 +191,7 @@ func _make_lights() -> void:
 	moon.basis = Basis.looking_at(-MOON_DIRECTION.normalized())
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 26.0
-	moon.light_volumetric_fog_energy = 1.8
+	moon.light_volumetric_fog_energy = 5.0
 	add_child(moon)
 	fire.position = Scenery.FIRE_AT + Vector3(0.0, FIRE_HEIGHT, 0.0)
 	fire.omni_range = FIRE_RANGE
@@ -203,9 +207,9 @@ func _make_fog() -> void:
 	environment.volumetric_fog_density = 0.0
 	environment.volumetric_fog_albedo = FOG_COLOUR
 	environment.volumetric_fog_emission = Color.BLACK
-	environment.volumetric_fog_anisotropy = 0.3
+	environment.volumetric_fog_anisotropy = 0.5
 	environment.volumetric_fog_length = 30.0
-	environment.volumetric_fog_ambient_inject = 1.4
+	environment.volumetric_fog_ambient_inject = 0.35
 	environment.fog_enabled = true
 	environment.fog_light_color = Color("#0c1633")
 	environment.fog_sky_affect = 0.0

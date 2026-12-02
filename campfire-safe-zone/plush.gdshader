@@ -1,7 +1,7 @@
 shader_type spatial;
 #include "res://plush_common.gdshaderinc"
-// The plush in the range's sun: a warm glow where the fabric catches the light and a rim from the sky behind it. The fabric
-// glow is Tibo's. The camp outfits are painted here, from each vertex's place in the plush's rest pose (plush.gd stores it
+// The plush at the camp: the fabric glow is Tibo's, a soft warm fill comes from the fire (so a face that turns away from the flames still
+// reads), and a faint rim comes from the moon. The camp outfits are painted here, from each vertex's place in the plush's rest pose (plush.gd stores it
 // in the vertex colour), so they stay on the body while the arms move across it.
 //   outfit 1  the archer's camp shirt: a green tunic with a darker hem, a leather belt with a brass buckle and a yellow
 //             neckerchief knotted at the collar
@@ -15,12 +15,22 @@ uniform float dye_amount = 0.0;
 uniform float flash = 0.0;
 // How much of the fabric's own glow shows: the storage room's light scales it, so the plush is dark when the room is.
 uniform float glow_scale = 1.0;
+// How strong the rim is.
+uniform float rim_strength = 0.5;
 uniform float debug = 0.0;
+// The fire's place and how much fill it gives, set by the lesson (campfire.gd) so the fill flickers with the firelight; both are project
+// shader globals, so every plush reads the same ones. The fill fades out at the edge of the clearing.
+global uniform vec3 fire_pos;
+global uniform float fire_fill;
+const vec3 FILL_COLOUR = vec3(1.0, 0.56, 0.26);
+const float FILL_RANGE = 3.4;
 
 varying vec3 rest;
+varying vec3 world;
 
 void vertex() {
 	rest = vec3((COLOR.r - 0.5) * 2.0, COLOR.g * 1.4, COLOR.b - 0.5);
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
@@ -84,8 +94,14 @@ void fragment() {
 	ALBEDO = body;
 	NORMAL_MAP = texture(normal_texture, UV).xyz;
 	EMISSION = mix(vec3(1.0), ALBEDO, 0.75) * clamp(smoothstep(0.6, 0.7, fresnel(1.0, NORMAL, VIEW)) * NORMAL.y, 0.0, 1.0) * 0.5;
-	EMISSION += rim_colour * smoothstep(0.7, 0.97, fresnel(2.0, NORMAL, VIEW)) * 0.5;
 	EMISSION *= glow_scale;
+	EMISSION += rim_colour * smoothstep(0.7, 0.97, fresnel(2.0, NORMAL, VIEW)) * rim_strength;
+	vec3 to_fire = fire_pos - world;
+	float reach = smoothstep(FILL_RANGE, 0.5, length(to_fire));
+	vec3 normal_world = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float toward = max(dot(normal_world, normalize(to_fire)), 0.0);
+	float to_camera = max(dot(NORMAL, vec3(0.0, 0.0, 1.0)), 0.0);
+	EMISSION += FILL_COLOUR * (0.3 + ALBEDO) * (0.35 * to_camera + 0.65 * toward) * reach * fire_fill;
 	EMISSION = mix(EMISSION, vec3(3.0), flash);
 	ALBEDO = mix(ALBEDO, vec3(0.0), flash);
 	ROUGHNESS = 0.8;

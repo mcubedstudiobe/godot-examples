@@ -14,12 +14,17 @@ const STAGE_NAMES := [
 	"layer 3: the fire light's energy wobbles with noise, so the shadows breathe",
 	"layer 4: an Area3D crossfades the wind outside into a crackle and a soft melody inside",
 ]
-## The cameras: a low three-quarter view of the fire, the log and the trail out of the fog, one for a tall window (the Short) and one for a
-## wide one (X). `fov` is the horizontal field of view when the window is tall and the vertical one when it is wide.
+## The cameras. A "wide" shot takes in the camp and the ring of pines round it, so the fog wall and the clear air inside it show; a "tight"
+## shot comes in on the two plushes at the fire. Each has a set-up for a tall window (the Short) and one for a wide window (X); `fov` is the
+## horizontal field of view when the window is tall and the vertical one when it is wide. C swaps the shot.
 const RIGS := {
-	"tall": {"position": Vector3(-0.3, 1.1, 4.0), "look": Vector3(-0.3, -0.2, -0.9), "fov": 38.0, "keep_width": true},
-	"wide": {"position": Vector3(-0.3, 1.1, 4.6), "look": Vector3(-0.3, 0.7, -0.6), "fov": 36.0, "keep_width": false},
+	"tall_wide": {"position": Vector3(0.1, 4.6, 7.4), "look": Vector3(-0.1, 0.3, -1.0), "fov": 42.0, "keep_width": true},
+	"tall_tight": {"position": Vector3(-0.6, 1.2, 3.3), "look": Vector3(-0.7, 0.4, -0.3), "fov": 39.0, "keep_width": true},
+	"wide_wide": {"position": Vector3(0.1, 4.8, 7.8), "look": Vector3(-0.1, 0.3, -1.0), "fov": 38.0, "keep_width": false},
+	"wide_tight": {"position": Vector3(-0.5, 1.25, 4.4), "look": Vector3(-0.65, 0.45, -0.3), "fov": 30.0, "keep_width": false},
 }
+## How fast the camera glides from one shot to the other, per second.
+const GLIDE := 4.0
 
 @export var stage := 0
 
@@ -33,6 +38,10 @@ var guide := Label.new()
 var cam_position := Vector3.ZERO
 var cam_look := Vector3.ZERO
 var rig := "tall"
+var shot := "wide"
+var glide_to := Vector3.ZERO
+var look_to := Vector3.ZERO
+var fov_to := 40.0
 
 
 func _ready() -> void:
@@ -55,14 +64,10 @@ func _ready() -> void:
 	camera.current = true
 	var size := get_viewport().get_visible_rect().size
 	rig = "wide" if size.x >= size.y else "tall"
-	var set: Dictionary = RIGS[rig]
-	cam_position = set["position"]
-	cam_look = set["look"]
-	camera.fov = set["fov"]
-	camera.keep_aspect = Camera3D.KEEP_WIDTH if set["keep_width"] else Camera3D.KEEP_HEIGHT
+	camera.keep_aspect = Camera3D.KEEP_WIDTH if RIGS[rig + "_wide"]["keep_width"] else Camera3D.KEEP_HEIGHT
 	_guide()
 	reset()
-	apply_camera()
+	set_shot(shot, true)
 
 
 func _environment() -> void:
@@ -85,6 +90,20 @@ func apply_camera() -> void:
 	camera.look_at(cam_look, Vector3.UP)
 
 
+## Pick the "wide" or the "tight" shot. The camera glides to it, or jumps there when `snap` is set.
+func set_shot(name: String, snap := false) -> void:
+	shot = name
+	var set: Dictionary = RIGS[rig + "_" + shot]
+	glide_to = set["position"]
+	look_to = set["look"]
+	fov_to = set["fov"]
+	if snap:
+		cam_position = glide_to
+		cam_look = look_to
+		camera.fov = fov_to
+	apply_camera()
+
+
 func _guide() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -105,7 +124,7 @@ func reset() -> void:
 
 
 func _guide_text() -> void:
-	guide.text = "WASD / arrows: walk the traveller in    Space: sit by the fire    0 to 4: the plain version, then each layer    R: start again    H: hide this\nstage %d  ·  %s" % [stage, STAGE_NAMES[stage]]
+	guide.text = "WASD / arrows: walk the traveller in    Space: sit by the fire    C: change the shot    0 to 4: the plain version, then each layer    R: start again    H: hide this\nstage %d  ·  %s" % [stage, STAGE_NAMES[stage]]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -116,6 +135,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		stage = KEY_STAGES[key.keycode]
 		lesson.stage = stage
 		_guide_text()
+	elif key.keycode == KEY_C:
+		set_shot("tight" if shot == "wide" else "wide")
 	elif key.keycode == KEY_R:
 		reset()
 	elif key.keycode == KEY_H:
@@ -125,3 +146,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	var visitor := camper.to_local(traveller.global_position)
 	camper.step(delta, visitor, 1.0 if lesson.inside else 0.0)
+	var k := 1.0 - exp(-GLIDE * delta)
+	cam_position = cam_position.lerp(glide_to, k)
+	cam_look = cam_look.lerp(look_to, k)
+	camera.fov = lerpf(camera.fov, fov_to, k)
+	apply_camera()
