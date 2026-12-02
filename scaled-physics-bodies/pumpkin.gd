@@ -19,7 +19,7 @@ const PUMPKIN_RADIUS := 0.5
 ## The squash: made with the scale tool on a stage 0 pumpkin, put on the mesh inside it from stage 2.
 const PUMPKIN_SCALE := Vector3(1.5, 0.5, 1.5)
 ## How fast a slice leaves the pumpkin, in metres per second.
-const SLICE_IMPULSE := 3.4
+const SLICE_IMPULSE := 4.4
 const SLICE_SPIN := 4.0
 ## How the squashed shape is sized from stage 3: a hull of the scaled points, or a box.
 const FIT := Fit.CONVEX
@@ -185,7 +185,8 @@ func cut_slice(from: Node) -> void:
 	body.add_to_group(GROUP)
 	get_parent().add_child(body)
 	var out := (part.global_basis.orthonormalized() * PumpkinMesh.gore_direction(first)).normalized()
-	body.linear_velocity = linear_velocity + (out * 0.7 + Vector3.UP).normalized() * SLICE_IMPULSE
+	# Up and a little out and towards the viewer, so the slice arcs over the pumpkin's shoulder and tumbles clear of the stop.
+	body.linear_velocity = linear_velocity + (out * 0.35 + Vector3.UP + Vector3(0.0, 0.0, 0.4)).normalized() * SLICE_IMPULSE
 	body.angular_velocity = Vector3(SLICE_SPIN * 0.4, SLICE_SPIN * 0.2, -SLICE_SPIN)
 	slice = body
 	gores.erase(part)
