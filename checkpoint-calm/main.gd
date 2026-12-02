@@ -23,7 +23,7 @@ const RIGS := {
 	"tall_wide": {"follow": true, "offset": Vector3(-1.1, 0.42, 4.2), "look_offset": Vector3(0.0, 0.5, -0.4), "lift": 1.8, "fov": 29.0, "keep_width": true},
 	"tall_tight": {"follow": false, "position": Vector3(0.55, 1.0, 2.75), "look": Vector3(0.55, 0.75, -0.2), "fov": 42.0, "keep_width": true},
 	"wide_wide": {"follow": true, "offset": Vector3(-1.1, 0.45, 4.6), "look_offset": Vector3(0.0, 0.55, -0.4), "lift": 1.8, "fov": 32.0, "keep_width": false},
-	"wide_tight": {"follow": false, "position": Vector3(0.5, 0.95, 3.3), "look": Vector3(0.55, 0.85, -0.3), "fov": 38.0, "keep_width": false},
+	"wide_tight": {"follow": false, "position": Vector3(0.5, 0.88, 3.3), "look": Vector3(0.55, 0.78, -0.3), "fov": 38.0, "keep_width": false},
 }
 ## The camera goes to the "tight" shot when the plush is past this z (the landing begins at its edge), and the farthest forward the following camera goes.
 const TIGHT_FROM_Z := -2.2
