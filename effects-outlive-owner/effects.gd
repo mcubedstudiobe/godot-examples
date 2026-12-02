@@ -90,13 +90,14 @@ static func make_trail(lifetime: float, seed: int) -> GPUParticles3D:
 	material.gravity = Vector3(0.0, -3.2, 0.0)
 	material.damping_min = 0.4
 	material.damping_max = 0.9
+	material.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
 	material.scale_min = 0.7
 	material.scale_max = 1.2
 	material.scale_curve = _curve([Vector2(0.0, 1.0), Vector2(0.45, 0.6), Vector2(1.0, 0.0)])
 	material.color_ramp = _ramp([Color(3.4, 2.7, 1.5), Color(2.2, 1.1, 0.28), Color(0.8, 0.22, 0.04)], [0.0, 0.4, 1.0])
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2(0.45, 0.45)
-	mesh.material = spark_material(true)
+	mesh.material = spark_material()
 	var trail := GPUParticles3D.new()
 	trail.name = "Trail"
 	trail.amount = TRAIL_AMOUNT

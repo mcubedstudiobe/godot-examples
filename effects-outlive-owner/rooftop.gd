@@ -76,6 +76,12 @@ func _deck() -> void:
 	shader.shader = load("res://deck.gdshader")
 	var floor_box := _box(self, Vector3(DECK_X * 2.0, 0.3, DECK_FRONT - DECK_BACK), Vector3(0.0, -0.15, (DECK_FRONT + DECK_BACK) * 0.5), shader, false)
 	floor_box.name = "Deck"
+	# Sparks that reach the deck go out: a collider as wide as the deck, its top face level with the planks (the trail's material hides a spark on contact).
+	var collider := GPUParticlesCollisionBox3D.new()
+	collider.name = "DeckCollider"
+	collider.size = Vector3(DECK_X * 2.0, 2.0, DECK_FRONT - DECK_BACK + 8.0)
+	collider.position = Vector3(0.0, -1.0, (DECK_FRONT + DECK_BACK) * 0.5)
+	add_child(collider)
 
 
 func _parapet() -> void:

@@ -50,7 +50,7 @@ fading live particles through a draw-material uniform, keeping process materials
 | Piece | Where to look |
 | --- | --- |
 | The lesson | [rocket.gd](rocket.gd). |
-| The effects | [effects.gd](effects.gd) builds the trail, the burst, the bang player and the rocket's body: soft additive sprites with a seeded start, so a run repeats exactly. |
+| The effects | [effects.gd](effects.gd) builds the trail, the burst, the bang player and the rocket's body: soft additive sprites with a seeded start, so a run repeats exactly; a trail spark that reaches the deck goes out (a `GPUParticlesCollisionBox3D` in [rooftop.gd](rooftop.gd)). |
 | The row | [launcher.gd](launcher.gd): the bottles, a rocket in each, the order of a launch and where each burst goes. |
 | The scene | [main.gd](main.gd) is the root: the camera (a tall window and a wide one), the sky, the lights, the keys. [rooftop.gd](rooftop.gd) builds the deck, the parapet, the skyline, the water tanks, the fairy lights and the confetti. |
 | The plushes | [lighter.gd](lighter.gd) (a party hat and a sparkler) and [watcher.gd](watcher.gd) (a scarf, paws over its ears, then a cheer); [plush.gd](plush.gd) and [plush_motion.gd](plush_motion.gd) pose them. |

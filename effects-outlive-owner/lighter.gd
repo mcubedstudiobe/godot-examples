@@ -189,7 +189,7 @@ func _make_sparkler() -> void:
 	tip.add_child(tip_glow)
 	tip_light.light_color = Color("#ffcf8a")
 	tip_light.light_energy = 0.5
-	tip_light.omni_range = 1.5
+	tip_light.omni_range = 1.0
 	tip_light.shadow_enabled = false
 	tip.add_child(tip_light)
 	var material := ParticleProcessMaterial.new()

@@ -17,8 +17,8 @@ const STAGE_NAMES := [
 ## The camera, once for a tall window (a phone) and once for a wide one. `fov` is the horizontal field of view when the window is tall and the
 ## vertical one when it is wide. The camera looks up past the plushes at the sky.
 const RIGS := {
-	"tall": {"position": Vector3(0.55, 0.4, 3.4), "look": Vector3(0.55, 3.65, -6.0), "fov": 50.0, "keep_width": true},
-	"wide": {"position": Vector3(0.55, 0.4, 3.4), "look": Vector3(0.55, 3.8, -6.0), "fov": 50.0, "keep_width": false},
+	"tall": {"position": Vector3(0.55, 0.4, 3.4), "look": Vector3(0.55, 1.9, -6.0), "fov": 50.0, "keep_width": true},
+	"wide": {"position": Vector3(0.55, 0.4, 4.0), "look": Vector3(0.55, 2.0, -6.0), "fov": 50.0, "keep_width": false},
 }
 ## Where the plushes stand, and where the scene-tree panel sits (its top left), as a fraction of each window shape.
 const LIGHTER_AT := Vector3(0.4, 0.0, 0.0)

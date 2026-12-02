@@ -44,9 +44,9 @@ func _ready() -> void:
 	trail = Effects.make_trail(TRAIL_LIFETIME, seed_base + 1)
 	burst = Effects.make_burst(BURST_LIFETIME, palette, seed_base + 2)
 	bang = Effects.make_bang()
-	for effect: Node3D in [trail, burst, bang]:
-		effect.add_to_group(&"firework_effect")
-		add_child(effect)
+	for child: Node3D in [trail, burst, bang]:
+		child.add_to_group(&"firework_effect")
+		add_child(child)
 	add_child(body)
 	body.add_child(Effects.make_body(palette))
 
