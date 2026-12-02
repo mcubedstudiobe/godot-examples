@@ -59,7 +59,7 @@ is not the collider Jolt uses. This one draws the shape's own debug lines (`Shap
 stretches them to the radius times the average of the body's three scale axes. The outline is a sibling of the body, never a child, because a child of a
 scaled body would be scaled with it.
 
-Left out on purpose: the Godot Physics engine (it scales more shapes than Jolt does), box shapes on scaled bodies, and scaled `Area3D`s.
+Left out on purpose: the Godot Physics engine, box shapes on scaled bodies, and scaled `Area3D`s.
 
 ## How it is built
 

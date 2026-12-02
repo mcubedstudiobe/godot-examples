@@ -18,14 +18,14 @@ const STAGE_NAMES := [
 ## The camera, once for a tall window (a phone) and once for a wide one. `fov` is the horizontal field of view when the window is tall and the vertical one
 ## when it is wide. The camera follows the pumpkin along the lane, between `follow` (its limits in x), and looks a little down at it.
 const RIGS := {
-	"tall": {"position": Vector3(0.0, 1.4, 4.3), "look": Vector3(0.2, 0.95, 0.0), "fov": 40.0, "keep_width": true, "follow": Vector2(-3.0, 4.9), "lead": 0.9},
+	"tall": {"position": Vector3(0.0, 1.4, 4.3), "look": Vector3(0.2, 0.95, 0.0), "fov": 40.0, "keep_width": true, "follow": Vector2(-3.0, 4.0), "lead": 0.9},
 	"wide": {"position": Vector3(0.0, 1.7, 5.2), "look": Vector3(0.2, 1.3, 0.0), "fov": 42.0, "keep_width": false, "follow": Vector2(-1.0, 3.4), "lead": 0.0},
 }
 const FOLLOW_RATE := 2.6
 ## Where the farmer and the judge stand.
 const PUMPKIN_START_X := -1.6
 const FARMER_BEHIND := 0.8
-const JUDGE_AT := Vector3(3.15, Fair.DECK_TOP, 0.15)
+const JUDGE_AT := Vector3(3.05, Fair.DECK_TOP, 0.15)
 ## How long to wait, in real time, between silencing the sounds and quitting.
 const CLOSE_WAIT_MSEC := 300
 const ROLL_SOUND := preload("res://sounds/roll_loop.wav")

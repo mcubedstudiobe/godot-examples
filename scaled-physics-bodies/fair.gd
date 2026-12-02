@@ -460,7 +460,6 @@ func _decor_pumpkins() -> void:
 	var stem := PumpkinMesh.stem_material()
 	var spots := [
 		[Vector3(0.6, 0.78, -3.2), 0.3, 20.0], [Vector3(1.6, 0.78, -3.3), 0.24, 80.0], [Vector3(1.1, 1.28, -3.25), 0.27, 150.0],
-		[Vector3(-1.4, 0.78, -3.1), 0.27, 10.0], [Vector3(-2.4, 0.76, -3.0), 0.22, 60.0],
 		[Vector3(-5.1, 0.28, 2.4), 0.3, 40.0], [Vector3(-4.5, 0.2, 2.7), 0.2, 120.0], [Vector3(6.0, 0.28, 2.5), 0.3, 200.0], [Vector3(6.6, 0.2, 2.8), 0.2, 300.0],
 	]
 	for s: Array in spots:
